@@ -34,6 +34,8 @@ pub enum Control {
     DateFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// The custom clock time format: a field and an Apply button.
     TimeFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
+    /// The page the Search tab's web row opens: a URL with `{}` for the words.
+    WebUrl { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -94,6 +96,7 @@ impl Control {
                 | Control::Calendars
                 | Control::DateFormat { .. }
                 | Control::TimeFormat { .. }
+                | Control::WebUrl { .. }
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
@@ -580,6 +583,20 @@ pub fn pages() -> Vec<Page> {
                             get: |c| chosen_key(SEARCH_KEYS, c.search.key),
                         },
                     ).apart(),
+                    row(
+                        k!("Search the web"),
+                        k!("Offers “Search the web for …” in the Search tab"),
+                        toggle("search", "web", |c| c.search.web),
+                    ),
+                    row(
+                        k!("Web search page"),
+                        k!("The page it opens, with a pair of braces where the typed words go"),
+                        Control::WebUrl {
+                            table: "search",
+                            key: "web_url",
+                            get: |c| c.search.web_url.as_str(),
+                        },
+                    ),
                     row(
                         k!("Screenshot key"),
                         k!("Pick an area or a window, from any app"),

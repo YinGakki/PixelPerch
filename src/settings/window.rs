@@ -129,6 +129,9 @@ enum Hit {
     /// The custom clock time format: its field, and applying what was typed.
     TimeField,
     TimeApply,
+    /// The web search page's URL: its field, and applying what was typed.
+    WebField,
+    WebApply,
 }
 
 /// Which field the keyboard belongs to.
@@ -136,6 +139,7 @@ enum Hit {
 enum Editing {
     Date,
     Time,
+    Web,
     Name,
 }
 
@@ -196,6 +200,10 @@ struct View {
     time_field: Field,
     /// Why the time format wasn't taken, until one is.
     time_problem: Option<String>,
+    /// What is typed into the web search page.
+    web_field: Field,
+    /// Why the web address wasn't taken, until one is.
+    web_problem: Option<String>,
     /// The name being edited in Settings' AI tab, and its field.
     name_field: Field,
     name_edit: Option<apps::Rename>,
@@ -238,6 +246,7 @@ pub fn reread() {
         w.view.cfg = read_config();
         w.sync_date_field();
         w.sync_time_field();
+        w.sync_web_field();
         w.sync_name_field();
         w.retitle();
         w.redraw();
@@ -390,8 +399,10 @@ impl Win {
                 let cfg = read_config();
                 let date_field = Field::with_text(&cfg.island.clock_date_format);
                 let time_field = Field::with_text(&cfg.island.clock_time_format);
+                let mut web_field = Field::with_room(512);
+                web_field.text = cfg.search.web_url.clone();
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, date_field, date_problem: None, time_field, time_problem: None, name_field, name_edit: None, name_problem: None, half_char: None, date_tip: Cell::new(None) }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, date_field, date_problem: None, time_field, time_problem: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, half_char: None, date_tip: Cell::new(None) }
             },
             hits: Vec::new(),
             finger: None,
@@ -418,6 +429,8 @@ impl Win {
                     self.view.date_problem = None;
                     self.view.time_field.let_go();
                     self.view.time_problem = None;
+                    self.view.web_field.let_go();
+                    self.view.web_problem = None;
                     self.view.name_field.let_go();
                     self.view.name_edit = None;
                     self.view.name_problem = None;
@@ -426,6 +439,7 @@ impl Win {
                 self.view.cfg = read_config();
                 self.sync_date_field();
                 self.sync_time_field();
+                self.sync_web_field();
                 self.sync_name_field();
                 self.redraw();
                 return None;
@@ -448,6 +462,10 @@ impl Win {
                             self.view.time_field.type_char(c);
                             if !keep_red { self.view.time_problem = None; }
                         }
+                        Some(Editing::Web) => {
+                            self.view.web_field.type_char(c);
+                            if !keep_red { self.view.web_problem = None; }
+                        }
                         Some(Editing::Name) => {
                             self.view.name_field.type_char(c);
                             if !keep_red { self.view.name_problem = None; }
@@ -468,6 +486,7 @@ impl Win {
                     match which {
                         Some(Editing::Date) => self.apply_date_format(),
                         Some(Editing::Time) => self.apply_time_format(),
+                        Some(Editing::Web) => self.apply_web_url(),
                         Some(Editing::Name) => self.save_name(),
                         None => {}
                     }
@@ -484,6 +503,7 @@ impl Win {
                         match which {
                             Some(Editing::Date) => self.view.date_field.paste(&text),
                             Some(Editing::Time) => self.view.time_field.paste(&text),
+                            Some(Editing::Web) => self.view.web_field.paste(&text),
                             Some(Editing::Name) => self.view.name_field.paste(&text),
                             None => false,
                         };
@@ -705,7 +725,7 @@ impl Win {
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
-            if self.view.date_field.active() || self.view.time_field.active() || self.view.name_field.active() || self.view.name_edit.is_some() {
+            if self.view.date_field.active() || self.view.time_field.active() || self.view.web_field.active() || self.view.name_field.active() || self.view.name_edit.is_some() {
                 self.leave_other_fields(&[]);
                 self.redraw();
             }
@@ -714,13 +734,14 @@ impl Win {
         let keeps = |which: Editing| match which {
             Editing::Date => matches!(&hit, Hit::DateField | Hit::DateApply | Hit::Choice("island", "clock_date", "custom")),
             Editing::Time => matches!(&hit, Hit::TimeField | Hit::TimeApply),
+            Editing::Web => matches!(&hit, Hit::WebField | Hit::WebApply),
             Editing::Name => matches!(
                 &hit,
                 Hit::Apps(AppsHit::NameField | AppsHit::SaveName | AppsHit::CancelName | AppsHit::RenameBuiltIn(_) | AppsHit::RenameOwn(_))
             ),
         };
         // Keep only what the click is for; everything else is let go.
-        let keep: Vec<Editing> = [Editing::Date, Editing::Time, Editing::Name].into_iter().filter(|w| keeps(*w)).collect();
+        let keep: Vec<Editing> = [Editing::Date, Editing::Time, Editing::Web, Editing::Name].into_iter().filter(|w| keeps(*w)).collect();
         self.leave_other_fields(&keep);
         match hit {
             Hit::Nav(i) => {
@@ -780,6 +801,16 @@ impl Win {
                 self.redraw();
             }
             Hit::TimeApply => self.apply_time_format(),
+            Hit::WebField => {
+                if !self.view.web_field.active() {
+                    self.view.web_field.text = self.view.cfg.search.web_url.clone();
+                }
+                self.view.web_problem = None;
+                self.leave_other_fields(&[Editing::Web]);
+                self.view.web_field.focus(self.hwnd);
+                self.redraw();
+            }
+            Hit::WebApply => self.apply_web_url(),
             Hit::Panel(name, on) => {
                 let list = toggle_panel(&self.view.cfg.panels, name, on);
                 if list.is_empty() {
@@ -903,6 +934,8 @@ impl Win {
             Some(Editing::Date)
         } else if self.view.time_field.has_keyboard() {
             Some(Editing::Time)
+        } else if self.view.web_field.has_keyboard() {
+            Some(Editing::Web)
         } else if self.view.name_field.has_keyboard() {
             Some(Editing::Name)
         } else {
@@ -920,6 +953,10 @@ impl Win {
         if !keep.contains(&Editing::Time) {
             self.view.time_field.let_go();
             self.view.time_problem = None;
+        }
+        if !keep.contains(&Editing::Web) {
+            self.view.web_field.let_go();
+            self.view.web_problem = None;
         }
         if !keep.contains(&Editing::Name) {
             self.view.name_field.let_go();
@@ -1077,6 +1114,31 @@ impl Win {
         self.view.time_field.let_go();
         let value = toml_string(&text);
         self.write("island", "clock_time_format", &value);
+        self.redraw();
+    }
+
+    /// Keeps the web page field in step with the settings.
+    fn sync_web_field(&mut self) {
+        if !self.view.web_field.active() {
+            self.view.web_field.text = self.view.cfg.search.web_url.clone();
+            self.view.web_problem = None;
+        }
+    }
+
+    /// Takes the typed web page when it is one: http(s), with one `{}` for
+    /// the words. A bad one stays in the field, red.
+    fn apply_web_url(&mut self) {
+        let text = self.view.web_field.text.trim().to_string();
+        if !crate::search::web_url_ok(&text) {
+            self.view.web_problem = Some(tr("Not a web address: start with http:// or https:// and put a pair of braces where the words go.").to_string());
+            self.redraw();
+            return;
+        }
+        self.view.web_problem = None;
+        self.view.web_field.text = text.clone();
+        self.view.web_field.let_go();
+        let value = toml_string(&text);
+        self.write("search", "web_url", &value);
         self.redraw();
     }
 
@@ -1340,6 +1402,7 @@ impl View {
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::DateFormat { get, .. } => self.draw_date_format(p, r, *get, hits),
             Control::TimeFormat { get, .. } => self.draw_time_format(p, r, *get, hits),
+            Control::WebUrl { get, .. } => self.draw_web_url(p, r, *get, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -1445,6 +1508,30 @@ impl View {
             self.date_tip.set(Some((field, true)));
         }
         if let Some(problem) = &self.time_problem {
+            let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
+            p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
+        }
+    }
+
+    /// The page the Search tab's web row opens: a field and an Apply button.
+    fn draw_web_url(&self, p: &mut Painter, r: RectF, get: fn(&Config) -> &str, hits: &mut Vec<(RectF, Hit)>) {
+        let apply_w = widgets::button_width(p, tr("Apply"));
+        let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };
+        let button = RectF { x: field.x + field.w + 10.0, y: field.y + 1.0, w: apply_w, h: 30.0 };
+        let bad = self.web_problem.is_some();
+        let look = self.ptr.look(field);
+        widgets::date_field_box(p, field, look, bad);
+        if self.web_field.active() {
+            self.web_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. https://www.bing.com/search?q={}"), 13.0);
+        } else {
+            let shown = get(&self.cfg);
+            let st = TextStyle { size: 13.0, color: if shown.is_empty() { faint(0x80) } else { ink() }, ..TextStyle::default() };
+            p.text(if shown.is_empty() { tr("e.g. https://www.bing.com/search?q={}") } else { shown }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
+        }
+        hits.push((field, Hit::WebField));
+        widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
+        hits.push((button, Hit::WebApply));
+        if let Some(problem) = &self.web_problem {
             let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
             p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
         }
@@ -1665,7 +1752,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config, renaming: bool) -> f32 {
             112.0 + rows as f32 * BUTTON_ROW
         }
         Control::Calendars => calendars::height(feeds::feeds().len()),
-        Control::DateFormat { .. } | Control::TimeFormat { .. } => 120.0,
+        Control::DateFormat { .. } | Control::TimeFormat { .. } | Control::WebUrl { .. } => 120.0,
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
@@ -1879,7 +1966,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, date_field: Field::default(), date_problem: None, time_field: Field::default(), time_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, half_char: None, date_tip: Cell::new(None) };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, date_field: Field::default(), date_problem: None, time_field: Field::default(), time_problem: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, half_char: None, date_tip: Cell::new(None) };
         v.clamp_scroll();
         v
     }

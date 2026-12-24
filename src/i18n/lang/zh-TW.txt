@@ -789,3 +789,9 @@ Shrink the clock on hover	滑過時縮小時鐘
 e.g. HH:mm	例如 HH:mm
 h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h 表示小時，H 表示 24 小時制，m 表示分鐘，s 表示秒。範例：HH:mm、h:mm tt、HH:mm:ss。其他字母請放在 'x' 裡。
 h, H, m and s make the time; hover the box for examples	h、H、m、s 組成時間；將指標停在輸入框上查看範例
+Search the web	搜尋網頁
+Offers “Search the web for …” in the Search tab	在搜尋分頁提供「搜尋網頁…」
+Web search page	網頁搜尋頁面
+The page it opens, with a pair of braces where the typed words go	開啟的頁面，用一對大括號表示輸入文字的位置
+e.g. https://www.bing.com/search?q={}	例如 https://www.bing.com/search?q={}
+Not a web address: start with http:// or https:// and put a pair of braces where the words go.	不是網址：請以 http:// 或 https:// 開頭，並用一對大括號表示文字位置

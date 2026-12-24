@@ -301,10 +301,19 @@ fn local_page(lang: Lang, query: &str) -> Option<&'static str> {
 /// The results for `query`, the best first. `files` are paths that already
 /// match, the newest first.
 pub fn rank(apps: &[AppItem], files: &[String], query: &str) -> Vec<Found> {
-    rank_in(apps, files, query, crate::i18n::current())
+    rank_with(apps, files, query, true)
+}
+
+/// The results for `query`, with or without the web row.
+pub fn rank_with(apps: &[AppItem], files: &[String], query: &str, web: bool) -> Vec<Found> {
+    rank_in_with(apps, files, query, crate::i18n::current(), web)
 }
 
 fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<Found> {
+    rank_in_with(apps, files, query, lang, true)
+}
+
+fn rank_in_with(apps: &[AppItem], files: &[String], query: &str, lang: Lang, web: bool) -> Vec<Found> {
     let query = query.trim();
     if query.is_empty() {
         return Vec::new();
@@ -347,9 +356,21 @@ fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<F
     let mut all: Vec<(u32, Found)> = of_apps.chain(of_pages).chain(of_tools).chain(of_files).collect();
     // Equals keep their order (files: the newest first).
     all.sort_by_key(|(s, _)| *s);
-    let web = Found { name: trf("Search the web for “{}”", &[&query]), detail: String::new(), target: Target::Web(query.into()) };
+    let web_row = web.then(|| Found { name: trf("Search the web for “{}”", &[&query]), detail: String::new(), target: Target::Web(query.into()) });
     let answer = calc::eval(query).map(|v| Found { name: format!("= {}", calc::shown(v)), detail: k!("Copy").into(), target: Target::Answer(calc::shown(v)) });
-    answer.into_iter().chain(all.into_iter().map(|(_, f)| f).take(MOST)).chain([web]).collect()
+    answer.into_iter().chain(all.into_iter().map(|(_, f)| f).take(MOST)).chain(web_row).collect()
+}
+
+/// Whether `text` is a web search page: http(s), with one `{}` for the words.
+pub fn web_url_ok(text: &str) -> bool {
+    let text = text.trim();
+    (text.starts_with("http://") || text.starts_with("https://")) && text.matches("{}").count() == 1
+}
+
+/// The page `template` with `{}` replaced by the URL-encoded `query`.
+pub fn web_page(template: &str, query: &str) -> String {
+    let words = crate::net::url_encode(query);
+    template.split_once("{}").map_or_else(|| format!("{template}{words}"), |(before, after)| format!("{before}{words}{after}"))
 }
 
 /// `found` with each app's open windows below it.
@@ -384,6 +405,17 @@ mod tests {
         assert_eq!((s("xyz"), s(""), s("  ")), (None, None, None));
         // Two letters somewhere inside are no match.
         assert_eq!(s("di"), None);
+    }
+
+    #[test]
+    fn the_web_row_can_be_left_out_and_the_page_is_told() {
+        assert!(rank_with(&[], &[], "rain", false).is_empty());
+        let r = rank_with(&[app("Rainmeter")], &[], "rain", true);
+        assert_eq!(r.last().unwrap().target, Target::Web("rain".into()));
+        assert_eq!(web_page("https://www.bing.com/search?q={}", "a b"), "https://www.bing.com/search?q=a%20b");
+        assert!(web_url_ok("https://www.bing.com/search?q={}"));
+        assert!(!web_url_ok("https://www.bing.com/search?q="));
+        assert!(!web_url_ok("bing.com/search?q={}"));
     }
 
     #[test]

@@ -921,11 +921,18 @@ pub struct SearchCfg {
     /// Programs that open a new window from Search while they run, besides
     /// the well-known ones: `["notepad.exe"]`.
     pub new_window: Vec<String>,
+    /// Offers "Search the web for …" in the Search tab.
+    pub web: bool,
+    /// The page that row opens; `{}` is where the URL-encoded words go.
+    pub web_url: String,
 }
+
+/// The web page Search offers until the user chooses another.
+pub const DEFAULT_WEB_SEARCH: &str = "https://www.google.com/search?q={}";
 
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { key: Hotkey::parse("alt+space").unwrap_or_default(), new_window: Vec::new() }
+        Self { key: Hotkey::parse("alt+space").unwrap_or_default(), new_window: Vec::new(), web: true, web_url: DEFAULT_WEB_SEARCH.into() }
     }
 }
 
@@ -1404,6 +1411,16 @@ speed = \"quick\"
         assert!(island.shrink_on_hover);
         assert_eq!(parse("").unwrap().island.clock_time_format, "");
         assert!(!parse("").unwrap().island.shrink_on_hover);
+    }
+
+    #[test]
+    fn the_web_search_page_is_optional_and_kept() {
+        let search = parse("[search]\nweb = false\nweb_url = \"https://www.bing.com/search?q={}\"\n").unwrap().search;
+        assert!(!search.web);
+        assert_eq!(search.web_url, "https://www.bing.com/search?q={}");
+        let fallback = parse("").unwrap().search;
+        assert!(fallback.web);
+        assert_eq!(fallback.web_url, DEFAULT_WEB_SEARCH);
     }
 
     #[test]

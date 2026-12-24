@@ -789,3 +789,9 @@ Shrink the clock on hover	Encolher o relógio ao passar o mouse
 e.g. HH:mm	ex.: HH:mm
 h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h hora, H 24 horas, m minuto, s segundo. Exemplos: HH:mm, h:mm tt, HH:mm:ss. Coloque outras letras entre 'x'.
 h, H, m and s make the time; hover the box for examples	h, H, m e s formam a hora; passe o mouse na caixa para ver exemplos
+Search the web	Pesquisar na web
+Offers “Search the web for …” in the Search tab	Oferece “Pesquisar na web por …” na aba Pesquisar
+Web search page	Página de pesquisa na web
+The page it opens, with a pair of braces where the typed words go	A página aberta, com um par de chaves onde vão as palavras digitadas
+e.g. https://www.bing.com/search?q={}	ex.: https://www.bing.com/search?q={}
+Not a web address: start with http:// or https:// and put a pair of braces where the words go.	Não é um endereço web: comece com http:// ou https:// e ponha um par de chaves para as palavras

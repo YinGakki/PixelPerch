@@ -10,15 +10,14 @@ use super::index::Files;
 use super::recent::Recent;
 use super::shell::{Shell, show_in_folder};
 use super::running::{Open, Opening, app_keys, launch_in_background, opening, windows_of};
-use super::{AppItem, Found, News, Target, pages, rank, with_windows};
+use super::{AppItem, Found, News, Target, pages, rank_with, web_page, with_windows};
 use crate::clipboard::watch::{Payload, read_text, write};
-use crate::config::{Rgba, data_dir};
+use crate::config::{DEFAULT_WEB_SEARCH, Rgba, data_dir};
 use crate::controls::system;
 use crate::events::AppEvent;
 use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::log;
-use crate::net::url_encode;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::upload_pbgra;
 use crate::taskbar::{pins, winwatch};
@@ -46,7 +45,6 @@ const SHOW_W: f32 = 26.0;
 const MOST_TYPED: usize = 1024;
 /// What Windows types for Ctrl+V.
 const CTRL_V: char = '\u{16}';
-const WEB: &str = "https://www.google.com/search?q=";
 
 const GLYPH_SEARCH: char = '\u{E721}';
 const GLYPH_APP: char = '\u{ECAA}';
@@ -103,6 +101,9 @@ pub struct SearchPanel {
     windows_asked: HashSet<String>,
     /// Programs the settings file adds to those with many windows.
     many: Vec<String>,
+    /// Whether the Search tab offers the web row, and the page it opens.
+    web: bool,
+    web_url: String,
     shell: Option<Shell>,
     index: Option<Files>,
 }
@@ -201,7 +202,7 @@ fn open_app(id: &str, name: &str, new: bool, many: &[String]) -> bool {
 }
 
 /// False when it couldn't be opened.
-fn open(t: &Target, name: &str, new: bool, many: &[String]) -> bool {
+fn open(t: &Target, name: &str, new: bool, many: &[String], web_url: Option<&str>) -> bool {
     unsafe {
         // What opens may come to the front.
         let _ = AllowSetForegroundWindow(ASFW_ANY);
@@ -217,7 +218,10 @@ fn open(t: &Target, name: &str, new: bool, many: &[String]) -> bool {
         }
         Target::File(path) => return pins::launch(path),
         Target::Page(address) => system::open(&pages::tool_path(address).unwrap_or_else(|| address.to_string())),
-        Target::Web(words) => system::open(&format!("{WEB}{}", url_encode(words))),
+        Target::Web(words) => {
+            let Some(template) = web_url else { return false };
+            system::open(&web_page(template, words));
+        }
         // Copied by `run`, which has the window the clipboard needs.
         Target::Answer(_) => return false,
     }
@@ -237,7 +241,7 @@ fn copy_answer(answer: &str, hwnd: windows::Win32::Foundation::HWND) -> bool {
 
 impl SearchPanel {
     pub fn new() -> Self {
-        Self { field: Field::with_room(MOST_TYPED), ..Self::default() }
+        Self { field: Field::with_room(MOST_TYPED), web: true, web_url: DEFAULT_WEB_SEARCH.into(), ..Self::default() }
     }
 
     fn look(&mut self) {
@@ -257,7 +261,11 @@ impl SearchPanel {
         self.failed = false;
         // The same result stays selected when better ones come in above it.
         let was = self.found.get(self.selected).filter(|_| self.selected > 0).cloned();
-        self.found = if self.shows_recent() { self.recent.list().to_vec() } else { with_windows(rank(&self.apps, &self.files, &self.field.text), &self.windows) };
+        self.found = if self.shows_recent() {
+            self.recent.list().to_vec()
+        } else {
+            with_windows(rank_with(&self.apps, &self.files, &self.field.text, self.web), &self.windows)
+        };
         self.selected = was.and_then(|w| self.found.iter().position(|f| *f == w)).unwrap_or(0);
         // Draw brings the selected one into view.
         self.seen = usize::MAX;
@@ -317,7 +325,10 @@ impl SearchPanel {
                 true
             }
             Target::Answer(answer) => copy_answer(answer, ctx.hwnd),
-            t => open(t, &f.name, show, &self.many),
+            t => {
+                let web_url = self.web.then(|| self.web_url.clone());
+                open(t, &f.name, show, &self.many, web_url.as_deref())
+            }
         };
         self.selected = i;
         self.failed = !opened;
@@ -446,6 +457,8 @@ impl Panel for SearchPanel {
         // Apps may have been installed since; the old list serves meanwhile.
         shell.apps();
         self.many = ctx.cfg.search.new_window.clone();
+        self.web = ctx.cfg.search.web;
+        self.web_url = ctx.cfg.search.web_url.clone();
         self.forget_windows();
         self.index.get_or_insert_with(|| Files::start(ctx.tx.clone()));
         if !self.recent.is_loaded() {
@@ -604,6 +617,12 @@ impl Panel for SearchPanel {
     }
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
+        if matches!(e, AppEvent::ConfigChanged) {
+            self.web = ctx.cfg.search.web;
+            self.web_url = ctx.cfg.search.web_url.clone();
+            self.refresh();
+            return true;
+        }
         let AppEvent::Search(news) = e else { return false };
         match news {
             News::Apps(list) => {

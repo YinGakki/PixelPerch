@@ -576,7 +576,8 @@ New in 1.4.0 (2026-12-22):
   (`ai.apps`), and reads a website assistant's icon from its page or
   `/favicon.ico` on a thread of its own (`ai/icons.rs`; the bytes are kept in
   `data\ai-icons`). The upstream "declined" list above names #249; this fork
-  now does it.
+  now does it. Search's web row can be switched off, or pointed at any http(s)
+  search page with `{}` for the words (`[search] web`, `web_url`).
 - **Calendar and weather:** a calendar that failed is tried again after one
   minute, then ever later up to the usual half hour (`RETRY` in
   `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294).
