@@ -34,6 +34,10 @@ fn chosen_key(options: &'static [(&'static str, &'static str)], key: Hotkey) -> 
     options.iter().find(|(v, _)| key.is(v)).map_or("", |(v, _)| v)
 }
 
+fn web_url(cfg: &Config) -> &str {
+    cfg.search.web_url.as_str()
+}
+
 pub enum Control {
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
@@ -603,7 +607,7 @@ pub fn pages() -> Vec<Page> {
                             table: "search",
                             key: "web_url",
                             options: SEARCH_ENGINES,
-                            get: |c| c.search.web_url.as_str(),
+                            get: web_url,
                         },
                     ),
                     row(
@@ -612,7 +616,7 @@ pub fn pages() -> Vec<Page> {
                         Control::WebUrl {
                             table: "search",
                             key: "web_url",
-                            get: |c| c.search.web_url.as_str(),
+                            get: web_url,
                         },
                     ),
                     row(
