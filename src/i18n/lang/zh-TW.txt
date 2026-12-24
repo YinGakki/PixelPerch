@@ -795,3 +795,10 @@ Web search page	網頁搜尋頁面
 The page it opens, with a pair of braces where the typed words go	開啟的頁面，用一對大括號表示輸入文字的位置
 e.g. https://www.bing.com/search?q={}	例如 https://www.bing.com/search?q={}
 Not a web address: start with http:// or https:// and put a pair of braces where the words go.	不是網址：請以 http:// 或 https:// 開頭，並用一對大括號表示文字位置
+Google	Google
+Bing	Bing
+DuckDuckGo	DuckDuckGo
+Baidu	百度
+Sogou	搜狗
+Search engine	搜尋引擎
+Pick one, or write your own page below	選一個，或在下面填寫自己的搜尋頁

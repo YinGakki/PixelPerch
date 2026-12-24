@@ -43,8 +43,10 @@ Auto-hide
 Automatic
 Background
 Backup
+Baidu
 Battery opens
 Behaviour
+Bing
 Bits or bytes a second
 Black
 Bluetooth
@@ -154,6 +156,7 @@ Drives
 Drizzle
 Drop files here
 Drop pictures, videos or documents here
+DuckDuckGo
 Duplicate
 Dynamic Island and dock
 Empty pill
@@ -203,6 +206,7 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
+Google
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Group Policy
@@ -439,6 +443,7 @@ Paused
 Permission wasn't given
 Photos
 Pick an area or a window, from any app
+Pick one, or write your own page below
 Pin to taskbar
 Pinned
 Pinned items are always kept
@@ -505,6 +510,7 @@ Screenshot key
 Screenshot taken
 Scroll over the dock to turn the volume
 Search
+Search engine
 Search key
 Search on the dock
 Search the web
@@ -537,6 +543,7 @@ Side
 Sign-in options
 Size
 Snow
+Sogou
 Solid when closed
 Some files are still in use: {}
 Song title on the closed island

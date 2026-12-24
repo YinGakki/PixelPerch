@@ -18,6 +18,14 @@ fn panel_words(id: PanelId) -> &'static str {
 }
 
 const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
+/// Ready-made web search pages; the value is the URL template.
+const SEARCH_ENGINES: &[(&str, &str)] = &[
+    ("https://www.google.com/search?q={}", k!("Google")),
+    ("https://www.bing.com/search?q={}", k!("Bing")),
+    ("https://duckduckgo.com/?q={}", k!("DuckDuckGo")),
+    ("https://www.baidu.com/s?wd={}", k!("Baidu")),
+    ("https://www.sogou.com/web?query={}", k!("Sogou")),
+];
 const SHOT_KEYS: &[(&str, &str)] = &[("ctrl+printscreen", k!("Ctrl+Print Screen")), ("ctrl+shift+s", k!("Ctrl+Shift+S")), ("off", k!("Off"))];
 const ISLAND_KEYS: &[(&str, &str)] = &[("alt+`", k!("Alt+`")), ("ctrl+shift+space", k!("Ctrl+Shift+Space")), ("off", k!("Off"))];
 
@@ -587,6 +595,16 @@ pub fn pages() -> Vec<Page> {
                         k!("Search the web"),
                         k!("Offers “Search the web for …” in the Search tab"),
                         toggle("search", "web", |c| c.search.web),
+                    ),
+                    row(
+                        k!("Search engine"),
+                        k!("Pick one, or write your own page below"),
+                        Control::Choice {
+                            table: "search",
+                            key: "web_url",
+                            options: SEARCH_ENGINES,
+                            get: |c| c.search.web_url.as_str(),
+                        },
                     ),
                     row(
                         k!("Web search page"),

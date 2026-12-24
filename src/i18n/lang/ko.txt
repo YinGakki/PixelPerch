@@ -795,3 +795,10 @@ Web search page	웹 검색 페이지
 The page it opens, with a pair of braces where the typed words go	열리는 페이지. 입력한 단어가 들어갈 자리에 중괄호 한 쌍
 e.g. https://www.bing.com/search?q={}	예: https://www.bing.com/search?q={}
 Not a web address: start with http:// or https:// and put a pair of braces where the words go.	웹 주소가 아닙니다. http:// 또는 https://로 시작하고 단어가 들어갈 자리에 중괄호 한 쌍을 두세요
+Google	Google
+Bing	Bing
+DuckDuckGo	DuckDuckGo
+Baidu	Baidu
+Sogou	Sogou
+Search engine	검색 엔진
+Pick one, or write your own page below	하나를 고르거나 아래에 직접 페이지를 입력하세요
