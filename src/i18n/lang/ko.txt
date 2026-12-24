@@ -780,3 +780,12 @@ d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote ot
 d, M and y make the date; hover the box for examples	d, M, y로 날짜를 만듭니다. 예시는 상자에 마우스를 올리면 표시됩니다
 e.g. yyyy-MM-dd	예: yyyy-MM-dd
 Not a date format: use d, M and y, and close quotes.	날짜 형식이 아닙니다: d, M, y를 사용하고 따옴표를 닫으세요.
+A name must have 1 to 24 characters.	이름은 1~24자여야 합니다.
+Assistant name	어시스턴트 이름
+Click-through only: pointing at the clock turns it into a thin line	클릭 통과에서만: 시계에 포인터를 올리면 얇은 선으로 줄어듭니다
+Custom time format	사용자 지정 시간 형식
+Not a time format: use h, H, m and s, and close quotes.	시간 형식이 아닙니다: h, H, m, s를 사용하고 따옴표를 닫으세요.
+Shrink the clock on hover	올리면 시계 줄이기
+e.g. HH:mm	예: HH:mm
+h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h 시, H 24시간제, m 분, s 초. 예: HH:mm, h:mm tt, HH:mm:ss. 다른 글자는 'x'로 감쌉니다.
+h, H, m and s make the time; hover the box for examples	h, H, m, s로 시간을 만듭니다. 예시는 상자에 포인터를 올리면 보입니다

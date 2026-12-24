@@ -141,7 +141,7 @@ in **Settings, General**.
 | | |
 |---|---|
 | **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics, on the closed island too. When several apps have something playing, dots switch between them.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings and files. Windows' own tools such as Device Manager are found too, and an open app comes to the front. Paste a path, and Enter opens that file or folder. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
-| **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser. Drag the tiles into your own order.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
+| **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser. Drag the tiles into your own order, and rename the built-in ones or your own. A website shows its own icon.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
 | **Notes**: write something down. It is saved by itself.<br>![Notes](docs/pictures/notes.png) | **File shelf**: drop files on the island, go to another folder or app, and drag them out again.<br>![File shelf](docs/pictures/shelf.png) |
 | **Widgets**: weather, your drives and a timer.<br>![Widgets](docs/pictures/widgets.png) | **Wallpapers**: sections such as Calm, Nature and Space, cut to your screen. "Daily" brings a new one every day.<br>![Wallpapers](docs/pictures/wallpapers.png) |
 | **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing (the NPU too, if it has one), and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
@@ -166,11 +166,14 @@ screens). That is in **Settings** too.
 
 **The closed clock** can be up to 150% bigger (**Settings, Appearance**), and show
 the weekday, the date, a date format of your own or only the time (**Settings,
-General**). It can also stay while an app is in fullscreen.
+General**). The time has a format of your own too (`HH:mm`, `h:mm tt`, and so
+on). It can also stay while an app is in fullscreen.
 
 **Opening it**: point at the island, click it, or let the clicks pass through
 the closed island and open it by pointing at its top edge; a key can open it
-from any app too. With two screens it can stay on the main one, on the other
+from any app too. With clicks passing through, the clock can shrink to a thin
+line while the pointer is on it (**Settings, Behaviour**), so it doesn't hide
+what is under it. With two screens it can stay on the main one, on the other
 one, or follow the mouse.
 
 **Drives** in Widgets open in File Explorer with a click.
@@ -333,6 +336,7 @@ files is sent.
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted its link in Settings, Calendar | a request for that calendar, by its link |
 | Google | only when you pick "Search the web for …" | the words you typed |
+| The website you added as an AI assistant | in the AI tab, when its icon is not kept yet | a request for its page and its icon (kept in `data\ai-icons`) |
 
 As with any website, these services see your internet address. The whole
 [privacy page](PRIVACY.md) is short, too.

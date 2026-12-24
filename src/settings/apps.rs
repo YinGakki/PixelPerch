@@ -12,6 +12,7 @@ use crate::config::{AiApp, Config};
 use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::log;
+use crate::ui::field::Field;
 use crate::ui::painter::{Painter, TextStyle};
 
 /// What a press does here.
@@ -25,6 +26,21 @@ pub enum AppsHit {
     Paste,
     /// The player to follow; "" = the one playing.
     Player(String),
+    /// The pencil on a built-in assistant: its id.
+    RenameBuiltIn(&'static str),
+    /// The pencil on the user's own assistant number `n`.
+    RenameOwn(usize),
+    /// The name field while a rename is open.
+    NameField,
+    SaveName,
+    CancelName,
+}
+
+/// Which assistant the name field is renaming.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Rename {
+    BuiltIn(&'static str),
+    Own(usize),
 }
 
 /// From the row's top to the first chip; chips' least width, height and gap.
@@ -34,6 +50,11 @@ const CHIP_H: f32 = 42.0;
 const GAP: f32 = 10.0;
 const LINE_H: f32 = 20.0;
 const BUTTON_H: f32 = 30.0;
+/// The name editor under the chips: its field and the line for a problem.
+const RENAME_TOP: f32 = 8.0;
+const RENAME_FIELD_H: f32 = 32.0;
+const RENAME_LINE_H: f32 = 18.0;
+const RENAME_FIELD_W: f32 = 220.0;
 /// Under the last thing in a row.
 const BOTTOM: f32 = 20.0;
 
@@ -59,28 +80,60 @@ fn note(p: &mut Painter, r: RectF, y: f32, words: &str) {
 
 // --- Which assistants the AI tab shows ---------------------------------
 
-pub fn assistants_height(cfg: &Config, w: f32) -> f32 {
-    TOP + grid_h(LINKS.len() + cfg.ai.apps.len(), w) + BOTTOM
+pub fn assistants_height(cfg: &Config, w: f32, renaming: bool) -> f32 {
+    let editor = if renaming { RENAME_TOP + RENAME_FIELD_H + RENAME_LINE_H } else { 0.0 };
+    TOP + grid_h(LINKS.len() + cfg.ai.apps.len(), w) + editor + BOTTOM
 }
 
-/// The built-in ones lit when shown, then the user's own with ×.
-pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits: &mut Vec<(RectF, AppsHit)>) {
+/// The built-in ones lit when shown, then the user's own with ×; each has a
+/// pencil for its name. With `edit` open, the name field and its buttons sit
+/// under the chips.
+pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, edit: Option<&Rename>, field: Option<&Field>, problem: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
     let top = r.y + TOP;
     for (i, entry) in ai::ordered_entries(&cfg.ai).into_iter().enumerate() {
         let chip = chip_at(r, top, i);
+        let pencil = RectF { x: chip.x + 4.0, w: 24.0, ..chip };
         match entry {
             ai::Entry::BuiltIn(link) => {
                 let shown = !ai::is_hidden(&cfg.ai, link.id);
-                widgets::chip(p, ptr, chip, link.name, None, shown);
+                widgets::rename_chip(p, ptr, chip, &ai::shown_name(&cfg.ai, link), None, shown, false);
+                widgets::pencil(p, ptr, pencil, 12.0);
                 hits.push((chip, AppsHit::Show(link.id, !shown)));
+                hits.push((pencil, AppsHit::RenameBuiltIn(link.id)));
             }
             ai::Entry::Own(j, app) => {
                 let kind = if ai::is_site(&app.target) { tr("Website") } else { tr("App") };
-                widgets::own_chip(p, ptr, chip, &app.name, Some(kind));
+                widgets::rename_chip(p, ptr, chip, &app.name, Some(kind), false, true);
+                widgets::pencil(p, ptr, pencil, 12.0);
                 let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
                 widgets::cross(p, ptr, x, 9.0);
                 hits.push((x, AppsHit::Remove(j)));
+                hits.push((pencil, AppsHit::RenameOwn(j)));
             }
+        }
+    }
+    if edit.is_some() {
+        let y = top + grid_h(LINKS.len() + cfg.ai.apps.len(), r.w) + RENAME_TOP;
+        let field_r = RectF { x: r.x + INSET, y, w: RENAME_FIELD_W, h: RENAME_FIELD_H };
+        widgets::date_field_box(p, field_r, ptr.look(field_r), problem.is_some());
+        let text_r = RectF { x: field_r.x + 10.0, y: field_r.y, w: field_r.w - 20.0, h: field_r.h };
+        match field {
+            Some(f) if f.active() => f.draw(p, text_r, tr("Assistant name"), 13.0),
+            Some(f) => {
+                let hint = f.text.is_empty();
+                let st = TextStyle { size: 13.0, color: if hint { faint(0x80) } else { widgets::ink() }, ..TextStyle::default() };
+                p.text(if hint { tr("Assistant name") } else { f.text.as_str() }, text_r, &st);
+            }
+            None => {}
+        }
+        hits.push((field_r, AppsHit::NameField));
+        let apply = widgets::button(p, ptr, field_r.x + field_r.w + 10.0, field_r.y + 1.0, tr("Apply"));
+        hits.push((apply, AppsHit::SaveName));
+        let cancel = widgets::button(p, ptr, apply.x + apply.w + 8.0, field_r.y + 1.0, tr("Cancel"));
+        hits.push((cancel, AppsHit::CancelName));
+        if let Some(problem) = problem {
+            let st = TextStyle { size: 12.0, color: crate::config::Rgba(0xFF, 0x8A, 0x8A, 0xFF), ..TextStyle::default() };
+            p.text(problem, RectF { x: r.x + INSET, y: field_r.y + RENAME_FIELD_H + 4.0, w: r.w - 2.0 * INSET, h: RENAME_LINE_H }, &st);
         }
     }
 }
@@ -275,8 +328,9 @@ mod tests {
             assert!(c.x >= INSET - 0.01 && c.x + c.w <= r.w - INSET + 0.01);
         }
         let mut cfg = Config::default();
-        let before = assistants_height(&cfg, r.w);
+        let before = assistants_height(&cfg, r.w, false);
         cfg.ai.apps = (0..4).map(|i| AiApp { name: format!("S{i}"), target: format!("https://s{i}.example.com/") }).collect();
-        assert!(assistants_height(&cfg, r.w) > before);
+        assert!(assistants_height(&cfg, r.w, false) > before);
+        assert!(assistants_height(&cfg, r.w, true) > assistants_height(&cfg, r.w, false));
     }
 }

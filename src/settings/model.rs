@@ -32,6 +32,8 @@ pub enum Control {
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
     /// A text setting: the picture for a custom clock date.
     DateFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
+    /// The custom clock time format: a field and an Apply button.
+    TimeFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -91,6 +93,7 @@ impl Control {
                 | Control::Updates
                 | Control::Calendars
                 | Control::DateFormat { .. }
+                | Control::TimeFormat { .. }
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
@@ -237,6 +240,15 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(
+                    k!("Custom time format"),
+                    k!("h, H, m and s make the time; hover the box for examples"),
+                    Control::TimeFormat {
+                        table: "island",
+                        key: "clock_time_format",
+                        get: |c| c.island.clock_time_format.as_str(),
+                    },
+                ),
+                row(
                     k!("Thin line while music plays"),
                     k!("The closed island stays a thin line; hover it to see the music"),
                     toggle("island", "music_line", |c| c.island.music_line),
@@ -306,6 +318,11 @@ pub fn pages() -> Vec<Page> {
                             OpenOn::Through => "through",
                         },
                     },
+                ),
+                row(
+                    k!("Shrink the clock on hover"),
+                    k!("Click-through only: pointing at the clock turns it into a thin line"),
+                    toggle("island", "shrink_on_hover", |c| c.island.shrink_on_hover),
                 ),
                 row(
                     k!("Open island key"),
@@ -807,11 +824,11 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..9, 9..11, 11..12, 12..14, 14..15]);
+        assert_eq!(cards_of("General"), [0..3, 3..9, 9..11, 11..12, 12..13, 13..15, 15..16]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");
-        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
+        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..6));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
         let tabs = cards_of("Tabs");
         assert_eq!(tabs[0], 0..PANELS.len(), "tabs on and off share the first card");

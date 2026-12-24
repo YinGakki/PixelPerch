@@ -780,3 +780,12 @@ d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote ot
 d, M and y make the date; hover the box for examples	d, M ve y tarihi oluşturur; örnekler için kutuya gelin
 e.g. yyyy-MM-dd	örn. yyyy-MM-dd
 Not a date format: use d, M and y, and close quotes.	Tarih biçimi değil: d, M ve y kullanın ve tırnakları kapatın.
+A name must have 1 to 24 characters.	Bir ad 1 ile 24 karakter arasında olmalıdır.
+Assistant name	Asistanın adı
+Click-through only: pointing at the clock turns it into a thin line	Yalnızca tıklama geçişli: imleç saatin üzerine gelince saat ince bir çizgiye dönüşür
+Custom time format	Özel saat biçimi
+Not a time format: use h, H, m and s, and close quotes.	Saat biçimi değil: h, H, m ve s kullanın ve tırnakları kapatın.
+Shrink the clock on hover	Üzerine gelince saati küçült
+e.g. HH:mm	örn. HH:mm
+h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h saat, H 24 saatlik, m dakika, s saniye. Örnekler: HH:mm, h:mm tt, HH:mm:ss. Diğer harfleri 'x' içine alın.
+h, H, m and s make the time; hover the box for examples	h, H, m ve s saati oluşturur; örnekler için kutunun üzerine gelin

@@ -3,6 +3,7 @@
 0 min
 1 event
 7 days
+A name must have 1 to 24 characters.
 A note before events
 A thin strip at the end of the dock
 AI
@@ -35,6 +36,7 @@ Apps on each screen
 Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
+Assistant name
 Assistants
 Auto
 Auto-hide
@@ -80,6 +82,7 @@ Click
 Click one to show or hide it in the AI tab
 Click to add
 Click-through
+Click-through only: pointing at the clock turns it into a thin line
 Clicking an item also pastes it where you were typing
 Clipboard
 Clipboard history
@@ -125,6 +128,7 @@ Ctrl+Shift+Space
 Ctrl+Space
 Custom
 Custom date format
+Custom time format
 DISK
 Daily
 Data & about
@@ -353,6 +357,7 @@ None. Use the bell-off button on a notification to mute its app.
 None. Use the button on a clipboard item to skip its app.
 Normal
 Not a date format: use d, M and y, and close quotes.
+Not a time format: use h, H, m and s, and close quotes.
 Not adjustable on this screen
 Not all converted
 Not available
@@ -523,6 +528,7 @@ Showers
 Shown beside the time; Windows means your short date
 Shown when you have more than one; a click switches
 Shows when it's muted or in use; a click opens its settings
+Shrink the clock on hover
 Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
@@ -738,7 +744,10 @@ Yours
 admin
 d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.
 d, M and y make the date; hover the box for examples
+e.g. HH:mm
 e.g. yyyy-MM-dd
+h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.
+h, H, m and s make the time; hover the box for examples
 min
 not on this PC yet
 now

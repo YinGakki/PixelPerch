@@ -1,5 +1,5 @@
 //! The few requests PixelPerch makes to the internet, each for something the
-//! user asked for (lyrics, weather, wallpapers). No cookies and nothing in
+//! user asked for (lyrics, weather, wallpapers, website icons). No cookies and nothing in
 //! Windows' web cache; what is kept, the callers keep in the data folder.
 
 use windows::Foundation::Uri;

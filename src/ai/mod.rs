@@ -2,7 +2,10 @@
 //! (#27), apps on this PC or websites. A tile only opens the page or starts
 //! the app; PixelPerch itself sends them nothing.
 
+pub mod icons;
 pub mod panel;
+
+use std::collections::BTreeMap;
 
 use crate::config::{AiApp, AiCfg};
 use crate::settings::edit::toml_string;
@@ -41,8 +44,21 @@ pub const LINKS: [Link; 14] = [
 /// The most tiles the tab has room for: three rows of seven.
 pub const MAX_TILES: usize = 21;
 
-/// The longest name an added tile keeps.
-const MAX_NAME: usize = 24;
+/// The longest name a tile keeps, whether added or renamed.
+pub const MAX_NAME: usize = 24;
+
+/// Whether `name` may stand for an assistant: 1 to `MAX_NAME` characters,
+/// no line breaks or other control characters.
+pub fn rename_ok(name: &str) -> bool {
+    let n = name.chars().count();
+    name.trim() == name && (1..=MAX_NAME).contains(&n) && !name.chars().any(char::is_control)
+}
+
+/// A built-in assistant's name, as the user renamed it, or its own.
+pub fn shown_name(cfg: &AiCfg, link: &Link) -> String {
+    let given = cfg.names.get(link.id).map(|n| n.trim()).filter(|n| !n.is_empty());
+    given.map(|n| n.chars().take(MAX_NAME).collect()).unwrap_or_else(|| link.name.to_string())
+}
 
 /// What a tile shows above its name.
 #[derive(Clone, Debug, PartialEq)]
@@ -131,7 +147,7 @@ pub fn tiles(cfg: &AiCfg) -> Vec<Tile> {
         .filter_map(|entry| match entry {
             Entry::BuiltIn(link) if !is_hidden(cfg, link.id) => Some(Tile {
                 key: link.id.into(),
-                name: link.name.into(),
+                name: shown_name(cfg, link),
                 target: link.url.into(),
                 face: Face::Brand(link.brand),
             }),
@@ -248,6 +264,13 @@ pub fn found(apps: &[(String, String)], cfg: &AiCfg) -> Vec<AiApp> {
 pub fn apps_toml(list: &[AiApp]) -> String {
     let items: Vec<String> = list.iter().map(|a| format!("{{ name = {}, target = {} }}", toml_string(&a.name), toml_string(&a.target))).collect();
     format!("[{}]", items.join(", "))
+}
+
+/// `ai.names` as a one-line TOML inline table: built-in assistant ids and
+/// the names the user gave them.
+pub fn names_toml(names: &BTreeMap<String, String>) -> String {
+    let items: Vec<String> = names.iter().map(|(id, name)| format!("{} = {}", toml_string(id), toml_string(name))).collect();
+    if items.is_empty() { "{}".to_string() } else { format!("{{ {} }}", items.join(", ")) }
 }
 
 #[cfg(test)]
@@ -370,5 +393,40 @@ mod tests {
         let saved = ["chatgpt", "poe", "claude"].map(String::from);
         let shown = ["claude", "chatgpt", "gemini"].map(String::from);
         assert_eq!(reordered(&saved, &shown), ["claude", "poe", "chatgpt", "gemini"]);
+    }
+
+    #[test]
+    fn a_renamed_built_in_keeps_its_place_and_its_other_settings() {
+        let mut cfg = AiCfg::default();
+        cfg.names.insert("chatgpt".into(), "Work".into());
+        let list = tiles(&cfg);
+        let tile = list.iter().find(|t| t.key == "chatgpt").expect("still there");
+        assert_eq!(tile.name, "Work");
+        assert_eq!(tile.face, Face::Brand(Brand::ChatGpt));
+        assert!(tile.target.starts_with("https://chatgpt.com"));
+        assert!(cfg.names.len() == 1);
+    }
+
+    #[test]
+    fn names_must_be_short_and_take_no_line_breaks() {
+        let longest = "x".repeat(MAX_NAME);
+        let longer = "x".repeat(MAX_NAME + 1);
+        for good in ["A", "My GPT", "名字", longest.as_str()] {
+            assert!(rename_ok(good), "{good}");
+        }
+        for bad in ["", " x", "a\nb", "\t", longer.as_str()] {
+            assert!(!rename_ok(bad), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn renamed_built_ins_are_written_and_read_back() {
+        let mut names = BTreeMap::new();
+        names.insert("chatgpt".into(), "Say \"hi\"".into());
+        names.insert("claude".into(), "Work".into());
+        let text = crate::settings::edit::set_value("", "ai", "names", &names_toml(&names));
+        let cfg = crate::config::parse(&text).expect("parses");
+        assert_eq!(cfg.ai.names, names);
+        assert_eq!(names_toml(&BTreeMap::new()), "{}");
     }
 }

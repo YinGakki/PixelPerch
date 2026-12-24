@@ -171,6 +171,10 @@ pub struct App {
     /// An interrupted spring also posts a completion. Only the last one can restore the clip.
     shape_animations: usize,
     shrinking: bool,
+    /// The closed clock is a thin line under the pointer (click-through only).
+    hover_slim: bool,
+    /// The clock's body before it shrank: the pointer leaving it brings the clock back.
+    slim_guard: Option<RectI>,
     /// Where the island may sit: the screen less any bar along its top.
     area: RectI,
     /// The strip Windows keeps free for the island, when it does (#28).
@@ -366,8 +370,8 @@ fn draw_indicator(p: &mut Painter, ind: &crate::panels::StripIndicator, slot: Re
 
 /// The closed island with nothing going on: the time, the day (or what is
 /// left of a running timer), and a dot for unread notifications.
-fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: ClockDate, custom: &str, dot: Option<crate::panels::StripIndicator>, countdown: Option<String>, scale: f32) {
-    let time = clock::clock_text().0;
+fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: ClockDate, custom: &str, time_format: &str, dot: Option<crate::panels::StripIndicator>, countdown: Option<String>, scale: f32) {
+    let time = clock::time_text_with(time_format);
     let soft_color = if countdown.is_some() { theme.accent } else { theme.subtext };
     let day = countdown.unwrap_or_else(|| clock::day_text(date, custom));
     let base_text = IDLE_TEXT * scale;
@@ -527,6 +531,8 @@ impl App {
             target_rect: RectI::default(),
             shape_animations: 0,
             shrinking: false,
+            hover_slim: false,
+            slim_guard: None,
             area: RectI::default(),
             reserved: None,
             paused: false,
@@ -926,7 +932,54 @@ impl App {
     fn rest_size(&self) -> SizeClass {
         let island = &self.cfg.current.island;
         let wide_music = island.music_title || (self.cfg.current.music.lyrics && self.cfg.current.music.closed_lyrics);
-        rest_size(self.presence, self.is_live(), island.idle, island.music_line, wide_music)
+        let base = rest_size(self.presence, self.is_live(), island.idle, island.music_line, wide_music);
+        if self.hover_slim && self.hover_shrink_allowed() && base == SizeClass::Idle { SizeClass::Slim } else { base }
+    }
+
+    /// Whether the pointer makes the closed clock a thin line: click-through
+    /// mode, the option on, the island showing normally, and a clock on show.
+    fn hover_shrink_allowed(&self) -> bool {
+        let island = &self.cfg.current.island;
+        island.shrink_on_hover && island.open_on == OpenOn::Through && self.presence == Presence::Normal && !self.paused
+    }
+
+    /// Turns the clock into a thin line while the pointer rests on its body
+    /// (not on the top strip that opens the island), and brings it back when
+    /// the pointer leaves where the clock was. The guard keeps the smaller
+    /// line from counting as "left" at once, which would flicker.
+    fn update_hover_shrink(&mut self, x: i32, y: i32, hot: bool) {
+        let allowed = self.hover_shrink_allowed() && self.size != SizeClass::Expanded && !self.size.is_popup();
+        if !allowed {
+            if self.hover_slim {
+                self.hover_slim = false;
+                self.slim_guard = None;
+                self.refresh_rest();
+                self.update_tick();
+            }
+            return;
+        }
+        if self.hover_slim {
+            if self.slim_guard.is_some_and(|guard| guard.contains(x, y)) {
+                return;
+            }
+            self.hover_slim = false;
+            self.slim_guard = None;
+            self.refresh_rest();
+            self.update_tick();
+            return;
+        }
+        if self.size != SizeClass::Idle {
+            return;
+        }
+        let body = self.target_rect;
+        if body.contains(x, y) && !hot {
+            self.hover_slim = true;
+            self.slim_guard = Some(body);
+            self.refresh_rest();
+            // The clock's minute (or second) timer stops while the line is
+            // showing, and must run again when the clock returns.
+            self.update_tick();
+        }
     }
 
     /// Whether music started or ended while closed, for another size, or to
@@ -1096,6 +1149,7 @@ impl App {
         let clock_on = self.cfg.current.music.clock;
         let date = self.cfg.current.island.clock_date;
         let date_custom = self.cfg.current.island.clock_date_format.as_str();
+        let time_custom = self.cfg.current.island.clock_time_format.as_str();
         let clock_scale = self.cfg.current.island.clock_scale();
         let panels = &mut self.panels;
         let mut hits = Vec::new();
@@ -1122,7 +1176,7 @@ impl App {
                 }
                 SizeClass::Idle => {
                     let dot = panels.iter().find_map(|p| p.strip_indicator());
-                    draw_idle(p, full, &theme, date, date_custom, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
+                    draw_idle(p, full, &theme, date, date_custom, time_custom, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
                 }
                 SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
@@ -1140,7 +1194,7 @@ impl App {
                             LiveMiddle::Title => draw_live_title(p, live_title_area(full), l, &theme),
                             LiveMiddle::Clock => {
                                 let dot = panels.iter().find_map(|p| p.strip_indicator());
-                                draw_idle(p, live_title_area(full), &theme, date, date_custom, dot, panels.iter().find_map(|p| p.countdown()), 1.0);
+                                draw_idle(p, live_title_area(full), &theme, date, date_custom, time_custom, dot, panels.iter().find_map(|p| p.countdown()), 1.0);
                             }
                             LiveMiddle::Empty => {}
                         }
@@ -1314,7 +1368,8 @@ impl App {
             }
             if self.shows_clock() {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
-                SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
+                let seconds = clock::shows_seconds(&self.cfg.current.island.clock_time_format);
+                SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now_with(seconds) }, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
             }
@@ -1384,6 +1439,8 @@ impl App {
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             return;
         }
+        self.hover_slim = false;
+        self.slim_guard = None;
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
@@ -1408,6 +1465,8 @@ impl App {
         if self.size != SizeClass::Expanded {
             return;
         }
+        self.hover_slim = false;
+        self.slim_guard = None;
         self.end_tab_drag();
         self.dragging = None;
         self.bar_drag = None;
@@ -1661,6 +1720,10 @@ impl App {
                 crate::ui::app_icons::add(&self.dev, aumid, size, &pixels);
                 self.redraw();
             }
+            AppEvent::SiteIcon { target, size, pixels } => {
+                crate::ai::icons::add(&self.dev, target, size, &pixels);
+                self.redraw();
+            }
             AppEvent::Update(s) => self.on_update(s),
             AppEvent::Identity(ref how) => {
                 self.on_identity(how);
@@ -1831,6 +1894,10 @@ impl App {
             p.on_event(&AppEvent::ConfigChanged, &mut ctx);
         }
         self.presence = self.compute_presence();
+        if !self.hover_shrink_allowed() {
+            self.hover_slim = false;
+            self.slim_guard = None;
+        }
         if self.size != SizeClass::Expanded && !self.size.is_popup() {
             self.size = self.rest_size();
         }
@@ -1985,6 +2052,7 @@ impl App {
         let inside = self.hot_zone().contains(pt.x, pt.y);
         let now = unsafe { GetTickCount64() };
         let delay = self.cfg.current.island.hover_delay_ms;
+        self.update_hover_shrink(pt.x, pt.y, inside);
         if self.size == SizeClass::Expanded {
             self.dwell.update(inside, now, delay);
             if inside {
@@ -3291,6 +3359,6 @@ mod tests {
     #[ignore = "a picture for the README"]
     fn picture_closed() {
         let theme = crate::config::Theme::default();
-        crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, ClockDate::Day, "", None, None, 1.0));
+        crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, ClockDate::Day, "", "", None, None, 1.0));
     }
 }

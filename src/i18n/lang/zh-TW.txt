@@ -780,3 +780,12 @@ d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote ot
 d, M and y make the date; hover the box for examples	d、M、y 組成日期；滑鼠移到輸入框可看範例
 e.g. yyyy-MM-dd	例如 yyyy-MM-dd
 Not a date format: use d, M and y, and close quotes.	這不是日期格式：請使用 d、M、y，並關閉單引號。
+A name must have 1 to 24 characters.	名稱需為 1 到 24 個字元。
+Assistant name	助手名稱
+Click-through only: pointing at the clock turns it into a thin line	僅點擊穿透：將指標停在時鐘上時，時鐘會縮成一條細線
+Custom time format	自訂時間格式
+Not a time format: use h, H, m and s, and close quotes.	這不是時間格式：請使用 h、H、m、s，並關閉單引號。
+Shrink the clock on hover	滑過時縮小時鐘
+e.g. HH:mm	例如 HH:mm
+h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h 表示小時，H 表示 24 小時制，m 表示分鐘，s 表示秒。範例：HH:mm、h:mm tt、HH:mm:ss。其他字母請放在 'x' 裡。
+h, H, m and s make the time; hover the box for examples	h、H、m、s 組成時間；將指標停在輸入框上查看範例

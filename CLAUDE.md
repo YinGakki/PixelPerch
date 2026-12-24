@@ -403,7 +403,8 @@ it.
   than once a day (#193: each change downloads a picture, for every user);
   popups for the keyboard language, devices, Num Lock or the camera (#242: each
   is one more thing to watch all the time); lyrics from files or players (#243);
-  downloaded icons for websites in the AI tab (#249); a see-through island
+  downloaded icons for websites in the AI tab (#249; this fork adds them, see
+  below); a see-through island
   (#198); a second window (#152), a tour (#153), Spotify playlists (#155); window
   animations and magnification (#222, #224 to #230); and snow.
 - **Declined in the days before 1.4.0:** a button per window ("never combine",
@@ -568,6 +569,14 @@ New in 1.4.0 (2026-12-22):
   Ctrl+Backspace deletes a word in every one-line field (`ui/field.rs`, #306), by
   the same rule as in Notes (`word_start` in `ui/edit.rs`).
 - **AI tab:** tiles dragged into another order (`[ai] order`, #266).
+- **This fork:** the island clock takes a Windows time picture
+  (`[island] clock_time_format`, `taskbar/clock.rs`), and in click-through mode
+  shrinks to a thin line under the pointer (`[island] shrink_on_hover`). The AI
+  tab renames built-in assistants (`[ai] names`, id to name) and the user's own
+  (`ai.apps`), and reads a website assistant's icon from its page or
+  `/favicon.ico` on a thread of its own (`ai/icons.rs`; the bytes are kept in
+  `data\ai-icons`). The upstream "declined" list above names #249; this fork
+  now does it.
 - **Calendar and weather:** a calendar that failed is tried again after one
   minute, then ever later up to the usual half hour (`RETRY` in
   `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294).

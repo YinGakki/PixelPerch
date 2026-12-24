@@ -46,6 +46,7 @@ last five restores.
 | [LRCLIB](https://lrclib.net) | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted a calendar's link in Settings | a request for that calendar, by its link |
 | Google | only when you pick "Search the web for …", in your browser | the words you typed |
+| The website you added as an AI assistant | in the AI tab, when its icon is not kept yet | a request for its page and its icon, kept in `data\ai-icons` |
 | GitHub | only the copy from GitHub: every hour, with "Look for updates" on | a request for the newest version |
 
 As with any website, these services see your internet address, and their own

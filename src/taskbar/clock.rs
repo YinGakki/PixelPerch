@@ -21,6 +21,18 @@ pub fn delay_now() -> u32 {
     ms_to_next_minute(t.wSecond, t.wMilliseconds)
 }
 
+/// Milliseconds until the next whole second (1..=1000).
+pub fn ms_to_next_second(ms: u16) -> u32 {
+    1_000 - u32::from(ms.min(999))
+}
+
+/// Milliseconds until the clock next changes, to the second for a format
+/// that shows seconds.
+pub fn delay_now_with(seconds: bool) -> u32 {
+    let t = unsafe { GetLocalTime() };
+    if seconds { ms_to_next_second(t.wMilliseconds) } else { ms_to_next_minute(t.wSecond, t.wMilliseconds) }
+}
+
 /// (time, date) in the user's own formats, e.g. ("8:45 PM", "12/6/2026").
 pub fn clock_text() -> (String, String) {
     (time_text(TIME_NOSECONDS), date_text())
@@ -90,6 +102,90 @@ pub fn date_format_ok(picture: &str) -> bool {
         i += 1;
     }
     fields && !quoted
+}
+
+/// The longest custom time format, in characters: a longer one wouldn't fit
+/// beside the day anyway.
+pub const TIME_FORMAT_MAX: usize = 40;
+
+/// Whether `picture` is a time format of the user's own: the time fields
+/// `h`, `H`, `m`, `s` and the day marker `t`, other text as it is, and
+/// literal text in single quotes. At least one hour, minute or second field,
+/// no other Latin letters, quotes closed.
+pub fn time_format_ok(picture: &str) -> bool {
+    let chars: Vec<char> = picture.chars().collect();
+    if chars.is_empty() || chars.len() > TIME_FORMAT_MAX {
+        return false;
+    }
+    let mut fields = false;
+    let mut quoted = false;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if quoted {
+            if c == '\'' {
+                if chars.get(i + 1) == Some(&'\'') {
+                    i += 2;
+                    continue;
+                }
+                quoted = false;
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            '\'' => quoted = true,
+            'h' | 'H' | 'm' | 's' => fields = true,
+            't' => {}
+            c if c.is_ascii_alphabetic() || c.is_control() => return false,
+            _ => {}
+        }
+        i += 1;
+    }
+    fields && !quoted
+}
+
+/// Whether `picture` shows seconds, so the clock has to be redrawn each
+/// second rather than each minute.
+pub fn shows_seconds(picture: &str) -> bool {
+    if !time_format_ok(picture) {
+        return false;
+    }
+    let mut quoted = false;
+    let mut i = 0;
+    let chars: Vec<char> = picture.chars().collect();
+    while i < chars.len() {
+        let c = chars[i];
+        if quoted {
+            if c == '\'' {
+                if chars.get(i + 1) == Some(&'\'') {
+                    i += 2;
+                    continue;
+                }
+                quoted = false;
+            }
+        } else {
+            match c {
+                '\'' => quoted = true,
+                's' => return true,
+                _ => {}
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The time in the user's format, or the Windows short time when
+/// `picture` isn't a format we accept or is empty.
+pub fn time_text_with(picture: &str) -> String {
+    if !time_format_ok(picture) {
+        return time_text(TIME_NOSECONDS);
+    }
+    let wide: Vec<u16> = picture.encode_utf16().chain([0]).collect();
+    let mut buf = [0u16; 128];
+    let n = unsafe { GetTimeFormatEx(PCWSTR::null(), TIME_FORMAT_FLAGS(0), None, PCWSTR::from_raw(wide.as_ptr()), Some(&mut buf)) };
+    wide_to_string(&buf, n)
 }
 
 /// `picture` in today's date, in the user's language; the ISO date when it
@@ -204,6 +300,33 @@ mod tests {
         assert_eq!(custom_date("dd MMM"), day_text(ClockDate::Custom, "dd MMM"));
         assert_eq!(custom_date(""), date_picture(None, w!("yyyy-MM-dd")), "no format yet: the ISO date");
         assert!(custom_date("yyyy-MM-dd").len() == 10);
+    }
+
+    #[test]
+    fn next_second_delay_counts_to_the_top_of_the_second() {
+        assert_eq!(ms_to_next_second(0), 1_000);
+        assert_eq!(ms_to_next_second(250), 750);
+        assert_eq!(ms_to_next_second(999), 1);
+    }
+
+    #[test]
+    fn a_custom_time_format_is_checked_and_used() {
+        for good in ["HH:mm", "h:mm tt", "HH:mm:ss", "hh 'o''clock' tt", "H.mm", "mm:ss", "HH'时'mm'分'"] {
+            assert!(time_format_ok(good), "{good}");
+        }
+        for bad in ["", "HH:MM", "hh:mm:ss x", "h\u{0}h", "hello", "HH:mm x", "'unclosed"] {
+            assert!(!time_format_ok(bad), "{bad}");
+        }
+        assert!(!time_format_ok(&"H".repeat(TIME_FORMAT_MAX + 1)), "too long for the clock");
+        assert!(time_format_ok("HH'时'mm'分'"), "other letters stand in quotes");
+        assert_eq!(time_text_with(""), time_text(TIME_NOSECONDS), "no format: the Windows short time");
+        assert_eq!(time_text_with("HH:MM"), time_text(TIME_NOSECONDS), "an ASCII letter that isn't a field: the Windows time");
+        let got = time_text_with("HH:mm");
+        assert_eq!(got.chars().filter(|c| *c == ':').count(), 1, "{got}");
+        assert_eq!(got.len(), 5, "{got}");
+        assert!(shows_seconds("HH:mm:ss"));
+        assert!(!shows_seconds("HH:mm"));
+        assert!(!shows_seconds("HH'时'mm"), "a quoted s is text, not seconds");
     }
 
     #[test]

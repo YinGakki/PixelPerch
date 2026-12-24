@@ -355,16 +355,23 @@ pub const OWN: Rgba = Rgba(0x8A, 0x6C, 0xF0, 0xFF);
 /// A choice among many, as a chip of a grid: `name`, and under it `sub`
 /// if any; the chosen one is in the accent colour with a check mark.
 pub fn chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>, on: bool) {
-    chip_as(p, ptr, r, name, sub, on.then_some(p.theme.accent), on)
+    chip_as(p, ptr, r, name, sub, on.then_some(p.theme.accent), on, 0.0, 0.0)
+}
+
+/// A chip with a pencil at its left end (renaming): the words keep clear of
+/// the pencil, and of the tick or the × at the other end.
+pub fn rename_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>, on: bool, own: bool) {
+    let tone = if own { Some(OWN) } else { on.then_some(p.theme.accent) };
+    chip_as(p, ptr, r, name, sub, tone, !own && on, 26.0, if own { 26.0 } else { 0.0 })
 }
 
 /// The user's own entry: marked in its own colour, without a check mark
 /// (the × beside it takes it away).
 pub fn own_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>) {
-    chip_as(p, ptr, r, name, sub, Some(OWN), false)
+    chip_as(p, ptr, r, name, sub, Some(OWN), false, 0.0, 0.0)
 }
 
-fn chip_as(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>, tone: Option<Rgba>, tick: bool) {
+fn chip_as(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>, tone: Option<Rgba>, tick: bool, lead: f32, tail: f32) {
     let look = ptr.look(r);
     let marked = tone.is_some();
     match tone {
@@ -379,7 +386,7 @@ fn chip_as(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&st
     }
     // The check mark sits at the end of the last line, which leaves it room.
     let check = if tick { 22.0 } else { 0.0 };
-    let words = RectF { x: r.x + 12.0, w: r.w - 24.0, ..r };
+    let words = RectF { x: r.x + 12.0 + lead, w: r.w - 24.0 - lead - tail, ..r };
     let short = RectF { w: words.w - check, ..words };
     let st = TextStyle { size: 12.5, weight: if marked { 600 } else { 400 }, color: if marked { ink() } else { faint(0xDC) }, ..TextStyle::default() };
     match sub {
@@ -410,6 +417,15 @@ pub fn cross(p: &mut Painter, ptr: &Pointer, r: RectF, size: f32) {
         p.circle(r.x + r.w / 2.0, r.y + r.h / 2.0, r.h.min(r.w) / 2.0 - 3.0, lit(0x10, look));
     }
     p.icon('\u{E711}', r, size, faint(if look == Look::Idle { 0xA8 } else { 0xFF }));
+}
+
+/// A small pencil in `r` that lights up under the pointer.
+pub fn pencil(p: &mut Painter, ptr: &Pointer, r: RectF, size: f32) {
+    let look = ptr.look(r);
+    if look != Look::Idle {
+        p.circle(r.x + r.w / 2.0, r.y + r.h / 2.0, r.h.min(r.w) / 2.0 - 3.0, lit(0x10, look));
+    }
+    p.icon('\u{E70F}', r, size, faint(if look == Look::Idle { 0xA8 } else { 0xFF }));
 }
 
 #[cfg(test)]

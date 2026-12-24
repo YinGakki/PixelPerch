@@ -780,3 +780,12 @@ d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote ot
 d, M and y make the date; hover the box for examples	d, M et y forment la date ; survolez le champ pour des exemples
 e.g. yyyy-MM-dd	p. ex. yyyy-MM-dd
 Not a date format: use d, M and y, and close quotes.	Ce n'est pas un format de date : utilisez d, M et y, et fermez les guillemets.
+A name must have 1 to 24 characters.	Un nom doit comporter de 1 à 24 caractères.
+Assistant name	Nom de l’assistant
+Click-through only: pointing at the clock turns it into a thin line	Clic à travers uniquement : pointer l’horloge la transforme en fine ligne
+Custom time format	Format d’heure personnalisé
+Not a time format: use h, H, m and s, and close quotes.	Ce n’est pas un format d’heure : utilisez h, H, m et s, et fermez les guillemets.
+Shrink the clock on hover	Rétrécir l’horloge au survol
+e.g. HH:mm	p. ex. HH:mm
+h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h heure, H 24 heures, m minute, s seconde. Exemples : HH:mm, h:mm tt, HH:mm:ss. Mettez les autres lettres entre 'x'.
+h, H, m and s make the time; hover the box for examples	h, H, m et s forment l’heure ; survolez le champ pour voir des exemples

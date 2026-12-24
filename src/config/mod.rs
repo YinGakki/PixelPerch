@@ -189,6 +189,9 @@ pub struct IslandCfg {
     pub clock_date: ClockDate,
     /// The date picture for `clock_date = "custom"`, e.g. "dddd d MMMM yyyy".
     pub clock_date_format: String,
+    /// A Windows time picture for the island's clock, e.g. "HH:mm"; empty
+    /// keeps Windows' own short time.
+    pub clock_time_format: String,
     pub slim_w: f32,
     pub slim_h: f32,
     /// The closed island in its theme's colour, solid: what is behind it
@@ -207,6 +210,9 @@ pub struct IslandCfg {
     pub reserve: bool,
     /// Size of the closed idle clock, in percent (`100..=150`) (#62).
     pub clock_size: f32,
+    /// In click-through mode, a closed island under the pointer becomes a
+    /// thin line (the top edge still opens it).
+    pub shrink_on_hover: bool,
 }
 
 /// Bounds for `[island] clock_size` (percent).
@@ -241,6 +247,7 @@ impl Default for IslandCfg {
             idle: Idle::Clock,
             clock_date: ClockDate::Day,
             clock_date_format: String::new(),
+            clock_time_format: String::new(),
             slim_w: 120.0,
             slim_h: 6.0,
             solid: false,
@@ -249,6 +256,7 @@ impl Default for IslandCfg {
             music_title: false,
             reserve: false,
             clock_size: CLOCK_SIZE_MIN,
+            shrink_on_hover: false,
         }
     }
 }
@@ -427,6 +435,8 @@ pub struct AiCfg {
     pub order: Vec<String>,
     /// Added ones, after the built-in ones.
     pub apps: Vec<AiApp>,
+    /// Names the user gave the built-in assistants, by their id.
+    pub names: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
@@ -1385,6 +1395,15 @@ speed = \"quick\"
     #[test]
     fn the_island_can_open_from_the_top_edge_with_clicks_passing_through() {
         assert_eq!(parse("[island]\nopen_on = \"through\"").unwrap().island.open_on, OpenOn::Through);
+    }
+
+    #[test]
+    fn a_custom_clock_time_keeps_its_own_format_and_the_slim_switch() {
+        let island = parse("[island]\nclock_time_format = \"HH:mm:ss\"\nshrink_on_hover = true").unwrap().island;
+        assert_eq!(island.clock_time_format, "HH:mm:ss");
+        assert!(island.shrink_on_hover);
+        assert_eq!(parse("").unwrap().island.clock_time_format, "");
+        assert!(!parse("").unwrap().island.shrink_on_hover);
     }
 
     #[test]

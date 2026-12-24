@@ -780,3 +780,12 @@ d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote ot
 d, M and y make the date; hover the box for examples	d, M और y तारीख़ बनाते हैं; उदाहरण के लिए बॉक्स पर हॉवर करें
 e.g. yyyy-MM-dd	जैसे yyyy-MM-dd
 Not a date format: use d, M and y, and close quotes.	यह तारीख़ का फ़ॉर्मैट नहीं है: d, M और y इस्तेमाल करें और कोटेशन बंद करें।
+A name must have 1 to 24 characters.	नाम में 1 से 24 अक्षर होने चाहिए।
+Assistant name	सहायक का नाम
+Click-through only: pointing at the clock turns it into a thin line	केवल क्लिक-थ्रू: घड़ी पर पॉइंटर ले जाने पर वह पतली रेखा बन जाती है
+Custom time format	कस्टम समय फ़ॉर्मैट
+Not a time format: use h, H, m and s, and close quotes.	यह समय का फ़ॉर्मैट नहीं है: h, H, m और s इस्तेमाल करें और कोटेशन बंद करें।
+Shrink the clock on hover	होवर पर घड़ी को छोटा करें
+e.g. HH:mm	जैसे HH:mm
+h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h घंटा, H 24-घंटे, m मिनट, s सेकंड। उदाहरण: HH:mm, h:mm tt, HH:mm:ss। दूसरे अक्षरों को 'x' में रखें।
+h, H, m and s make the time; hover the box for examples	h, H, m और s मिलकर समय बनाते हैं; उदाहरण के लिए बॉक्स पर हॉवर करें
