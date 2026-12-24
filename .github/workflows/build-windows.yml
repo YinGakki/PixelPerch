@@ -1,0 +1,28 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [custom/features]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        run: cargo test --quiet
+      - name: Build
+        run: cargo build --release
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelPerch-windows-x64
+          path: target/release/pixelperch.exe
+          if-no-files-found: error
