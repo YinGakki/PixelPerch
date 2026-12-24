@@ -40,7 +40,7 @@ fn web_url(cfg: &Config) -> &str {
 
 pub enum Control {
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
-    Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
+    Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &str },
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
     /// A text setting: the picture for a custom clock date.
     DateFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
