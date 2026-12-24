@@ -691,6 +691,8 @@ Full over maximised windows	최대화된 창 위에서 전체 너비
 Network on the dock	독에 네트워크 표시
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi 또는 유선 연결을 표시합니다. 클릭하면 네트워크 속도가 표시됩니다
 Network speed always shown	네트워크 속도 항상 표시
+Network speed unit	네트워크 속도 단위
+Bits or bytes a second	초당 비트 또는 바이트
 Down and up beside the icon, every second	아이콘 옆에 다운로드와 업로드를 매초 표시
 Sound on the dock	독에 소리 표시
 Its level; a click opens the volume, the wheel over it turns it	음량을 표시합니다. 클릭하면 음량이 열리고, 위에서 휠을 돌리면 바뀝니다

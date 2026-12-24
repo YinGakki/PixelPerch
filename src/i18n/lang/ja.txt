@@ -691,6 +691,8 @@ Full over maximised windows	最大化ウィンドウ上で全幅
 Network on the dock	ドックにネットワーク
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi または有線の接続を表示し、クリックで通信速度を表示します
 Network speed always shown	ネットワーク速度を常に表示
+Network speed unit	ネットワーク速度の単位
+Bits or bytes a second	1 秒あたりのビット数またはバイト数
 Down and up beside the icon, every second	アイコンの横に下りと上りを毎秒表示
 Sound on the dock	ドックのサウンド
 Its level; a click opens the volume, the wheel over it turns it	音量を表示。クリックで音量を開き、上でホイールを回すと変わります

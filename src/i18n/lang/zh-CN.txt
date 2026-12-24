@@ -691,6 +691,8 @@ Full over maximised windows	有最大化窗口时全宽
 Network on the dock	程序坞上的网络
 Wi-Fi or cable; a click shows how fast it is	显示 Wi-Fi 或有线连接，单击可查看网速
 Network speed always shown	始终显示网速
+Network speed unit	网速单位
+Bits or bytes a second	每秒比特或字节
 Down and up beside the icon, every second	在图标旁显示下载和上传速度，每秒更新
 Sound on the dock	程序坞上的声音
 Its level; a click opens the volume, the wheel over it turns it	显示音量；单击打开音量，在其上滚动滚轮可调节

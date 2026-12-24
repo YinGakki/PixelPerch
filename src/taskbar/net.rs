@@ -15,6 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 use super::bar::{BarHit, Net};
 use super::hide::Place;
 use super::{Host, NET_MS, TIMER_NET, TIMER_NET_LIVE};
+use crate::config::SpeedUnit;
 use crate::events::WM_APP_NET;
 use crate::i18n::tr;
 use crate::log;
@@ -71,20 +72,33 @@ pub fn per_second(before: u64, now: u64, secs: f64) -> f64 {
     if secs <= 0.0 || now < before { 0.0 } else { (now - before) as f64 / secs }
 }
 
-/// A speed in bits, cut short for the dock: "850K", "12.4M", "200M".
-pub fn short_rate(bytes_per_sec: f64) -> String {
-    let kbps = bytes_per_sec * 8.0 / 1000.0;
-    let (n, unit) = match kbps {
-        k if k < 1000.0 => return format!("{k:.0}K"),
-        k if k < 1_000_000.0 => (k / 1000.0, 'M'),
-        k => (k / 1_000_000.0, 'G'),
+/// A speed cut short for the dock: "850K", "12.4M", "200M" in bits a second,
+/// as speed tests show it; or "850K", "12.4M", "200M" in bytes a second, as
+/// downloads show it.
+pub fn short_rate(bytes_per_sec: f64, unit: SpeedUnit) -> String {
+    let (n, letter) = match unit {
+        SpeedUnit::Bits => {
+            let kbps = bytes_per_sec * 8.0 / 1000.0;
+            match kbps {
+                k if k < 1000.0 => return format!("{k:.0}K"),
+                k if k < 1_000_000.0 => (k / 1000.0, 'M'),
+                k => (k / 1_000_000.0, 'G'),
+            }
+        }
+        SpeedUnit::Bytes => match bytes_per_sec {
+            b if b < 1024.0 => return format!("{b:.0}B"),
+            b if b < 1024.0 * 1024.0 => (b / 1024.0, 'K'),
+            b if b < 1024.0 * 1024.0 * 1024.0 => (b / (1024.0 * 1024.0), 'M'),
+            b => (b / (1024.0 * 1024.0 * 1024.0), 'G'),
+        },
     };
-    if n < 100.0 { format!("{n:.1}{unit}") } else { format!("{n:.0}{unit}") }
+    if n < 100.0 { format!("{n:.1}{letter}") } else { format!("{n:.0}{letter}") }
 }
 
 /// The dock's two lines: down, then up.
-pub fn speed_lines((down, up): (f64, f64)) -> (String, String) {
-    (format!("\u{2193} {}", short_rate(down)), format!("\u{2191} {}", short_rate(up)))
+pub fn speed_lines(rates: (f64, f64), unit: SpeedUnit) -> (String, String) {
+    let (down, up) = rates;
+    (format!("\u{2193} {}", short_rate(down, unit)), format!("\u{2191} {}", short_rate(up, unit)))
 }
 
 /// The speed that always shows on the dock: the counters at the last
@@ -95,15 +109,31 @@ pub struct Live {
     pub rates: (f64, f64),
 }
 
-/// A speed in bits, as Windows shows network speeds: "12.4 Mbps".
-pub fn rate(bytes_per_sec: f64) -> String {
-    let kbps = bytes_per_sec * 8.0 / 1000.0;
-    if kbps < 1000.0 {
-        format!("{kbps:.0} Kbps")
-    } else if kbps < 1_000_000.0 {
-        format!("{:.1} Mbps", kbps / 1000.0)
-    } else {
-        format!("{:.1} Gbps", kbps / 1_000_000.0)
+/// A speed with its unit, as Windows shows network speeds: "12.4 Mbps" in
+/// bits, or "1.5 MB/s" in bytes for downloads.
+pub fn rate(bytes_per_sec: f64, unit: SpeedUnit) -> String {
+    match unit {
+        SpeedUnit::Bits => {
+            let kbps = bytes_per_sec * 8.0 / 1000.0;
+            if kbps < 1000.0 {
+                format!("{kbps:.0} Kbps")
+            } else if kbps < 1_000_000.0 {
+                format!("{:.1} Mbps", kbps / 1000.0)
+            } else {
+                format!("{:.1} Gbps", kbps / 1_000_000.0)
+            }
+        }
+        SpeedUnit::Bytes => {
+            if bytes_per_sec < 1024.0 {
+                format!("{bytes_per_sec:.0} B/s")
+            } else if bytes_per_sec < 1024.0 * 1024.0 {
+                format!("{:.1} KB/s", bytes_per_sec / 1024.0)
+            } else if bytes_per_sec < 1024.0 * 1024.0 * 1024.0 {
+                format!("{:.1} MB/s", bytes_per_sec / (1024.0 * 1024.0))
+            } else {
+                format!("{:.1} GB/s", bytes_per_sec / (1024.0 * 1024.0 * 1024.0))
+            }
+        }
     }
 }
 
@@ -143,7 +173,8 @@ impl Host {
         let secs = l.at.elapsed().as_secs_f64();
         let rates = (per_second(l.last.0, now.0, secs), per_second(l.last.1, now.1, secs));
         (l.last, l.at) = (now, Instant::now());
-        let changed = speed_lines(rates) != speed_lines(l.rates);
+        let unit = self.cfg.speed_unit;
+        let changed = speed_lines(rates, unit) != speed_lines(l.rates, unit);
         l.rates = rates;
         if changed {
             // Only the speed's text: no layout, no hover change.
@@ -210,7 +241,10 @@ impl Host {
             Net::Offline => return tr("Not connected").into(),
         };
         match rates {
-            Some((down, up)) => format!("{name}\n\u{2193} {}   \u{2191} {}", rate(down), rate(up)),
+            Some((down, up)) => {
+                let unit = self.cfg.speed_unit;
+                format!("{name}\n\u{2193} {}   \u{2191} {}", rate(down, unit), rate(up, unit))
+            }
             None => name,
         }
     }
@@ -222,20 +256,36 @@ mod tests {
 
     #[test]
     fn speeds_read_in_bits_like_windows_shows_them() {
-        assert_eq!(rate(0.0), "0 Kbps");
-        assert_eq!(rate(1_250.0), "10 Kbps");
-        assert_eq!(rate(1_550_000.0), "12.4 Mbps");
-        assert_eq!(rate(250_000_000.0), "2.0 Gbps");
+        let bits = SpeedUnit::Bits;
+        assert_eq!(rate(0.0, bits), "0 Kbps");
+        assert_eq!(rate(1_250.0, bits), "10 Kbps");
+        assert_eq!(rate(1_550_000.0, bits), "12.4 Mbps");
+        assert_eq!(rate(250_000_000.0, bits), "2.0 Gbps");
+        // Bytes a second, as downloads show them: 1024 to a step.
+        let bytes = SpeedUnit::Bytes;
+        assert_eq!(rate(0.0, bytes), "0 B/s");
+        assert_eq!(rate(500.0, bytes), "500 B/s");
+        assert_eq!(rate(1_250.0, bytes), "1.2 KB/s");
+        assert_eq!(rate(1_550_000.0, bytes), "1.5 MB/s");
+        assert_eq!(rate(250_000_000.0, bytes), "238.4 MB/s");
     }
 
     #[test]
     fn the_speed_on_the_dock_is_short() {
-        assert_eq!(short_rate(0.0), "0K");
-        assert_eq!(short_rate(1_250.0), "10K");
-        assert_eq!(short_rate(1_550_000.0), "12.4M");
-        assert_eq!(short_rate(25_000_000.0), "200M");
-        assert_eq!(short_rate(250_000_000.0), "2.0G");
-        assert_eq!(speed_lines((1_550_000.0, 1_250.0)), ("\u{2193} 12.4M".to_string(), "\u{2191} 10K".to_string()));
+        let bits = SpeedUnit::Bits;
+        assert_eq!(short_rate(0.0, bits), "0K");
+        assert_eq!(short_rate(1_250.0, bits), "10K");
+        assert_eq!(short_rate(1_550_000.0, bits), "12.4M");
+        assert_eq!(short_rate(25_000_000.0, bits), "200M");
+        assert_eq!(short_rate(250_000_000.0, bits), "2.0G");
+        assert_eq!(speed_lines((1_550_000.0, 1_250.0), bits), ("\u{2193} 12.4M".to_string(), "\u{2191} 10K".to_string()));
+        // The same speed in bytes: one eighth of the number.
+        let bytes = SpeedUnit::Bytes;
+        assert_eq!(short_rate(0.0, bytes), "0B");
+        assert_eq!(short_rate(1_250.0, bytes), "1.2K");
+        assert_eq!(short_rate(1_550_000.0, bytes), "1.5M");
+        assert_eq!(short_rate(25_000_000.0, bytes), "23.8M");
+        assert_eq!(short_rate(250_000_000.0, bytes), "238M");
     }
 
     #[test]

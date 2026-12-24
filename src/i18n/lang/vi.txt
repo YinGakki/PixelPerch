@@ -691,6 +691,8 @@ The Windows logo in your accent colour, or in Windows' blue	Logo Windows theo m�
 Volume per app	Âm lượng theo ứng dụng
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi hoặc cáp; nhấp để xem tốc độ
 Network speed always shown	Luôn hiện tốc độ mạng
+Network speed unit	Đơn vị tốc độ mạng
+Bits or bytes a second	Bit hay byte mỗi giây
 Down and up beside the icon, every second	Tốc độ tải xuống và tải lên cạnh biểu tượng được cập nhật mỗi giây
 Sound on the dock	Âm thanh trên thanh dock
 Its level; a click opens the volume, the wheel over it turns it	Hiện mức âm lượng; nhấp để mở, lăn chuột trên biểu tượng để chỉnh

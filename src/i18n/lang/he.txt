@@ -317,6 +317,8 @@ Network and internet	רשת ואינטרנט
 Network connections	חיבורי רשת
 Network on the dock	רשת בתחנת העגינה
 Network speed always shown	מהירות הרשת מוצגת תמיד
+Network speed unit	יחידת מהירות הרשת
+Bits or bytes a second	ביט או בייט בשנייה
 Never	אף פעם
 New note	פתק חדש
 New notifications drop down from the island	הודעות חדשות יורדות מהאי

@@ -858,6 +858,7 @@ impl Host {
             battery: self.battery,
             net: self.cfg.network.then_some(self.net),
             net_rates: self.live.as_ref().map(|l| l.rates),
+            speed_unit: self.cfg.speed_unit,
             sound: self.sound.filter(|_| self.cfg.sound),
             quick: self.cfg.quick.shows(self.battery.is_some()),
             tasks,

@@ -602,6 +602,17 @@ impl BarSpeed {
     }
 }
 
+/// The unit the dock's network speed is shown in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SpeedUnit {
+    /// Bits a second, as speed tests show it.
+    #[default]
+    Bits,
+    /// Bytes a second, as downloads show it.
+    Bytes,
+}
+
 /// Which running apps each screen's dock shows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -700,6 +711,8 @@ pub struct TaskbarCfg {
     pub network: bool,
     /// The network's speed always shows beside its icon, not only on a click.
     pub net_speed: bool,
+    /// Bits or bytes a second, for the speed on the dock and its popup.
+    pub speed_unit: SpeedUnit,
     /// The speaker's button; a click opens the volume, the wheel turns it (#37).
     pub sound: bool,
     /// The quick settings button; a click does what the battery's does.
@@ -762,6 +775,7 @@ impl Default for TaskbarCfg {
             mic: true,
             network: true,
             net_speed: false,
+            speed_unit: SpeedUnit::Bits,
             sound: true,
             quick: QuickButton::Auto,
             battery: BatteryOpens::Island,

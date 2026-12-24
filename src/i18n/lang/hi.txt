@@ -691,6 +691,8 @@ Full over maximised windows	बड़ी विंडो पर पूरी च
 Network on the dock	डॉक पर नेटवर्क
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi या केबल कनेक्शन की गति देखने के लिए क्लिक करें
 Network speed always shown	नेटवर्क स्पीड हमेशा दिखाएँ
+Network speed unit	नेटवर्क स्पीड की इकाई
+Bits or bytes a second	बिट या बाइट प्रति सेकंड
 Down and up beside the icon, every second	आइकन के पास डाउनलोड और अपलोड, हर सेकंड
 Sound on the dock	डॉक पर ध्वनि
 Its level; a click opens the volume, the wheel over it turns it	आवाज़ का स्तर दिखाता है; क्लिक से वॉल्यूम खुलता है, ऊपर व्हील घुमाने से बदलता है

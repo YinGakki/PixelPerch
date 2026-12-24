@@ -691,6 +691,8 @@ Full over maximised windows	有最大化視窗時全寬
 Network on the dock	工作列上的網路
 Wi-Fi or cable; a click shows how fast it is	顯示 Wi-Fi 或有線連線，按一下可檢視網速
 Network speed always shown	始終顯示網速
+Network speed unit	網速單位
+Bits or bytes a second	每秒位元或位元組
 Down and up beside the icon, every second	在圖示旁顯示下載和上傳速度，每秒更新
 Sound on the dock	工作列上的聲音
 Its level; a click opens the volume, the wheel over it turns it	顯示音量；按一下開啟音量控制，在圖示上捲動可調整音量

@@ -214,6 +214,8 @@ pub struct BarScene {
     pub net: Option<Net>,
     /// The speed each way (bytes a second), when it always shows.
     pub net_rates: Option<(f64, f64)>,
+    /// Bits or bytes a second.
+    pub speed_unit: crate::config::SpeedUnit,
     /// `None` without a speaker, or when its button is off.
     pub sound: Option<Sound>,
     /// The quick settings button, in the battery's place on a PC.
@@ -1067,7 +1069,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let Some(cell) = parts.net {
         let icon = scene.net.map(|n| net_look(n, theme));
         match (icon, scene.net_rates) {
-            (_, Some(rates)) => net_speed(p, cell, icon, rates, theme, side.is_vertical(), look.icons),
+            (_, Some(rates)) => net_speed(p, cell, icon, rates, theme, side.is_vertical(), look.icons, scene.speed_unit),
             (Some((glyph, color)), None) => p.icon(glyph, cell, MIC_ICON * look.icons, color),
             (None, None) => {}
         }
@@ -1287,8 +1289,8 @@ fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLa
 
 /// The network's speed down and up, beside its icon (under it down a side),
 /// or alone when the icon is off.
-fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f64, f64), theme: &Theme, vertical: bool, zoom: f32) {
-    let (down, up) = super::net::speed_lines(rates);
+fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f64, f64), theme: &Theme, vertical: bool, zoom: f32, unit: crate::config::SpeedUnit) {
+    let (down, up) = super::net::speed_lines(rates, unit);
     let size = SPEED_TEXT * zoom;
     let tray = TRAY_W * zoom;
     let (spot, rest, align) = if vertical {
@@ -1474,7 +1476,7 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, start_logo: StartLogo::Accent,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
+            battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)), speed_unit: crate::config::SpeedUnit::Bits,
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true,
             tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
@@ -1691,6 +1693,7 @@ mod tests {
                 battery: Some((84, false)),
                 net: Some(Net::Wifi(Some(3))),
                 net_rates: Some((250.0, 125.0)),
+                speed_unit: crate::config::SpeedUnit::Bits,
                 sound: Some(Sound::of(0.5, false)),
                 quick: false,
                 tasks,

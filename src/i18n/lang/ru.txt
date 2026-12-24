@@ -691,6 +691,8 @@ Full over maximised windows	Во всю ширину над развёрнуты
 Network on the dock	Сеть в доке
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi или кабель. Щёлкните, чтобы увидеть скорость сети
 Network speed always shown	Всегда показывать скорость сети
+Network speed unit	Единицы измерения скорости сети
+Bits or bytes a second	Биты или байты в секунду
 Down and up beside the icon, every second	Загрузка и отдача рядом со значком, каждую секунду
 Sound on the dock	Звук в доке
 Its level; a click opens the volume, the wheel over it turns it	Показывает громкость; щелчок открывает её, колёсико над значком меняет

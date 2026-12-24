@@ -691,6 +691,8 @@ Full over maximised windows	Largura total sobre janelas maximizadas
 Network on the dock	Rede no dock
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi ou cabo. Clique para ver a velocidade da rede
 Network speed always shown	Velocidade da rede sempre visível
+Network speed unit	Unidade da velocidade da rede
+Bits or bytes a second	Bits ou bytes por segundo
 Down and up beside the icon, every second	Download e upload ao lado do ícone, a cada segundo
 Sound on the dock	Som no dock
 Its level; a click opens the volume, the wheel over it turns it	Mostra o volume; um clique o abre e a roda sobre ele o ajusta

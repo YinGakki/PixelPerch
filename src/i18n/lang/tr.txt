@@ -620,6 +620,8 @@ Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi kapalı
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi veya kablolu bağlantı hızını görmek için tıklayın
 Network speed always shown	Ağ hızını her zaman göster
+Network speed unit	Ağ hızı birimi
+Bits or bytes a second	Saniyede bit veya bayt
 Down and up beside the icon, every second	İndirme ve yükleme hızları simgenin yanında her saniye güncellenir
 Sound on the dock	Görev çubuğunda ses
 Its level; a click opens the volume, the wheel over it turns it	Ses düzeyini gösterir; tıklayınca açılır, üzerinde tekerlek çevirince değişir

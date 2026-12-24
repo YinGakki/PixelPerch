@@ -691,6 +691,8 @@ Full over maximised windows	Pleine largeur sur les fenêtres agrandies
 Network on the dock	Réseau sur le dock
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi ou câble. Cliquez pour voir le débit du réseau
 Network speed always shown	Débit réseau toujours affiché
+Network speed unit	Unité du débit réseau
+Bits or bytes a second	Bits ou octets par seconde
 Down and up beside the icon, every second	Réception et envoi à côté de l'icône, chaque seconde
 Sound on the dock	Son sur le dock
 Its level; a click opens the volume, the wheel over it turns it	Affiche le volume ; un clic l'ouvre, la molette dessus le règle

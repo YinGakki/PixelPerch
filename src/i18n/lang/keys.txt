@@ -42,6 +42,7 @@ Background
 Backup
 Battery opens
 Behaviour
+Bits or bytes a second
 Black
 Bluetooth
 Bluetooth and devices
@@ -320,6 +321,7 @@ Network and internet
 Network connections
 Network on the dock
 Network speed always shown
+Network speed unit
 Never
 New note
 New notifications drop down from the island
