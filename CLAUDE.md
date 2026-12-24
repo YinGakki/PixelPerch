@@ -547,11 +547,13 @@ New in 1.4.0 (2026-12-22):
 - **Windows 10 and ARM64** (#295, #289): see their chapter above.
 - **Smaller and lighter:** the packed translations, the memory handed back, and
   the dock's regular look for icons at a tenth of its cost.
-- **Island:** what stands beside the time (`[island] clock_date`, #163), a bigger
+- **Island:** what stands beside the time (`[island] clock_date`, #163, and a
+  Windows date picture of the user's own in `clock_date_format`), a bigger
   closed clock (`clock_size`, 100 to 150, #239, #62), the other screen
   (`[general] follow = "other"`, #184), gliding lists (`ui/glide.rs`, #157), folders
   listed with Space (#178), Hebrew (#188, #192). Opening with a click
-  (`[island] open_on = "click"`) or a key (`[island] key`, off at first, #257), and
+  (`[island] open_on = "click"`), by the top edge with clicks passing through
+  (`open_on = "through"`), or a key (`[island] key`, off at first, #257), and
   the clock kept over fullscreen apps (`fullscreen_clock`, #246). After fullscreen,
   and when the pointer comes straight back, it opens again (#182).
 - **Music:** the current line of the lyrics on the closed island

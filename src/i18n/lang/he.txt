@@ -773,3 +773,11 @@ This replaces your settings, notes, tasks and reminders.	הפעולה מחליפ
 The backup couldn't be saved.	לא ניתן היה לשמור את הגיבוי.
 This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של PixelPerch, או שהוא פגום.
 The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.
+Apply	החל
+Click-through	לחיצה חולפת
+Custom	מותאם
+Custom date format	תבנית תאריך מותאמת
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d יום, M חודש, y שנה. דוגמאות: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. אותיות אחרות בתוך 'x'.
+d, M and y make the date; hover the box for examples	d, M ו-y יוצרים את התאריך; רחף מעל השדה לדוגמאות
+e.g. yyyy-MM-dd	לדוגמה yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	זו אינה תבנית תאריך: השתמש ב-d, M ו-y וסגור את המרכאות.

@@ -772,3 +772,11 @@ This replaces your settings, notes, tasks and reminders.	Esto reemplaza tu confi
 The backup couldn't be saved.	No se pudo guardar la copia de seguridad.
 This is no PixelPerch backup, or it is damaged.	No es una copia de seguridad de PixelPerch, o está dañada.
 The backup couldn't be restored. Nothing was changed.	No se pudo restaurar la copia de seguridad. No se ha cambiado nada.
+Apply	Aplicar
+Click-through	Clic a través
+Custom	Personalizado
+Custom date format	Formato de fecha personalizado
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d día, M mes, y año. Ejemplos: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Pon otras letras entre 'x'.
+d, M and y make the date; hover the box for examples	d, M e y forman la fecha; pasa el cursor por el cuadro para ver ejemplos
+e.g. yyyy-MM-dd	p. ej. yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	No es un formato de fecha: usa d, M e y y cierra las comillas.

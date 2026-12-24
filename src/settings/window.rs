@@ -21,7 +21,8 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
+use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_METRICS;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture, VK_CONTROL, VK_ESCAPE, VK_RETURN, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, KillTimer, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
@@ -29,7 +30,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
     WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
-    WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
+    WM_CHAR, WM_KEYDOWN, WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
 
@@ -46,6 +47,7 @@ use crate::layout::RectF;
 use crate::log;
 use crate::render::device::RenderDevice;
 use crate::update::Status;
+use crate::ui::field::Field;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::touch;
 
@@ -121,6 +123,9 @@ enum Hit {
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
+    /// The custom clock date format: its field, and applying what was typed.
+    DateField,
+    DateApply,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -172,6 +177,14 @@ struct View {
     size: (f32, f32),
     /// The switch flipped last: its table, key, the side it went to, and when.
     flip: Option<(&'static str, &'static str, bool, Instant)>,
+    /// What is typed into the custom clock date format.
+    date_field: Field,
+    /// Why the date format wasn't taken, until one is.
+    date_problem: Option<String>,
+    /// The first half of a character Windows sends as two.
+    half_char: Option<u16>,
+    /// Where the date format's tip goes, while its field is under the pointer.
+    date_tip: Cell<Option<RectF>>,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -203,6 +216,7 @@ pub fn refresh() {
 pub fn reread() {
     if let Some(w) = state(HWND(OPEN.get() as *mut _)) {
         w.view.cfg = read_config();
+        w.sync_date_field();
         w.retitle();
         w.redraw();
     }
@@ -350,7 +364,11 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
+            view: {
+                let cfg = read_config();
+                let date_field = Field::with_text(&cfg.island.clock_date_format);
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, date_field, date_problem: None, half_char: None, date_tip: Cell::new(None) }
+            },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -371,10 +389,48 @@ impl Win {
                 self.layout();
             }
             WM_ACTIVATE => {
+                if wparam.0 & 0xFFFF == 0 {
+                    self.view.date_field.let_go();
+                    self.view.date_problem = None;
+                }
                 // Pick up edits made in the file or the island meanwhile.
                 self.view.cfg = read_config();
+                self.sync_date_field();
                 self.redraw();
                 return None;
+            }
+            WM_CHAR if self.view.date_field.has_keyboard() => {
+                if let Some(c) = joined(&mut self.view.half_char, wparam.0 as u16) {
+                    // The return of Enter and the like: the key already did its
+                    // work, and a refused format must stay red.
+                    if c == '\r' || c == '\n' {
+                        return Some(LRESULT(0));
+                    }
+                    self.view.date_field.type_char(c);
+                    if !c.is_control() || c == '\u{8}' || c == '\u{7f}' || c == '\u{1}' {
+                        self.view.date_problem = None;
+                    }
+                    self.redraw();
+                }
+                return Some(LRESULT(0));
+            }
+            // No other field in this window takes typing: a WM_CHAR left over
+            // from this one mustn't beep.
+            WM_CHAR => return Some(LRESULT(0)),
+            WM_KEYDOWN if self.view.date_field.has_keyboard() => {
+                let key = wparam.0 as u16;
+                if key == VK_RETURN.0 {
+                    self.apply_date_format();
+                } else if key == VK_ESCAPE.0 {
+                    self.view.date_field.let_go();
+                    self.redraw();
+                } else if key == b'V' as u16 && unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) } < 0 {
+                    if let Some(text) = crate::clipboard::watch::read_text(self.hwnd) {
+                        self.view.date_field.paste(&text);
+                        self.redraw();
+                    }
+                }
+                return Some(LRESULT(0));
             }
             WM_LBUTTONDOWN => {
                 let at = self.dip(lparam);
@@ -589,8 +645,18 @@ impl Win {
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
+            if self.view.date_field.active() {
+                self.view.date_field.let_go();
+                self.view.date_problem = None;
+                self.redraw();
+            }
             return;
         };
+        let keep_field = matches!(&hit, Hit::DateField | Hit::DateApply | Hit::Choice("island", "clock_date", "custom"));
+        if !keep_field {
+            self.view.date_field.let_go();
+            self.view.date_problem = None;
+        }
         match hit {
             Hit::Nav(i) => {
                 self.view.page = i;
@@ -612,7 +678,31 @@ impl Win {
                     None => self.write(t, k, &value),
                 }
             }
-            Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
+            Hit::Choice(t, k, v) => {
+                if t == "island" && k == "clock_date" {
+                    self.view.date_problem = None;
+                }
+                if (t, k, v) == ("island", "clock_date", "custom") {
+                    let current = self.view.cfg.island.clock_date_format.trim().to_string();
+                    let format = if crate::taskbar::clock::date_format_ok(&current) { current } else { "yyyy-MM-dd".to_string() };
+                    let value = toml_string(&format);
+                    self.write_all(t, &[(k, &toml_string(v)), ("clock_date_format", value.as_str())]);
+                    self.view.date_field.text = format;
+                    self.view.date_field.focus(self.hwnd);
+                    self.redraw();
+                } else {
+                    self.write(t, k, &toml_string(v));
+                }
+            }
+            Hit::DateField => {
+                if !self.view.date_field.active() {
+                    self.view.date_field.text = self.shown_date_format();
+                }
+                self.view.date_problem = None;
+                self.view.date_field.focus(self.hwnd);
+                self.redraw();
+            }
+            Hit::DateApply => self.apply_date_format(),
             Hit::Panel(name, on) => {
                 let list = toggle_panel(&self.view.cfg.panels, name, on);
                 if list.is_empty() {
@@ -737,6 +827,42 @@ impl Win {
         self.redraw();
     }
 
+    /// The format the settings show: the old fixed ISO choice stands for
+    /// "yyyy-MM-dd" when no format was written yet.
+    fn shown_date_format(&self) -> String {
+        let island = &self.view.cfg.island;
+        if island.clock_date == crate::config::ClockDate::Iso && island.clock_date_format.is_empty() {
+            "yyyy-MM-dd".to_string()
+        } else {
+            island.clock_date_format.clone()
+        }
+    }
+
+    /// Keeps the date field in step with the settings, unless it is being typed in.
+    fn sync_date_field(&mut self) {
+        if !self.view.date_field.active() {
+            self.view.date_field.text = self.shown_date_format();
+            self.view.date_problem = None;
+        }
+    }
+
+    /// Takes the typed date format when it is one: a bad one is refused and
+    /// stays in the field, red.
+    fn apply_date_format(&mut self) {
+        let text = self.view.date_field.text.trim().to_string();
+        if !crate::taskbar::clock::date_format_ok(&text) {
+            self.view.date_problem = Some(tr("Not a date format: use d, M and y, and close quotes.").to_string());
+            self.redraw();
+            return;
+        }
+        self.view.date_problem = None;
+        self.view.date_field.text = text.clone();
+        self.view.date_field.let_go();
+        let value = toml_string(&text);
+        self.write_all("island", &[("clock_date", "\"custom\""), ("clock_date_format", value.as_str())]);
+        self.redraw();
+    }
+
     /// Sets one key in config.toml (the island reloads it by itself).
     fn write(&mut self, table: &str, key: &str, value: &str) {
         self.write_all(table, &[(key, value)]);
@@ -777,8 +903,36 @@ impl View {
         if backdrop {
             p.round_rect(RectF { x: 0.0, y: 0.0, w, h }, 0.0, if widgets::is_light() { SOLID_LIGHT } else { SOLID });
         }
+        self.date_tip.set(None);
         self.draw_sidebar(p, h, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
+        if let Some(field) = self.date_tip.get() {
+            self.draw_date_tip(p, field, (w, h));
+        }
+    }
+
+    /// The tip under the date format's field: what the letters stand for,
+    /// with examples, in a small card that stays inside the window.
+    fn draw_date_tip(&self, p: &mut Painter, field: RectF, window: (f32, f32)) {
+        let text = tr("d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.");
+        let (pad, max_w) = (12.0, 380.0);
+        let st = TextStyle { size: 12.0, color: ink(), ..TextStyle::default() };
+        let lines = p.lines(text, max_w - 2.0 * pad, &st);
+        let mut m = DWRITE_TEXT_METRICS::default();
+        let h = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().then_some(m.height)).unwrap_or(40.0);
+        let w = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().then_some(m.width)).unwrap_or(max_w - 2.0 * pad);
+        let w = (w.ceil() + 2.0 * pad).min(max_w);
+        // The whole view is mirrored for right-to-left languages; these stay
+        // in its coordinates, so the card opens away from the reading side.
+        let x = if crate::i18n::rtl() { field.x } else { field.x + field.w - w };
+        let x = x.clamp(8.0, (window.0 - w - 8.0).max(8.0));
+        let y = if field.y + field.h + 8.0 + h + 2.0 * pad <= window.1 { field.y + field.h + 8.0 } else { (field.y - 8.0 - h - 2.0 * pad).max(8.0) };
+        let card = RectF { x, y, w, h: h + 2.0 * pad };
+        p.round_rect(card, R_CONTROL, if widgets::is_light() { Rgba(0xFF, 0xFF, 0xFF, 0xFF) } else { Rgba(0x2A, 0x2A, 0x2E, 0xFF) });
+        p.round_rect_stroke(card, R_CONTROL, 1.0, faint(0x30));
+        if let Some(l) = lines {
+            p.draw_lines(&l, card.x + pad, card.y + pad, ink());
+        }
     }
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
@@ -946,6 +1100,7 @@ impl View {
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
+            Control::DateFormat { get, .. } => self.draw_date_format(p, r, *get, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -987,6 +1142,35 @@ impl View {
         if has_desc {
             let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
             p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
+        }
+    }
+
+    /// The custom clock date format: a field, an Apply button, and a tip with
+    /// what the letters mean while the pointer is on the field.
+    fn draw_date_format(&self, p: &mut Painter, r: RectF, get: fn(&Config) -> &str, hits: &mut Vec<(RectF, Hit)>) {
+        let apply_w = widgets::button_width(p, tr("Apply"));
+        let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };
+        let button = RectF { x: field.x + field.w + 10.0, y: field.y + 1.0, w: apply_w, h: 30.0 };
+        let bad = self.date_problem.is_some();
+        let look = self.ptr.look(field);
+        widgets::date_field_box(p, field, look, bad);
+        // What is being typed lives in the field; otherwise the settings say.
+        if self.date_field.active() {
+            self.date_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. yyyy-MM-dd"), 13.0);
+        } else {
+            let shown = get(&self.cfg);
+            let st = TextStyle { size: 13.0, color: if shown.is_empty() { faint(0x80) } else { ink() }, ..TextStyle::default() };
+            p.text(if shown.is_empty() { tr("e.g. yyyy-MM-dd") } else { shown }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
+        }
+        hits.push((field, Hit::DateField));
+        widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
+        hits.push((button, Hit::DateApply));
+        if self.ptr.look(r) != Look::Idle {
+            self.date_tip.set(Some(field));
+        }
+        if let Some(problem) = &self.date_problem {
+            let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
+            p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
         }
     }
 
@@ -1161,6 +1345,8 @@ const ROW_DESC_H: f32 = 64.0;
 /// A slider's track, and the room for its value to its left.
 const SLIDER_W: f32 = 220.0;
 const VALUE_W: f32 = 80.0;
+/// The custom date format's field.
+const DATE_FIELD_W: f32 = 220.0;
 
 /// Theme cards.
 const SWATCH_W: f32 = 104.0;
@@ -1203,6 +1389,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
             112.0 + rows as f32 * BUTTON_ROW
         }
         Control::Calendars => calendars::height(feeds::feeds().len()),
+        Control::DateFormat { .. } => 120.0,
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
@@ -1390,6 +1577,16 @@ fn stack(heights: &[f32], cards: &[Range<usize>]) -> (Vec<f32>, f32) {
 }
 
 /// The place of the topmost thing under the pointer, if any.
+/// The character a `WM_CHAR` completes: some (emoji) come as two.
+fn joined(half: &mut Option<u16>, unit: u16) -> Option<char> {
+    let first = half.take();
+    if (0xD800..0xDC00).contains(&unit) {
+        *half = Some(unit);
+        return None;
+    }
+    char::decode_utf16(first.into_iter().chain([unit])).last()?.ok()
+}
+
 fn under(hits: &[(RectF, Hit)], at: Option<(f32, f32)>) -> Option<RectF> {
     let (x, y) = at?;
     hits.iter().rev().map(|(r, _)| *r).find(|r| x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
@@ -1406,7 +1603,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, date_field: Field::default(), date_problem: None, half_char: None, date_tip: Cell::new(None) };
         v.clamp_scroll();
         v
     }

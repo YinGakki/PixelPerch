@@ -312,10 +312,29 @@ const BUTTON_H: f32 = 30.0;
 /// Room on each side of a button's words.
 const BUTTON_ROOM: f32 = 16.0;
 
+/// How wide a button with `label` is.
+pub fn button_width(p: &Painter, label: &str) -> f32 {
+    let st = TextStyle { size: 13.0, color: ink(), align: Align::Center, ..TextStyle::default() };
+    p.text_width(label, &st).ceil() + 2.0 * BUTTON_ROOM
+}
+
+/// A field's box: a little lighter, outlined in the accent under the pointer
+/// and in red when what it holds is refused.
+pub fn date_field_box(p: &mut Painter, r: RectF, look: Look, bad: bool) {
+    let fill = match look {
+        Look::Idle => 0x0A,
+        Look::Hover => 0x0F,
+        Look::Pressed => 0x07,
+    };
+    p.round_rect(r, R_CONTROL, faint(fill));
+    let line = if bad { Rgba(0xFF, 0x8A, 0x8A, 0xFF) } else if look != Look::Idle { p.theme.accent } else { faint(0x24) };
+    p.round_rect_stroke(r, R_CONTROL, if bad || look != Look::Idle { 1.5 } else { 1.0 }, line);
+}
+
 /// A button at (`x`, `y`); returns where it is.
 pub fn button(p: &mut Painter, ptr: &Pointer, x: f32, y: f32, label: &str) -> RectF {
     let st = TextStyle { size: 13.0, color: ink(), align: Align::Center, ..TextStyle::default() };
-    let b = RectF { x, y, w: p.text_width(label, &st).ceil() + 2.0 * BUTTON_ROOM, h: BUTTON_H };
+    let b = RectF { x, y, w: button_width(p, label), h: BUTTON_H };
     let look = ptr.look(b);
     let fill = match look {
         Look::Idle => 0x0F,

@@ -71,6 +71,8 @@ pub enum OpenOn {
     #[default]
     Hover,
     Click,
+    /// Clicks pass through the closed island; it opens at the top edge.
+    Through,
 }
 
 /// What the closed island shows while nothing is going on.
@@ -104,6 +106,8 @@ pub enum ClockDate {
     Short,
     /// "2026-12-16"
     Iso,
+    /// A Windows date format of the user's own (`clock_date_format`).
+    Custom,
 }
 
 /// What the collapsed island does when a maximized window is under it.
@@ -183,6 +187,8 @@ pub struct IslandCfg {
     pub dodge: Dodge,
     pub idle: Idle,
     pub clock_date: ClockDate,
+    /// The date picture for `clock_date = "custom"`, e.g. "dddd d MMMM yyyy".
+    pub clock_date_format: String,
     pub slim_w: f32,
     pub slim_h: f32,
     /// The closed island in its theme's colour, solid: what is behind it
@@ -234,6 +240,7 @@ impl Default for IslandCfg {
             dodge: Dodge::Slim,
             idle: Idle::Clock,
             clock_date: ClockDate::Day,
+            clock_date_format: String::new(),
             slim_w: 120.0,
             slim_h: 6.0,
             solid: false,
@@ -1373,6 +1380,18 @@ speed = \"quick\"
         for value in ["double", "Click", ""] {
             assert!(parse(&format!("[island]\nopen_on = \"{value}\"")).is_err());
         }
+    }
+
+    #[test]
+    fn the_island_can_open_from_the_top_edge_with_clicks_passing_through() {
+        assert_eq!(parse("[island]\nopen_on = \"through\"").unwrap().island.open_on, OpenOn::Through);
+    }
+
+    #[test]
+    fn a_custom_clock_date_keeps_its_own_format() {
+        let island = parse("[island]\nclock_date = \"custom\"\nclock_date_format = \"dddd d MMMM yyyy\"").unwrap().island;
+        assert_eq!(island.clock_date, ClockDate::Custom);
+        assert_eq!(island.clock_date_format, "dddd d MMMM yyyy");
     }
 
     #[test]

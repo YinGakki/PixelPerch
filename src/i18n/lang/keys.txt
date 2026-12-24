@@ -28,6 +28,7 @@ Animation speed
 Anime
 App
 Appearance
+Apply
 Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
@@ -78,6 +79,7 @@ Clear?
 Click
 Click one to show or hide it in the AI tab
 Click to add
+Click-through
 Clicking an item also pastes it where you were typing
 Clipboard
 Clipboard history
@@ -121,6 +123,8 @@ Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
+Custom
+Custom date format
 DISK
 Daily
 Data & about
@@ -348,6 +352,7 @@ No wireless displays found
 None. Use the bell-off button on a notification to mute its app.
 None. Use the button on a clipboard item to skip its app.
 Normal
+Not a date format: use d, M and y, and close quotes.
 Not adjustable on this screen
 Not all converted
 Not available
@@ -731,6 +736,9 @@ Your info
 Your {} minute timer
 Yours
 admin
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.
+d, M and y make the date; hover the box for examples
+e.g. yyyy-MM-dd
 min
 not on this PC yet
 now

@@ -165,11 +165,12 @@ empty pill, or nothing at all until you point at it (**Hidden**, good for OLED
 screens). That is in **Settings** too.
 
 **The closed clock** can be up to 150% bigger (**Settings, Appearance**), and show
-the weekday, the date or only the time (**Settings, General**). It can also stay
-while an app is in fullscreen.
+the weekday, the date, a date format of your own or only the time (**Settings,
+General**). It can also stay while an app is in fullscreen.
 
-**Opening it**: point at the island, or click it if you prefer; a key can open
-it from any app too. With two screens it can stay on the main one, on the other
+**Opening it**: point at the island, click it, or let the clicks pass through
+the closed island and open it by pointing at its top edge; a key can open it
+from any app too. With two screens it can stay on the main one, on the other
 one, or follow the mouse.
 
 **Drives** in Widgets open in File Explorer with a click.

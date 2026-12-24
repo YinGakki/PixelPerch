@@ -92,6 +92,11 @@ impl Field {
         Field { text: String::new(), keys: Keyboard::default(), selected: false, most }
     }
 
+    /// A field that starts with `text` in it, not being typed into yet.
+    pub fn with_text(text: &str) -> Field {
+        Field { text: text.into(), ..Field::default() }
+    }
+
     /// Being typed into, for a picture: without a window.
     #[cfg(test)]
     pub fn typed(text: &str) -> Field {

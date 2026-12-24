@@ -65,9 +65,27 @@ pub fn opens_on_hover(open_on: OpenOn) -> bool {
     open_on == OpenOn::Hover
 }
 
+/// Whether pointing at the island opens it: anywhere on it, or at its top
+/// edge when clicks pass through it.
+pub fn opens_by_pointer(open_on: OpenOn) -> bool {
+    opens_on_hover(open_on) || open_on == OpenOn::Through
+}
+
+/// Whether a click on the closed island opens it.
+pub fn opens_on_click(open_on: OpenOn) -> bool {
+    open_on == OpenOn::Click
+}
+
 /// An invisible island must never take a click meant for the window below.
+/// A click-through one never does either: only a popup is caught.
 pub fn closed_click_through(open_on: OpenOn, has_popup: bool, idle_hidden: bool) -> bool {
-    idle_hidden || (!has_popup && opens_on_hover(open_on))
+    idle_hidden || (!has_popup && opens_by_pointer(open_on))
+}
+
+/// The strip at the top edge that opens a click-through island: as wide as
+/// the island, a little way down from its own top edge.
+pub fn edge_zone(island: RectI, reach: i32) -> RectI {
+    RectI { bottom: island.top + reach, ..island }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -236,6 +254,9 @@ mod tests {
     fn pointing_at_the_island_only_opens_it_in_hover_mode() {
         assert!(opens_on_hover(OpenOn::Hover));
         assert!(!opens_on_hover(OpenOn::Click));
+        assert!(!opens_on_hover(OpenOn::Through));
+        assert!(opens_by_pointer(OpenOn::Through) && opens_on_click(OpenOn::Click));
+        assert!(!opens_on_click(OpenOn::Through));
     }
 
     #[test]
@@ -245,10 +266,26 @@ mod tests {
             (OpenOn::Hover, true, false),
             (OpenOn::Click, false, false),
             (OpenOn::Click, true, false),
+            (OpenOn::Through, false, true),
+            (OpenOn::Through, true, false),
         ] {
             assert_eq!(closed_click_through(mode, popup, false), through);
             assert!(closed_click_through(mode, popup, true), "hidden or paused");
         }
+    }
+
+    #[test]
+    fn a_click_through_island_opens_in_a_strip_at_the_top_edge() {
+        let island = RectI { left: 600, top: 0, right: 900, bottom: 320 };
+        let zone = edge_zone(island, 8);
+        assert_eq!((zone.left, zone.right), (600, 900));
+        assert!(zone.contains(700, 0) && zone.contains(700, 7));
+        assert!(!zone.contains(700, 20), "below the edge the click goes to the window under it");
+        // A floating island opens at its own top edge, not the screen's.
+        let floating = RectI { top: 10, ..island };
+        let zone = edge_zone(floating, 8);
+        assert_eq!((zone.top, zone.bottom), (10, 18));
+        assert!(zone.contains(700, 10) && !zone.contains(700, 0));
     }
 
     #[test]

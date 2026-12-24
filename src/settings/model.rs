@@ -30,6 +30,8 @@ pub enum Control {
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
+    /// A text setting: the picture for a custom clock date.
+    DateFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -88,6 +90,7 @@ impl Control {
                 | Control::Backup
                 | Control::Updates
                 | Control::Calendars
+                | Control::DateFormat { .. }
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
@@ -206,14 +209,30 @@ pub fn pages() -> Vec<Page> {
                             ("weekday", k!("Weekday")),
                             ("day", k!("Day and month")),
                             ("short", k!("Windows")),
-                            ("iso", "2026-12-31"),
+                            ("custom", k!("Custom")),
                         ],
                         get: |c| match c.island.clock_date {
                             ClockDate::None => "none",
                             ClockDate::Weekday => "weekday",
                             ClockDate::Day => "day",
                             ClockDate::Short => "short",
-                            ClockDate::Iso => "iso",
+                            // The old fixed ISO choice is a custom format now.
+                            ClockDate::Iso | ClockDate::Custom => "custom",
+                        },
+                    },
+                ),
+                row(
+                    k!("Custom date format"),
+                    k!("d, M and y make the date; hover the box for examples"),
+                    Control::DateFormat {
+                        table: "island",
+                        key: "clock_date_format",
+                        get: |c| {
+                            if c.island.clock_date == ClockDate::Iso && c.island.clock_date_format.is_empty() {
+                                "yyyy-MM-dd"
+                            } else {
+                                c.island.clock_date_format.as_str()
+                            }
                         },
                     },
                 ),
@@ -280,10 +299,11 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "island",
                         key: "open_on",
-                        options: &[("hover", k!("Hover")), ("click", k!("Click"))],
+                        options: &[("hover", k!("Hover")), ("click", k!("Click")), ("through", k!("Click-through"))],
                         get: |c| match c.island.open_on {
                             OpenOn::Hover => "hover",
                             OpenOn::Click => "click",
+                            OpenOn::Through => "through",
                         },
                     },
                 ),
@@ -787,7 +807,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..14]);
+        assert_eq!(cards_of("General"), [0..3, 3..9, 9..11, 11..12, 12..14, 14..15]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");

@@ -53,15 +53,65 @@ fn date_text() -> String {
     wide_to_string(&buf, n)
 }
 
+/// The longest custom date format, in characters: a longer one wouldn't fit
+/// beside the time anyway.
+pub const DATE_FORMAT_MAX: usize = 40;
+
+/// Whether `picture` is a date format for `clock_date = "custom"`: the date
+/// fields `d`, `M` and `y`, other text as it is, and literal text in single
+/// quotes. At least one field, no other Latin letters, quotes closed.
+pub fn date_format_ok(picture: &str) -> bool {
+    let chars: Vec<char> = picture.chars().collect();
+    if chars.is_empty() || chars.len() > DATE_FORMAT_MAX {
+        return false;
+    }
+    let mut fields = false;
+    let mut quoted = false;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if quoted {
+            if c == '\'' {
+                if chars.get(i + 1) == Some(&'\'') {
+                    i += 2;
+                    continue;
+                }
+                quoted = false;
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            '\'' => quoted = true,
+            'd' | 'M' | 'y' => fields = true,
+            c if c.is_ascii_alphabetic() || c.is_control() => return false,
+            _ => {}
+        }
+        i += 1;
+    }
+    fields && !quoted
+}
+
+/// `picture` in today's date, in the user's language; the ISO date when it
+/// isn't a format we accept.
+pub fn custom_date(picture: &str) -> String {
+    if !date_format_ok(picture) {
+        return date_picture(None, w!("yyyy-MM-dd"));
+    }
+    let wide: Vec<u16> = picture.encode_utf16().chain([0]).collect();
+    date_picture(None, PCWSTR::from_raw(wide.as_ptr()))
+}
+
 /// Today as the closed island's clock shows it ("Mon 7 Dec"); empty when
-/// only the time is wanted.
-pub fn day_text(style: ClockDate) -> String {
+/// only the time is wanted. `custom` is the format for `ClockDate::Custom`.
+pub fn day_text(style: ClockDate, custom: &str) -> String {
     match style {
         ClockDate::None => String::new(),
         ClockDate::Weekday => date_picture(None, w!("ddd")),
         ClockDate::Day => date_picture(None, day_order(&user_locale())),
         ClockDate::Short => date_text(),
         ClockDate::Iso => date_picture(None, w!("yyyy-MM-dd")),
+        ClockDate::Custom => custom_date(custom),
     }
 }
 
@@ -131,12 +181,29 @@ mod tests {
 
     #[test]
     fn the_islands_day_follows_the_chosen_format() {
-        assert_eq!(day_text(ClockDate::None), "", "only the time");
-        assert_eq!(day_text(ClockDate::Short), date_text());
-        let iso = day_text(ClockDate::Iso);
+        assert_eq!(day_text(ClockDate::None, ""), "", "only the time");
+        assert_eq!(day_text(ClockDate::Short, ""), date_text());
+        let iso = day_text(ClockDate::Iso, "");
         assert!(iso.len() == 10 && iso.chars().filter(|c| *c == '-').count() == 2, "{iso}");
-        let (weekday, day) = (day_text(ClockDate::Weekday), day_text(ClockDate::Day));
+        let (weekday, day) = (day_text(ClockDate::Weekday, ""), day_text(ClockDate::Day, ""));
         assert!(!weekday.is_empty() && day.starts_with(&weekday) && day.len() > weekday.len(), "{weekday} / {day}");
+    }
+
+    #[test]
+    fn a_custom_date_format_is_checked_and_used() {
+        for good in ["dd MMM yyyy", "yyyy-MM-dd", "dddd d MMMM", "yyyy'年'M'月'd'日'", "d.M.yy", "M/d"] {
+            assert!(date_format_ok(good), "{good}");
+        }
+        for bad in ["", "yyyy-mm-dd", "d\u{0}d", "hello", "dd MMM yyyy, hello", "yyyy'年'M'月'd'日"] {
+            assert!(!date_format_ok(bad), "{bad}");
+        }
+        assert!(!date_format_ok(&"y".repeat(DATE_FORMAT_MAX + 1)), "too long for the clock");
+        assert!(date_format_ok("yyyy'年'M'月'd'日'"), "other letters stand in quotes");
+        assert!(date_format_ok("yyyy-MM-dd'T'"), "a quoted letter is literal text");
+        assert_eq!(custom_date("yyyy-mm-dd").len(), 10, "an ASCII letter that isn't a date field: the ISO date");
+        assert_eq!(custom_date("dd MMM"), day_text(ClockDate::Custom, "dd MMM"));
+        assert_eq!(custom_date(""), date_picture(None, w!("yyyy-MM-dd")), "no format yet: the ISO date");
+        assert!(custom_date("yyyy-MM-dd").len() == 10);
     }
 
     #[test]

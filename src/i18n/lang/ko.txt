@@ -772,3 +772,11 @@ This replaces your settings, notes, tasks and reminders.	지금의 설정, 메�
 The backup couldn't be saved.	백업을 저장하지 못했습니다.
 This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거나 손상된 파일입니다.
 The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.
+Apply	적용
+Click-through	클릭 통과
+Custom	사용자 지정
+Custom date format	사용자 지정 날짜 형식
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d 일, M 월, y 연도. 예: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. 다른 글자는 'x'로 감쌉니다.
+d, M and y make the date; hover the box for examples	d, M, y로 날짜를 만듭니다. 예시는 상자에 마우스를 올리면 표시됩니다
+e.g. yyyy-MM-dd	예: yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	날짜 형식이 아닙니다: d, M, y를 사용하고 따옴표를 닫으세요.

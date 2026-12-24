@@ -772,3 +772,11 @@ This replaces your settings, notes, tasks and reminders.	Ayarlarınızın, notla
 The backup couldn't be saved.	Yedek kaydedilemedi.
 This is no PixelPerch backup, or it is damaged.	Bu bir PixelPerch yedeği değil ya da bozuk.
 The backup couldn't be restored. Nothing was changed.	Yedek geri yüklenemedi. Hiçbir şey değiştirilmedi.
+Apply	Uygula
+Click-through	Tıklama geçişli
+Custom	Özel
+Custom date format	Özel tarih biçimi
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d gün, M ay, y yıl. Örnekler: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Diğer harfleri 'x' içine alın.
+d, M and y make the date; hover the box for examples	d, M ve y tarihi oluşturur; örnekler için kutuya gelin
+e.g. yyyy-MM-dd	örn. yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	Tarih biçimi değil: d, M ve y kullanın ve tırnakları kapatın.

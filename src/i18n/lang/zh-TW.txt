@@ -772,3 +772,11 @@ This replaces your settings, notes, tasks and reminders.	這會替換你的設�
 The backup couldn't be saved.	無法儲存備份。
 This is no PixelPerch backup, or it is damaged.	這不是 PixelPerch 備份，或者檔案已損壞。
 The backup couldn't be restored. Nothing was changed.	無法還原備份。沒有任何更改。
+Apply	套用
+Click-through	點擊穿透
+Custom	自訂
+Custom date format	自訂日期格式
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d 表示日，M 表示月，y 表示年。範例：dd MMM yyyy、dddd d MMMM、yyyy-MM-dd。其他字母請放在 'x' 裡。
+d, M and y make the date; hover the box for examples	d、M、y 組成日期；滑鼠移到輸入框可看範例
+e.g. yyyy-MM-dd	例如 yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	這不是日期格式：請使用 d、M、y，並關閉單引號。

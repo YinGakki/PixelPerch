@@ -772,3 +772,11 @@ This replaces your settings, notes, tasks and reminders.	現在の設定、メ�
 The backup couldn't be saved.	バックアップを保存できませんでした。
 This is no PixelPerch backup, or it is damaged.	PixelPerch のバックアップではないか、壊れています。
 The backup couldn't be restored. Nothing was changed.	バックアップを復元できませんでした。何も変更されていません。
+Apply	適用
+Click-through	クリック透過
+Custom	カスタム
+Custom date format	カスタム日付形式
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d 日、M 月、y 年。例: dd MMM yyyy、dddd d MMMM、yyyy-MM-dd。ほかの文字は 'x' で囲みます。
+d, M and y make the date; hover the box for examples	d・M・y で日付を作ります。例はボックスにカーソルを合わせて表示
+e.g. yyyy-MM-dd	例: yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	日付形式ではありません: d・M・y を使い、引用符を閉じてください。

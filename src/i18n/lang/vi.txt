@@ -772,3 +772,11 @@ This replaces your settings, notes, tasks and reminders.	Thao tác này thay th�
 The backup couldn't be saved.	Không thể lưu bản sao lưu.
 This is no PixelPerch backup, or it is damaged.	Đây không phải bản sao lưu của PixelPerch, hoặc tệp đã hỏng.
 The backup couldn't be restored. Nothing was changed.	Không thể khôi phục bản sao lưu. Chưa có gì thay đổi.
+Apply	Áp dụng
+Click-through	Xuyên nhấp
+Custom	Tùy chỉnh
+Custom date format	Định dạng ngày tùy chỉnh
+d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d ngày, M tháng, y năm. Ví dụ: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Đặt chữ khác trong 'x'.
+d, M and y make the date; hover the box for examples	d, M và y tạo ngày; di chuột lên ô để xem ví dụ
+e.g. yyyy-MM-dd	vd yyyy-MM-dd
+Not a date format: use d, M and y, and close quotes.	Không phải định dạng ngày: dùng d, M, y và đóng dấu nháy.
