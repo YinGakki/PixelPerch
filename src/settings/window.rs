@@ -919,8 +919,8 @@ impl View {
         let st = TextStyle { size: 12.0, color: ink(), ..TextStyle::default() };
         let lines = p.lines(text, max_w - 2.0 * pad, &st);
         let mut m = DWRITE_TEXT_METRICS::default();
-        let h = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().then_some(m.height)).unwrap_or(40.0);
-        let w = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().then_some(m.width)).unwrap_or(max_w - 2.0 * pad);
+        let h = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().map(|_| m.height)).unwrap_or(40.0);
+        let w = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().map(|_| m.width)).unwrap_or(max_w - 2.0 * pad);
         let w = (w.ceil() + 2.0 * pad).min(max_w);
         // The whole view is mirrored for right-to-left languages; these stay
         // in its coordinates, so the card opens away from the reading side.
