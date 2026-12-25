@@ -449,6 +449,18 @@ impl SearchPanel {
         let keys = if self.no_files { tr("Windows' search isn't running, so files are left out") } else { tr("Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes") };
         p.text(keys, RectF { y: y + 22.0, h: 20.0, ..r }, &TextStyle { size: 11.5, ..st });
     }
+
+    /// Pins result `i` to the Apps tab when it is an app.
+    fn pin(&mut self, i: usize, ctx: &mut Ctx) {
+        let Some(found) = self.found.get(i) else { return };
+        let Some(new) = crate::apps::from_found(found) else { return };
+        let Some(list) = crate::apps::pins_after_adding(ctx.cfg, new) else { return };
+        if let Err(e) = crate::settings::edit::save_key("apps", "pins", &crate::ai::apps_toml(&list)) {
+            log::debug(&format!("pinning an app failed: {e}"));
+            return;
+        }
+        ctx.tx.send(AppEvent::ConfigChanged);
+    }
 }
 
 impl Panel for SearchPanel {
@@ -529,18 +541,6 @@ impl Panel for SearchPanel {
             }
         }
         p.pop_clip();
-    }
-
-    /// Pins result `i` to the Apps tab when it is an app.
-    fn pin(&mut self, i: usize, ctx: &mut Ctx) {
-        let Some(found) = self.found.get(i) else { return };
-        let Some(new) = crate::apps::from_found(found) else { return };
-        let Some(list) = crate::apps::pins_after_adding(ctx.cfg, new) else { return };
-        if let Err(e) = crate::settings::edit::save_key("apps", "pins", &crate::ai::apps_toml(&list)) {
-            log::debug(&format!("pinning an app failed: {e}"));
-            return;
-        }
-        ctx.tx.send(AppEvent::ConfigChanged);
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {

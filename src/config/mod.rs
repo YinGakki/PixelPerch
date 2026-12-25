@@ -265,6 +265,8 @@ impl Default for IslandCfg {
             reserve: false,
             clock_size: CLOCK_SIZE_MIN,
             shrink_on_hover: false,
+            hover_tabs: false,
+            hover_tabs_delay_ms: 250,
         }
     }
 }

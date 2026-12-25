@@ -213,8 +213,8 @@ pub fn custom_date(picture: &str) -> String {
 }
 
 /// Today as the closed island's clock shows it ("Mon 7 Dec"); empty when
-/// only the time is wanted. `custom` is the format for `ClockDate::Custom`.
-pub fn day_text(style: ClockDate, custom: &str) -> String {
+/// only the time is wanted. 
+pub fn day_text(style: ClockDate, _custom: &str) -> String {
     match style {
         ClockDate::None => String::new(),
         ClockDate::Weekday => date_picture(None, w!("ddd")),
