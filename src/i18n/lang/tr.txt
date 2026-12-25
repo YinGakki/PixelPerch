@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	Sabitlenmiş 
 No pinned apps yet.	Henüz sabitlenmiş uygulama yok.
 Click an app below to pin it, or copy a website link and press Paste link.	Sabitlemek için aşağıdaki bir uygulamaya tıklayın veya bir web sitesi bağlantısını kopyalayıp Paste link'e basın.
 No more apps found on this PC.	Bu bilgisayarda başka uygulama bulunamadı.
+Keep room for the island	Ada için yer ayır
+Maximised and snapped windows stop below it	Büyütülmüş ve kenara yaslanmış pencereler adanın altında başlar

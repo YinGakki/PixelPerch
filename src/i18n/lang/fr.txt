@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	Aucune applic
 No pinned apps yet.	Aucune application épinglée pour le moment.
 Click an app below to pin it, or copy a website link and press Paste link.	Cliquez sur une application ci-dessous pour l’épingler, ou copiez un lien de site et appuyez sur Paste link.
 No more apps found on this PC.	Aucune autre application trouvée sur ce PC.
+Keep room for the island	Réserver de la place pour l'îlot
+Maximised and snapped windows stop below it	Les fenêtres agrandies et ancrées s'arrêtent en dessous

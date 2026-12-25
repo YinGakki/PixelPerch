@@ -819,3 +819,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	אין אפל
 No pinned apps yet.	אין עדיין אפליקציות שנצמדו.
 Click an app below to pin it, or copy a website link and press Paste link.	לחץ על אפליקציה למטה כדי לנעוץ אותה, או העתק קישור לאתר ולחץ על Paste link.
 No more apps found on this PC.	לא נמצאו עוד אפליקציות במחשב זה.
+Keep room for the island	שמור מקום לאי
+Maximised and snapped windows stop below it	חלונות מוגדלים ומוצמדים נעצרים מתחתיו

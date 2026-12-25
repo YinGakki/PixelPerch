@@ -1071,14 +1071,17 @@ impl App {
     fn island_area(&self) -> RectI {
         let screen = self.monitor.rect;
         let clear = (BAR_CLEAR_DIP * self.monitor.scale).round() as i32;
-        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, false)
+        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.reserve)
     }
 
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
-        // The island floats over maximised windows: it never keeps a strip of
-        // the work area for itself. If an older run did, release it here.
-        self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, None);
+        let island = &self.cfg.current.island;
+        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
+        self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
+        if want.is_some() && self.reserved.is_none() {
+            log::debug("island: Windows wouldn't keep room for it");
+        }
     }
 
     /// A bar came, went or moved: the island goes below it, or back up.

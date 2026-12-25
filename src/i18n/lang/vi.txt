@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	Chưa có ứ
 No pinned apps yet.	Chưa có ứng dụng nào được ghim.
 Click an app below to pin it, or copy a website link and press Paste link.	Nhấp vào ứng dụng bên dưới để ghim, hoặc sao chép liên kết trang web rồi nhấn Paste link.
 No more apps found on this PC.	Không tìm thấy thêm ứng dụng nào trên PC này.
+Keep room for the island	Chừa chỗ cho island
+Maximised and snapped windows stop below it	Cửa sổ phóng to và cửa sổ gắn cạnh sẽ dừng bên dưới nó

@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	कोई प
 No pinned apps yet.	अभी तक कोई पिन किया गया ऐप नहीं।
 Click an app below to pin it, or copy a website link and press Paste link.	पिन करने के लिए नीचे किसी ऐप पर क्लिक करें, या वेबसाइट लिंक कॉपी कर Paste link दबाएँ।
 No more apps found on this PC.	इस PC पर और ऐप नहीं मिले।
+Keep room for the island	आइलैंड के लिए जगह छोड़ें
+Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं

@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	固定され�
 No pinned apps yet.	固定されたアプリはまだありません。
 Click an app below to pin it, or copy a website link and press Paste link.	下のアプリをクリックして固定するか、ウェブサイトのリンクをコピーして Paste link を押してください。
 No more apps found on this PC.	この PC にこれ以上アプリはありません。
+Keep room for the island	アイランド用のスペースを確保
+Maximised and snapped windows stop below it	最大化やスナップしたウィンドウはその下に収まります

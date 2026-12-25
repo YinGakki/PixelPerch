@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	Nenhum app fi
 No pinned apps yet.	Nenhum app fixado ainda.
 Click an app below to pin it, or copy a website link and press Paste link.	Clique em um app abaixo para fixá-lo, ou copie o link de um site e pressione Paste link.
 No more apps found on this PC.	Nenhum outro app encontrado neste PC.
+Keep room for the island	Reservar espaço para a ilha
+Maximised and snapped windows stop below it	Janelas maximizadas e encaixadas ficam abaixo dela

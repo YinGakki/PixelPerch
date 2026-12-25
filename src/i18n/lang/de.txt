@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	Keine angehef
 No pinned apps yet.	Noch keine angehefteten Apps.
 Click an app below to pin it, or copy a website link and press Paste link.	Klicke unten eine App an, um sie anzuheften, oder kopiere einen Website-Link und drücke Paste link.
 No more apps found on this PC.	Keine weiteren Apps auf diesem PC gefunden.
+Keep room for the island	Platz für die Insel freihalten
+Maximised and snapped windows stop below it	Maximierte und angedockte Fenster enden darunter

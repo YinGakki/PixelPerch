@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	沒有已固�
 No pinned apps yet.	還沒有固定的應用程式。
 Click an app below to pin it, or copy a website link and press Paste link.	點擊下方應用程式即可固定，或複製網頁連結後按 Paste link。
 No more apps found on this PC.	這台電腦上沒有更多應用程式了。
+Keep room for the island	為靈動島預留空間
+Maximised and snapped windows stop below it	最大化和貼齊的視窗會停在它下方

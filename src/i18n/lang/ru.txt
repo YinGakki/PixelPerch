@@ -818,3 +818,5 @@ No pinned apps. Right-click one in Search, or add one in Settings.	Закреп�
 No pinned apps yet.	Закреплённых приложений пока нет.
 Click an app below to pin it, or copy a website link and press Paste link.	Нажмите на приложение ниже, чтобы закрепить его, или скопируйте ссылку на сайт и нажмите Paste link.
 No more apps found on this PC.	На этом ПК больше приложений не найдено.
+Keep room for the island	Оставлять место для острова
+Maximised and snapped windows stop below it	Развёрнутые и прикреплённые окна начинаются под ним
