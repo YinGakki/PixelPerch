@@ -176,6 +176,20 @@ pub fn shows_seconds(picture: &str) -> bool {
     false
 }
 
+/// The closed island's time as the chosen 12/24-hour style, with or
+/// without seconds. Nothing else from a user picture is used any more.
+pub fn time_text_clock(use_24h: bool, seconds: bool) -> String {
+    let picture = match (use_24h, seconds) {
+        (true, true) => w!("HH:mm:ss"),
+        (true, false) => w!("HH:mm"),
+        (false, true) => w!("h:mm:ss tt"),
+        (false, false) => w!("h:mm tt"),
+    };
+    let mut buf = [0u16; 64];
+    let n = unsafe { GetTimeFormatEx(PCWSTR::null(), TIME_FORMAT_FLAGS(0), None, picture, Some(&mut buf)) };
+    wide_to_string(&buf, n)
+}
+
 /// The time in the user's format, or the Windows short time when
 /// `picture` isn't a format we accept or is empty.
 pub fn time_text_with(picture: &str) -> String {
@@ -207,7 +221,8 @@ pub fn day_text(style: ClockDate, custom: &str) -> String {
         ClockDate::Day => date_picture(None, day_order(&user_locale())),
         ClockDate::Short => date_text(),
         ClockDate::Iso => date_picture(None, w!("yyyy-MM-dd")),
-        ClockDate::Custom => custom_date(custom),
+        // Custom date formats were taken out: old settings show the day.
+        ClockDate::Custom => date_picture(None, day_order(&user_locale())),
     }
 }
 
@@ -300,6 +315,19 @@ mod tests {
         assert_eq!(custom_date("dd MMM"), day_text(ClockDate::Custom, "dd MMM"));
         assert_eq!(custom_date(""), date_picture(None, w!("yyyy-MM-dd")), "no format yet: the ISO date");
         assert!(custom_date("yyyy-MM-dd").len() == 10);
+    }
+
+    #[test]
+    fn the_clock_style_is_twelve_or_twentyfour_with_optional_seconds() {
+        let h24 = time_text_clock(true, false);
+        let h24s = time_text_clock(true, true);
+        assert_eq!(h24.matches(':').count(), 1, "{h24}");
+        assert_eq!(h24s.matches(':').count(), 2, "{h24s}");
+        assert!(h24s.starts_with(&h24[..2]), "{h24} / {h24s}");
+        assert_eq!(h24.chars().filter(|c| c.is_ascii_digit()).count(), 4, "{h24}");
+        let h12 = time_text_clock(false, false);
+        assert_eq!(h12.matches(':').count(), 1, "{h12}");
+        assert!(h12.len() > h24.len(), "a 12-hour time has its marker: {h12}");
     }
 
     #[test]

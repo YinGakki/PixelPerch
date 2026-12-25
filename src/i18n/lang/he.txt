@@ -775,21 +775,10 @@ This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של Pi
 The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.
 Apply	החל
 Click-through	לחיצה חולפת
-Custom	מותאם
-Custom date format	תבנית תאריך מותאמת
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d יום, M חודש, y שנה. דוגמאות: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. אותיות אחרות בתוך 'x'.
-d, M and y make the date; hover the box for examples	d, M ו-y יוצרים את התאריך; רחף מעל השדה לדוגמאות
-e.g. yyyy-MM-dd	לדוגמה yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	זו אינה תבנית תאריך: השתמש ב-d, M ו-y וסגור את המרכאות.
 A name must have 1 to 24 characters.	שם צריך להכיל 1 עד 24 תווים.
 Assistant name	שם העוזר
 Click-through only: pointing at the clock turns it into a thin line	לחיצה חולפת בלבד: מעבר העכבר על השעון הופך אותו לקו דק
-Custom time format	תבנית שעה מותאמת
-Not a time format: use h, H, m and s, and close quotes.	זו אינה תבנית שעה: השתמש ב-h, H, m ו-s וסגור את המרכאות.
 Shrink the clock on hover	כווץ את השעון במעבר העכבר
-e.g. HH:mm	לדוגמה HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h שעה, H 24 שעות, m דקה, s שנייה. דוגמאות: HH:mm, h:mm tt, HH:mm:ss. אותיות אחרות בתוך 'x'.
-h, H, m and s make the time; hover the box for examples	h, H, m ו-s יוצרים את השעה; העבר את העכבר על התיבה לדוגמאות
 Search the web	חיפוש באינטרנט
 Offers “Search the web for …” in the Search tab	מציע "חיפוש באינטרנט של …" בכרטיסיית החיפוש
 Web search page	דף חיפוש באינטרנט
@@ -803,3 +792,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	מנוע חיפוש
 Pick one, or write your own page below	בחר אחד או כתוב למטה דף משלך
+Clock time	שעת השעון
+Twelve or twenty-four hours	שתים עשרה או עשרים וארבע שעות
+24-hour	24 שעות
+12-hour	12 שעות
+Show seconds	הצג שניות
+On the island's clock	בשעון האי
+Upload image…	העלה תמונה…
+Use copied link	השתמש בקישור שהועתק
+Remove icon	הסר סמל

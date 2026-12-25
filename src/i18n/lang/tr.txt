@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	Bu bir PixelPerch yedeği değil
 The backup couldn't be restored. Nothing was changed.	Yedek geri yüklenemedi. Hiçbir şey değiştirilmedi.
 Apply	Uygula
 Click-through	Tıklama geçişli
-Custom	Özel
-Custom date format	Özel tarih biçimi
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d gün, M ay, y yıl. Örnekler: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Diğer harfleri 'x' içine alın.
-d, M and y make the date; hover the box for examples	d, M ve y tarihi oluşturur; örnekler için kutuya gelin
-e.g. yyyy-MM-dd	örn. yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	Tarih biçimi değil: d, M ve y kullanın ve tırnakları kapatın.
 A name must have 1 to 24 characters.	Bir ad 1 ile 24 karakter arasında olmalıdır.
 Assistant name	Asistanın adı
 Click-through only: pointing at the clock turns it into a thin line	Yalnızca tıklama geçişli: imleç saatin üzerine gelince saat ince bir çizgiye dönüşür
-Custom time format	Özel saat biçimi
-Not a time format: use h, H, m and s, and close quotes.	Saat biçimi değil: h, H, m ve s kullanın ve tırnakları kapatın.
 Shrink the clock on hover	Üzerine gelince saati küçült
-e.g. HH:mm	örn. HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h saat, H 24 saatlik, m dakika, s saniye. Örnekler: HH:mm, h:mm tt, HH:mm:ss. Diğer harfleri 'x' içine alın.
-h, H, m and s make the time; hover the box for examples	h, H, m ve s saati oluşturur; örnekler için kutunun üzerine gelin
 Search the web	Web'de ara
 Offers “Search the web for …” in the Search tab	Arama sekmesinde “Web'de … ara” seçeneğini sunar
 Web search page	Web arama sayfası
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	Arama motoru
 Pick one, or write your own page below	Birini seçin veya aşağıya kendi sayfanızı yazın
+Clock time	Saat biçimi
+Twelve or twenty-four hours	On iki veya yirmi dört saat
+24-hour	24 saat
+12-hour	12 saat
+Show seconds	Saniyeleri göster
+On the island's clock	Adacık saatinde
+Upload image…	Resim yükle…
+Use copied link	Kopyalanan bağlantıyı kullan
+Remove icon	Simgeyi kaldır

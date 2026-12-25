@@ -370,8 +370,8 @@ fn draw_indicator(p: &mut Painter, ind: &crate::panels::StripIndicator, slot: Re
 
 /// The closed island with nothing going on: the time, the day (or what is
 /// left of a running timer), and a dot for unread notifications.
-fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: ClockDate, custom: &str, time_format: &str, dot: Option<crate::panels::StripIndicator>, countdown: Option<String>, scale: f32) {
-    let time = clock::time_text_with(time_format);
+fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: ClockDate, custom: &str, clock24: bool, seconds: bool, dot: Option<crate::panels::StripIndicator>, countdown: Option<String>, scale: f32) {
+    let time = clock::time_text_clock(clock24, seconds);
     let soft_color = if countdown.is_some() { theme.accent } else { theme.subtext };
     let day = countdown.unwrap_or_else(|| clock::day_text(date, custom));
     let base_text = IDLE_TEXT * scale;
@@ -1149,7 +1149,8 @@ impl App {
         let clock_on = self.cfg.current.music.clock;
         let date = self.cfg.current.island.clock_date;
         let date_custom = self.cfg.current.island.clock_date_format.as_str();
-        let time_custom = self.cfg.current.island.clock_time_format.as_str();
+        let clock24 = self.cfg.current.island.clock_24h;
+        let clock_seconds = self.cfg.current.island.clock_seconds;
         let clock_scale = self.cfg.current.island.clock_scale();
         let panels = &mut self.panels;
         let mut hits = Vec::new();
@@ -1176,7 +1177,7 @@ impl App {
                 }
                 SizeClass::Idle => {
                     let dot = panels.iter().find_map(|p| p.strip_indicator());
-                    draw_idle(p, full, &theme, date, date_custom, time_custom, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
+                    draw_idle(p, full, &theme, date, date_custom, clock24, clock_seconds, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
                 }
                 SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
@@ -1194,7 +1195,7 @@ impl App {
                             LiveMiddle::Title => draw_live_title(p, live_title_area(full), l, &theme),
                             LiveMiddle::Clock => {
                                 let dot = panels.iter().find_map(|p| p.strip_indicator());
-                                draw_idle(p, live_title_area(full), &theme, date, date_custom, time_custom, dot, panels.iter().find_map(|p| p.countdown()), 1.0);
+                                draw_idle(p, live_title_area(full), &theme, date, date_custom, clock24, clock_seconds, dot, panels.iter().find_map(|p| p.countdown()), 1.0);
                             }
                             LiveMiddle::Empty => {}
                         }
@@ -1368,7 +1369,7 @@ impl App {
             }
             if self.shows_clock() {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
-                let seconds = clock::shows_seconds(&self.cfg.current.island.clock_time_format);
+                let seconds = self.cfg.current.island.clock_seconds;
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now_with(seconds) }, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
@@ -3359,6 +3360,6 @@ mod tests {
     #[ignore = "a picture for the README"]
     fn picture_closed() {
         let theme = crate::config::Theme::default();
-        crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, ClockDate::Day, "", "", None, None, 1.0));
+        crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, ClockDate::Day, "", true, false, None, None, 1.0));
     }
 }

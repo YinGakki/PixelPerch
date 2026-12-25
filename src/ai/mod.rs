@@ -77,6 +77,9 @@ pub struct Tile {
     pub name: String,
     pub target: String,
     pub face: Face,
+    /// A picture the user picked (a URL or a file path), instead of the
+    /// usual brand or website icon.
+    pub icon: Option<String>,
 }
 
 /// Key used for a user-added assistant in `ai.order`.
@@ -150,12 +153,14 @@ pub fn tiles(cfg: &AiCfg) -> Vec<Tile> {
                 name: shown_name(cfg, link),
                 target: link.url.into(),
                 face: Face::Brand(link.brand),
+                icon: cfg.icons.get(link.id).cloned(),
             }),
             Entry::Own(_, app) if opens(&app.target) => Some(Tile {
                 key: app_order_key(&app.target),
                 name: app.name.chars().take(MAX_NAME).collect(),
                 target: app.target.clone(),
                 face: if is_site(&app.target) { Face::Site } else { Face::App(app.target.clone()) },
+                icon: cfg.icons.get(&app_order_key(&app.target)).cloned(),
             }),
             _ => None,
         })
@@ -264,6 +269,13 @@ pub fn found(apps: &[(String, String)], cfg: &AiCfg) -> Vec<AiApp> {
 pub fn apps_toml(list: &[AiApp]) -> String {
     let items: Vec<String> = list.iter().map(|a| format!("{{ name = {}, target = {} }}", toml_string(&a.name), toml_string(&a.target))).collect();
     format!("[{}]", items.join(", "))
+}
+
+/// `ai.icons` as a one-line TOML inline table: tile key and the picture's
+/// URL or file path.
+pub fn icons_toml(icons: &BTreeMap<String, String>) -> String {
+    let items: Vec<String> = icons.iter().map(|(id, icon)| format!("{} = {}", toml_string(id), toml_string(icon))).collect();
+    if items.is_empty() { "{}".to_string() } else { format!("{{ {} }}", items.join(", ")) }
 }
 
 /// `ai.names` as a one-line TOML inline table: built-in assistant ids and

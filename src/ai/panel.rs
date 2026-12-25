@@ -281,16 +281,21 @@ impl AiPanel {
         let logo_size = LOGO + 2.0 * lift;
         let y = rect.y + (rect.h - logo_size - SPACE - LABEL_H) / 2.0;
         let logo = RectF { x: rect.x + (rect.w - logo_size) / 2.0, y, w: logo_size, h: logo_size };
-        match &item.face {
-            Face::Brand(brand) => self.brands.draw(p, *brand, logo),
-            Face::App(source) => match crate::ui::app_icons::get(source) {
-                Some(bmp) => p.scaled_image(&bmp, logo),
-                None => p.icon(GLYPH_APP, logo, 22.0 + lift, theme.subtext),
-            },
-            Face::Site => match crate::ai::icons::get(&item.target) {
-                Some(bmp) => p.scaled_image(&bmp, logo),
-                None => p.icon(GLYPH_SITE, logo, 22.0 + lift, theme.text),
-            },
+        let custom = item.icon.as_deref().and_then(|s| crate::ai::icons::get(s));
+        if let Some(bmp) = custom {
+            p.scaled_image(&bmp, logo);
+        } else {
+            match &item.face {
+                Face::Brand(brand) => self.brands.draw(p, *brand, logo),
+                Face::App(source) => match crate::ui::app_icons::get(source) {
+                    Some(bmp) => p.scaled_image(&bmp, logo),
+                    None => p.icon(GLYPH_APP, logo, 22.0 + lift, theme.subtext),
+                },
+                Face::Site => match crate::ai::icons::get(&item.target) {
+                    Some(bmp) => p.scaled_image(&bmp, logo),
+                    None => p.icon(GLYPH_SITE, logo, 22.0 + lift, theme.text),
+                },
+            }
         }
         let name = TextStyle { size: 11.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
         p.text(&item.name, RectF { y: y + logo_size + SPACE, h: LABEL_H, ..rect }, &name);
@@ -309,7 +314,7 @@ impl Panel for AiPanel {
         if self.tiles.iter().any(|item| matches!(item.face, Face::App(_))) {
             crate::ui::app_icons::start(ctx.tx.clone());
         }
-        if self.tiles.iter().any(|item| matches!(item.face, Face::Site)) {
+        if self.tiles.iter().any(|item| item.icon.is_some() || matches!(item.face, Face::Site)) {
             crate::ai::icons::start(ctx.tx.clone());
         }
     }
@@ -464,7 +469,7 @@ impl Panel for AiPanel {
             self.tiles = tiles(&ctx.cfg.ai);
             self.drag = None;
             self.reset_motion();
-            if self.tiles.iter().any(|item| matches!(item.face, Face::Site)) {
+            if self.tiles.iter().any(|item| item.icon.is_some() || matches!(item.face, Face::Site)) {
                 crate::ai::icons::start(ctx.tx.clone());
             }
             return true;

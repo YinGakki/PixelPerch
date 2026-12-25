@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	No es una copia de seguridad de 
 The backup couldn't be restored. Nothing was changed.	No se pudo restaurar la copia de seguridad. No se ha cambiado nada.
 Apply	Aplicar
 Click-through	Clic a través
-Custom	Personalizado
-Custom date format	Formato de fecha personalizado
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d día, M mes, y año. Ejemplos: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Pon otras letras entre 'x'.
-d, M and y make the date; hover the box for examples	d, M e y forman la fecha; pasa el cursor por el cuadro para ver ejemplos
-e.g. yyyy-MM-dd	p. ej. yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	No es un formato de fecha: usa d, M e y y cierra las comillas.
 A name must have 1 to 24 characters.	Un nombre debe tener de 1 a 24 caracteres.
 Assistant name	Nombre del asistente
 Click-through only: pointing at the clock turns it into a thin line	Solo clic a través: al pasar el puntero por el reloj, se convierte en una línea fina
-Custom time format	Formato de hora personalizado
-Not a time format: use h, H, m and s, and close quotes.	No es un formato de hora: usa h, H, m y s y cierra las comillas.
 Shrink the clock on hover	Encoger el reloj al pasar el puntero
-e.g. HH:mm	p. ej. HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h hora, H 24 horas, m minuto, s segundo. Ejemplos: HH:mm, h:mm tt, HH:mm:ss. Pon otras letras entre 'x'.
-h, H, m and s make the time; hover the box for examples	h, H, m y s forman la hora; pasa el puntero por la caja para ver ejemplos
 Search the web	Buscar en la web
 Offers “Search the web for …” in the Search tab	Ofrece «Buscar en la web …» en la pestaña Buscar
 Web search page	Página de búsqueda web
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	Buscador
 Pick one, or write your own page below	Elige uno o escribe abajo tu propia página
+Clock time	Hora del reloj
+Twelve or twenty-four hours	Doce o veinticuatro horas
+24-hour	24 horas
+12-hour	12 horas
+Show seconds	Mostrar segundos
+On the island's clock	En el reloj de la isla
+Upload image…	Subir imagen…
+Use copied link	Usar enlace copiado
+Remove icon	Quitar icono

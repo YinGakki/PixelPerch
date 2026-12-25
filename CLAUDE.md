@@ -569,15 +569,16 @@ New in 1.4.0 (2026-12-22):
   Ctrl+Backspace deletes a word in every one-line field (`ui/field.rs`, #306), by
   the same rule as in Notes (`word_start` in `ui/edit.rs`).
 - **AI tab:** tiles dragged into another order (`[ai] order`, #266).
-- **This fork:** the island clock takes a Windows time picture
-  (`[island] clock_time_format`, `taskbar/clock.rs`), and in click-through mode
+- **This fork:** the island clock uses 12- or 24-hour time with optional
+  seconds (`[island] clock_24h`, `clock_seconds`), and in click-through mode
   shrinks to a thin line under the pointer (`[island] shrink_on_hover`). The AI
   tab renames built-in assistants (`[ai] names`, id to name) and the user's own
-  (`ai.apps`), and reads a website assistant's icon from its page or
+  (`ai.apps`), reads a website assistant's icon from its page or
   `/favicon.ico` on a thread of its own (`ai/icons.rs`; the bytes are kept in
-  `data\ai-icons`). The upstream "declined" list above names #249; this fork
-  now does it. Search's web row can be switched off, or pointed at any http(s)
-  search page with `{}` for the words (`[search] web`, `web_url`).
+  `data\ai-icons`), and can use a chosen image file or link (`[ai] icons`).
+  The upstream "declined" list above names #249; this fork now does it.
+  Search's web row can be switched off, or pointed at any http(s) search page
+  with `{}` for the words (`[search] web`, `web_url`).
 - **Calendar and weather:** a calendar that failed is tried again after one
   minute, then ever later up to the usual half hour (`RETRY` in
   `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294).

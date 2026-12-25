@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거�
 The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.
 Apply	적용
 Click-through	클릭 통과
-Custom	사용자 지정
-Custom date format	사용자 지정 날짜 형식
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d 일, M 월, y 연도. 예: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. 다른 글자는 'x'로 감쌉니다.
-d, M and y make the date; hover the box for examples	d, M, y로 날짜를 만듭니다. 예시는 상자에 마우스를 올리면 표시됩니다
-e.g. yyyy-MM-dd	예: yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	날짜 형식이 아닙니다: d, M, y를 사용하고 따옴표를 닫으세요.
 A name must have 1 to 24 characters.	이름은 1~24자여야 합니다.
 Assistant name	어시스턴트 이름
 Click-through only: pointing at the clock turns it into a thin line	클릭 통과에서만: 시계에 포인터를 올리면 얇은 선으로 줄어듭니다
-Custom time format	사용자 지정 시간 형식
-Not a time format: use h, H, m and s, and close quotes.	시간 형식이 아닙니다: h, H, m, s를 사용하고 따옴표를 닫으세요.
 Shrink the clock on hover	올리면 시계 줄이기
-e.g. HH:mm	예: HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h 시, H 24시간제, m 분, s 초. 예: HH:mm, h:mm tt, HH:mm:ss. 다른 글자는 'x'로 감쌉니다.
-h, H, m and s make the time; hover the box for examples	h, H, m, s로 시간을 만듭니다. 예시는 상자에 포인터를 올리면 보입니다
 Search the web	웹 검색
 Offers “Search the web for …” in the Search tab	검색 탭에 “웹에서 … 검색”을 표시합니다
 Web search page	웹 검색 페이지
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	검색 엔진
 Pick one, or write your own page below	하나를 고르거나 아래에 직접 페이지를 입력하세요
+Clock time	시계 시간
+Twelve or twenty-four hours	12시간제 또는 24시간제
+24-hour	24시간
+12-hour	12시간
+Show seconds	초 표시
+On the island's clock	아일랜드 시계에
+Upload image…	이미지 업로드…
+Use copied link	복사한 링크 사용
+Remove icon	아이콘 제거

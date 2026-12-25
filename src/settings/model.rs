@@ -42,10 +42,6 @@ pub enum Control {
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &str },
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
-    /// A text setting: the picture for a custom clock date.
-    DateFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
-    /// The custom clock time format: a field and an Apply button.
-    TimeFormat { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// The page the Search tab's web row opens: a URL with `{}` for the words.
     WebUrl { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// One tab on or off (the top-level `panels` list).
@@ -106,9 +102,6 @@ impl Control {
                 | Control::Backup
                 | Control::Updates
                 | Control::Calendars
-                | Control::DateFormat { .. }
-                | Control::TimeFormat { .. }
-                | Control::WebUrl { .. }
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
@@ -227,42 +220,30 @@ pub fn pages() -> Vec<Page> {
                             ("weekday", k!("Weekday")),
                             ("day", k!("Day and month")),
                             ("short", k!("Windows")),
-                            ("custom", k!("Custom")),
+                            ("iso", "2026-12-31"),
                         ],
                         get: |c| match c.island.clock_date {
                             ClockDate::None => "none",
                             ClockDate::Weekday => "weekday",
                             ClockDate::Day => "day",
                             ClockDate::Short => "short",
-                            // The old fixed ISO choice is a custom format now.
-                            ClockDate::Iso | ClockDate::Custom => "custom",
+                            ClockDate::Iso => "iso",
+                            // Old custom settings fall back to the day.
+                            ClockDate::Custom => "day",
                         },
                     },
                 ),
                 row(
-                    k!("Custom date format"),
-                    k!("d, M and y make the date; hover the box for examples"),
-                    Control::DateFormat {
+                    k!("Clock time"),
+                    k!("Twelve or twenty-four hours"),
+                    Control::Choice {
                         table: "island",
-                        key: "clock_date_format",
-                        get: |c| {
-                            if c.island.clock_date == ClockDate::Iso && c.island.clock_date_format.is_empty() {
-                                "yyyy-MM-dd"
-                            } else {
-                                c.island.clock_date_format.as_str()
-                            }
-                        },
+                        key: "clock_24h",
+                        options: &[("24", k!("24-hour")), ("12", k!("12-hour"))],
+                        get: |c| if c.island.clock_24h { "24" } else { "12" },
                     },
                 ),
-                row(
-                    k!("Custom time format"),
-                    k!("h, H, m and s make the time; hover the box for examples"),
-                    Control::TimeFormat {
-                        table: "island",
-                        key: "clock_time_format",
-                        get: |c| c.island.clock_time_format.as_str(),
-                    },
-                ),
+                row(k!("Show seconds"), k!("On the island's clock"), toggle("island", "clock_seconds", |c| c.island.clock_seconds)),
                 row(
                     k!("Thin line while music plays"),
                     k!("The closed island stays a thin line; hover it to see the music"),
@@ -863,7 +844,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..9, 9..11, 11..12, 12..13, 13..15, 15..16]);
+        assert_eq!(cards_of("General"), [0..3, 3..9, 9..15, 15..16]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");

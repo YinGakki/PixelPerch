@@ -2,6 +2,8 @@
 +{} more
 0 min
 1 event
+12-hour
+24-hour
 7 days
 A name must have 1 to 24 characters.
 A note before events
@@ -93,6 +95,7 @@ Clipboard settings
 Clock
 Clock on the dock
 Clock size
+Clock time
 Clock while music plays
 Close
 Close after leaving
@@ -128,9 +131,6 @@ Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
-Custom
-Custom date format
-Custom time format
 DISK
 Daily
 Data & about
@@ -360,8 +360,6 @@ No wireless displays found
 None. Use the bell-off button on a notification to mute its app.
 None. Use the button on a clipboard item to skip its app.
 Normal
-Not a date format: use d, M and y, and close quotes.
-Not a time format: use h, H, m and s, and close quotes.
 Not a web address: start with http:// or https:// and put a pair of braces where the words go.
 Not adjustable on this screen
 Not all converted
@@ -404,6 +402,7 @@ Office took too long
 On
 On GitHub, every hour; they are installed when you say so
 On the closed island, between the cover and the bars
+On the island's clock
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 One moment
@@ -488,6 +487,7 @@ Remote Desktop
 Remove
 Remove PixelPerch
 Remove PixelPerch from this PC?
+Remove icon
 Removing. Windows may ask for your permission…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
@@ -531,6 +531,7 @@ Show hidden icons
 Show it
 Show notch
 Show notifications
+Show seconds
 Show the current line on the closed island while playing
 Show tray icon
 Showers
@@ -657,6 +658,7 @@ Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
+Twelve or twenty-four hours
 Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
@@ -672,7 +674,9 @@ Update ready
 Updated
 Updates
 Updates come from the Microsoft Store
+Upload image…
 Use PixelPerch's taskbar
+Use copied link
 VPN
 Version {}
 Violet
@@ -754,13 +758,7 @@ Your info
 Your {} minute timer
 Yours
 admin
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.
-d, M and y make the date; hover the box for examples
-e.g. HH:mm
 e.g. https://www.bing.com/search?q={}
-e.g. yyyy-MM-dd
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.
-h, H, m and s make the time; hover the box for examples
 min
 not on this PC yet
 now

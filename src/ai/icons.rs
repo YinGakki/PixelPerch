@@ -84,7 +84,14 @@ fn load(target: &str) -> Option<(u32, u32, Vec<u8>)> {
     {
         return Some(px);
     }
-    let bytes = fetch(target)?;
+    let bytes = if target.starts_with("http://") || target.starts_with("https://") {
+        // A picture URL first (an image link the user chose), then a page's
+        // own icon link, favicon and touch icon.
+        let direct = crate::net::Net::new().ok().and_then(|net| net.bytes_up_to(target, ICON_MAX).ok().flatten()).filter(|b| decode(b).is_ok());
+        direct.or_else(|| fetch(target))?
+    } else {
+        std::fs::read(target).ok().filter(|b| !b.is_empty() && b.len() <= ICON_MAX as usize)?
+    };
     if let Ok(px) = decode(&bytes) {
         if let Some(dir) = file.parent() {
             let _ = std::fs::create_dir_all(dir);

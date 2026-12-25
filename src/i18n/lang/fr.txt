@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	Ce n’est pas une sauvegarde Pi
 The backup couldn't be restored. Nothing was changed.	La sauvegarde n’a pas pu être restaurée. Rien n’a été modifié.
 Apply	Appliquer
 Click-through	Clic à travers
-Custom	Personnalisé
-Custom date format	Format de date personnalisé
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d jour, M mois, y année. Exemples : dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Mettez les autres lettres entre 'x'.
-d, M and y make the date; hover the box for examples	d, M et y forment la date ; survolez le champ pour des exemples
-e.g. yyyy-MM-dd	p. ex. yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	Ce n'est pas un format de date : utilisez d, M et y, et fermez les guillemets.
 A name must have 1 to 24 characters.	Un nom doit comporter de 1 à 24 caractères.
 Assistant name	Nom de l’assistant
 Click-through only: pointing at the clock turns it into a thin line	Clic à travers uniquement : pointer l’horloge la transforme en fine ligne
-Custom time format	Format d’heure personnalisé
-Not a time format: use h, H, m and s, and close quotes.	Ce n’est pas un format d’heure : utilisez h, H, m et s, et fermez les guillemets.
 Shrink the clock on hover	Rétrécir l’horloge au survol
-e.g. HH:mm	p. ex. HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h heure, H 24 heures, m minute, s seconde. Exemples : HH:mm, h:mm tt, HH:mm:ss. Mettez les autres lettres entre 'x'.
-h, H, m and s make the time; hover the box for examples	h, H, m et s forment l’heure ; survolez le champ pour voir des exemples
 Search the web	Rechercher sur le Web
 Offers “Search the web for …” in the Search tab	Propose « Rechercher sur le Web… » dans l’onglet Recherche
 Web search page	Page de recherche Web
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	Moteur de recherche
 Pick one, or write your own page below	Choisissez-en un ou écrivez votre propre page ci-dessous
+Clock time	Heure de l’horloge
+Twelve or twenty-four hours	Douze ou vingt-quatre heures
+24-hour	24 heures
+12-hour	12 heures
+Show seconds	Afficher les secondes
+On the island's clock	Sur l’horloge de l’île
+Upload image…	Importer une image…
+Use copied link	Utiliser le lien copié
+Remove icon	Retirer l’icône

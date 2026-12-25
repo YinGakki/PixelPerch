@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch のバックアップ
 The backup couldn't be restored. Nothing was changed.	バックアップを復元できませんでした。何も変更されていません。
 Apply	適用
 Click-through	クリック透過
-Custom	カスタム
-Custom date format	カスタム日付形式
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d 日、M 月、y 年。例: dd MMM yyyy、dddd d MMMM、yyyy-MM-dd。ほかの文字は 'x' で囲みます。
-d, M and y make the date; hover the box for examples	d・M・y で日付を作ります。例はボックスにカーソルを合わせて表示
-e.g. yyyy-MM-dd	例: yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	日付形式ではありません: d・M・y を使い、引用符を閉じてください。
 A name must have 1 to 24 characters.	名前は 1〜24 文字にしてください。
 Assistant name	アシスタントの名前
 Click-through only: pointing at the clock turns it into a thin line	クリック透過のみ: 時計にポインターを合わせると細い線になります
-Custom time format	カスタム時刻形式
-Not a time format: use h, H, m and s, and close quotes.	時刻形式ではありません: h・H・m・s を使い、引用符を閉じてください。
 Shrink the clock on hover	ホバーで時計を縮小
-e.g. HH:mm	例: HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h は時、H は 24 時間制、m は分、s は秒。例: HH:mm、h:mm tt、HH:mm:ss。ほかの文字は 'x' で囲みます。
-h, H, m and s make the time; hover the box for examples	h・H・m・s で時刻を作ります。例はボックスにポインターを合わせると表示されます
 Search the web	ウェブを検索
 Offers “Search the web for …” in the Search tab	検索タブに「ウェブで…を検索」を表示します
 Web search page	ウェブ検索ページ
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	検索エンジン
 Pick one, or write your own page below	選ぶか、下に自分のページを入力してください
+Clock time	時計の時刻
+Twelve or twenty-four hours	12 時間制か 24 時間制
+24-hour	24 時間
+12-hour	12 時間
+Show seconds	秒を表示
+On the island's clock	アイランドの時計に
+Upload image…	画像をアップロード…
+Use copied link	コピーしたリンクを使用
+Remove icon	アイコンを削除

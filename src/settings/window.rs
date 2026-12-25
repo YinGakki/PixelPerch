@@ -21,7 +21,6 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_METRICS;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture, VK_CONTROL, VK_ESCAPE, VK_RETURN, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -123,12 +122,6 @@ enum Hit {
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
-    /// The custom clock date format: its field, and applying what was typed.
-    DateField,
-    DateApply,
-    /// The custom clock time format: its field, and applying what was typed.
-    TimeField,
-    TimeApply,
     /// The web search page's URL: its field, and applying what was typed.
     WebField,
     WebApply,
@@ -137,8 +130,6 @@ enum Hit {
 /// Which field the keyboard belongs to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Editing {
-    Date,
-    Time,
     Web,
     Name,
 }
@@ -192,14 +183,6 @@ struct View {
     size: (f32, f32),
     /// The switch flipped last: its table, key, the side it went to, and when.
     flip: Option<(&'static str, &'static str, bool, Instant)>,
-    /// What is typed into the custom clock date format.
-    date_field: Field,
-    /// Why the date format wasn't taken, until one is.
-    date_problem: Option<String>,
-    /// What is typed into the custom clock time format.
-    time_field: Field,
-    /// Why the time format wasn't taken, until one is.
-    time_problem: Option<String>,
     /// What is typed into the web search page.
     web_field: Field,
     /// Why the web address wasn't taken, until one is.
@@ -210,9 +193,6 @@ struct View {
     name_problem: Option<String>,
     /// The first half of a character Windows sends as two.
     half_char: Option<u16>,
-    /// Where a format's tip goes while its field is under the pointer, and
-    /// whether it is the time's (not the date's).
-    date_tip: Cell<Option<(RectF, bool)>>,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -244,8 +224,6 @@ pub fn refresh() {
 pub fn reread() {
     if let Some(w) = state(HWND(OPEN.get() as *mut _)) {
         w.view.cfg = read_config();
-        w.sync_date_field();
-        w.sync_time_field();
         w.sync_web_field();
         w.sync_name_field();
         w.retitle();
@@ -397,12 +375,10 @@ impl Win {
             text: TextCache::default(),
             view: {
                 let cfg = read_config();
-                let date_field = Field::with_text(&cfg.island.clock_date_format);
-                let time_field = Field::with_text(&cfg.island.clock_time_format);
                 let mut web_field = Field::with_room(512);
                 web_field.text = cfg.search.web_url.clone();
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, date_field, date_problem: None, time_field, time_problem: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, half_char: None, date_tip: Cell::new(None) }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, half_char: None }
             },
             hits: Vec::new(),
             finger: None,
@@ -425,10 +401,6 @@ impl Win {
             }
             WM_ACTIVATE => {
                 if wparam.0 & 0xFFFF == 0 {
-                    self.view.date_field.let_go();
-                    self.view.date_problem = None;
-                    self.view.time_field.let_go();
-                    self.view.time_problem = None;
                     self.view.web_field.let_go();
                     self.view.web_problem = None;
                     self.view.name_field.let_go();
@@ -437,8 +409,6 @@ impl Win {
                 }
                 // Pick up edits made in the file or the island meanwhile.
                 self.view.cfg = read_config();
-                self.sync_date_field();
-                self.sync_time_field();
                 self.sync_web_field();
                 self.sync_name_field();
                 self.redraw();
@@ -454,14 +424,6 @@ impl Win {
                     }
                     let keep_red = c.is_control() && c != '\u{8}' && c != '\u{7f}' && c != '\u{1}';
                     match which {
-                        Some(Editing::Date) => {
-                            self.view.date_field.type_char(c);
-                            if !keep_red { self.view.date_problem = None; }
-                        }
-                        Some(Editing::Time) => {
-                            self.view.time_field.type_char(c);
-                            if !keep_red { self.view.time_problem = None; }
-                        }
                         Some(Editing::Web) => {
                             self.view.web_field.type_char(c);
                             if !keep_red { self.view.web_problem = None; }
@@ -484,8 +446,6 @@ impl Win {
                 let key = wparam.0 as u16;
                 if key == VK_RETURN.0 {
                     match which {
-                        Some(Editing::Date) => self.apply_date_format(),
-                        Some(Editing::Time) => self.apply_time_format(),
                         Some(Editing::Web) => self.apply_web_url(),
                         Some(Editing::Name) => self.save_name(),
                         None => {}
@@ -501,8 +461,6 @@ impl Win {
                 } else if key == b'V' as u16 && unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) } < 0 {
                     if let Some(text) = crate::clipboard::watch::read_text(self.hwnd) {
                         match which {
-                            Some(Editing::Date) => self.view.date_field.paste(&text),
-                            Some(Editing::Time) => self.view.time_field.paste(&text),
                             Some(Editing::Web) => self.view.web_field.paste(&text),
                             Some(Editing::Name) => self.view.name_field.paste(&text),
                             None => false,
@@ -725,15 +683,13 @@ impl Win {
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
-            if self.view.date_field.active() || self.view.time_field.active() || self.view.web_field.active() || self.view.name_field.active() || self.view.name_edit.is_some() {
+            if self.view.web_field.active() || self.view.name_field.active() || self.view.name_edit.is_some() {
                 self.leave_other_fields(&[]);
                 self.redraw();
             }
             return;
         };
         let keeps = |which: Editing| match which {
-            Editing::Date => matches!(&hit, Hit::DateField | Hit::DateApply | Hit::Choice("island", "clock_date", "custom")),
-            Editing::Time => matches!(&hit, Hit::TimeField | Hit::TimeApply),
             Editing::Web => matches!(&hit, Hit::WebField | Hit::WebApply),
             Editing::Name => matches!(
                 &hit,
@@ -741,7 +697,7 @@ impl Win {
             ),
         };
         // Keep only what the click is for; everything else is let go.
-        let keep: Vec<Editing> = [Editing::Date, Editing::Time, Editing::Web, Editing::Name].into_iter().filter(|w| keeps(*w)).collect();
+        let keep: Vec<Editing> = [Editing::Web, Editing::Name].into_iter().filter(|w| keeps(*w)).collect();
         self.leave_other_fields(&keep);
         match hit {
             Hit::Nav(i) => {
@@ -765,42 +721,8 @@ impl Win {
                 }
             }
             Hit::Choice(t, k, v) => {
-                if t == "island" && k == "clock_date" {
-                    self.view.date_problem = None;
-                }
-                if (t, k, v) == ("island", "clock_date", "custom") {
-                    let current = self.view.cfg.island.clock_date_format.trim().to_string();
-                    let format = if crate::taskbar::clock::date_format_ok(&current) { current } else { "yyyy-MM-dd".to_string() };
-                    let value = toml_string(&format);
-                    self.write_all(t, &[(k, &toml_string(v)), ("clock_date_format", value.as_str())]);
-                    self.view.date_field.text = format;
-                    self.leave_other_fields(&[Editing::Date]);
-                    self.view.date_field.focus(self.hwnd);
-                    self.redraw();
-                } else {
-                    self.write(t, k, &toml_string(v));
-                }
+                self.write(t, k, &toml_string(v));
             }
-            Hit::DateField => {
-                if !self.view.date_field.active() {
-                    self.view.date_field.text = self.shown_date_format();
-                }
-                self.view.date_problem = None;
-                self.leave_other_fields(&[Editing::Date]);
-                self.view.date_field.focus(self.hwnd);
-                self.redraw();
-            }
-            Hit::DateApply => self.apply_date_format(),
-            Hit::TimeField => {
-                if !self.view.time_field.active() {
-                    self.view.time_field.text = self.view.cfg.island.clock_time_format.clone();
-                }
-                self.view.time_problem = None;
-                self.leave_other_fields(&[Editing::Time]);
-                self.view.time_field.focus(self.hwnd);
-                self.redraw();
-            }
-            Hit::TimeApply => self.apply_time_format(),
             Hit::WebField => {
                 if !self.view.web_field.active() {
                     self.view.web_field.text = self.view.cfg.search.web_url.clone();
@@ -925,16 +847,53 @@ impl Win {
                 self.cancel_name();
                 return;
             }
+            AppsHit::IconUpload => {
+                if let Some(path) = apps::pick_image() {
+                    self.set_ai_icon(Some(path));
+                }
+            }
+            AppsHit::IconLink => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let text = text.trim().to_string();
+                if text.starts_with("http://") || text.starts_with("https://") {
+                    self.set_ai_icon(Some(text));
+                } else {
+                    self.view.name_problem = Some(k!("The clipboard has no link or program path.").to_string());
+                    self.redraw();
+                }
+            }
+            AppsHit::IconClear => self.set_ai_icon(None),
         }
+    }
+
+    /// The tile key of the assistant whose name editor is open.
+    fn ai_edit_key(&self) -> Option<String> {
+        match self.view.name_edit.as_ref()? {
+            apps::Rename::BuiltIn(id) => Some((*id).to_string()),
+            apps::Rename::Own(j) => self.view.cfg.ai.apps.get(*j).map(|a| crate::ai::app_order_key(&a.target)),
+        }
+    }
+
+    /// Sets (or clears) the open assistant's own picture.
+    fn set_ai_icon(&mut self, icon: Option<String>) {
+        let Some(key) = self.ai_edit_key() else { return };
+        let mut icons = self.view.cfg.ai.icons.clone();
+        match icon {
+            Some(v) => {
+                icons.insert(key, v);
+            }
+            None => {
+                icons.remove(&key);
+            }
+        }
+        self.write("ai", "icons", &crate::ai::icons_toml(&icons));
+        self.view.name_problem = None;
+        self.redraw();
     }
 
     /// The field the keyboard is in, if any.
     fn editing(&self) -> Option<Editing> {
-        if self.view.date_field.has_keyboard() {
-            Some(Editing::Date)
-        } else if self.view.time_field.has_keyboard() {
-            Some(Editing::Time)
-        } else if self.view.web_field.has_keyboard() {
+        if self.view.web_field.has_keyboard() {
             Some(Editing::Web)
         } else if self.view.name_field.has_keyboard() {
             Some(Editing::Name)
@@ -946,14 +905,6 @@ impl Win {
     /// Lets go of every field not in `keep` (and of the rename editor with
     /// its field). What was refused stays red only while its field is kept.
     fn leave_other_fields(&mut self, keep: &[Editing]) {
-        if !keep.contains(&Editing::Date) {
-            self.view.date_field.let_go();
-            self.view.date_problem = None;
-        }
-        if !keep.contains(&Editing::Time) {
-            self.view.time_field.let_go();
-            self.view.time_problem = None;
-        }
         if !keep.contains(&Editing::Web) {
             self.view.web_field.let_go();
             self.view.web_problem = None;
@@ -1052,33 +1003,6 @@ impl Win {
         self.redraw();
     }
 
-    /// The format the settings show: the old fixed ISO choice stands for
-    /// "yyyy-MM-dd" when no format was written yet.
-    fn shown_date_format(&self) -> String {
-        let island = &self.view.cfg.island;
-        if island.clock_date == crate::config::ClockDate::Iso && island.clock_date_format.is_empty() {
-            "yyyy-MM-dd".to_string()
-        } else {
-            island.clock_date_format.clone()
-        }
-    }
-
-    /// Keeps the date field in step with the settings, unless it is being typed in.
-    fn sync_date_field(&mut self) {
-        if !self.view.date_field.active() {
-            self.view.date_field.text = self.shown_date_format();
-            self.view.date_problem = None;
-        }
-    }
-
-    /// Keeps the time field in step with the settings, unless it is being typed in.
-    fn sync_time_field(&mut self) {
-        if !self.view.time_field.active() {
-            self.view.time_field.text = self.view.cfg.island.clock_time_format.clone();
-            self.view.time_problem = None;
-        }
-    }
-
     /// Keeps the rename field in step with the assistant being renamed.
     fn sync_name_field(&mut self) {
         if self.view.name_field.active() {
@@ -1098,23 +1022,6 @@ impl Win {
             apps::Rename::Own(j) => self.view.cfg.ai.apps.get(j).map(|a| a.name.clone()).unwrap_or_default(),
         };
         self.view.name_field.text = current;
-    }
-
-    /// Takes the typed time format when it is one; an empty field is allowed
-    /// and goes back to Windows' own short time. A bad one stays red.
-    fn apply_time_format(&mut self) {
-        let text = self.view.time_field.text.trim().to_string();
-        if !text.is_empty() && !crate::taskbar::clock::time_format_ok(&text) {
-            self.view.time_problem = Some(tr("Not a time format: use h, H, m and s, and close quotes.").to_string());
-            self.redraw();
-            return;
-        }
-        self.view.time_problem = None;
-        self.view.time_field.text = text.clone();
-        self.view.time_field.let_go();
-        let value = toml_string(&text);
-        self.write("island", "clock_time_format", &value);
-        self.redraw();
     }
 
     /// Keeps the web page field in step with the settings.
@@ -1139,23 +1046,6 @@ impl Win {
         self.view.web_field.let_go();
         let value = toml_string(&text);
         self.write("search", "web_url", &value);
-        self.redraw();
-    }
-
-    /// Takes the typed date format when it is one: a bad one is refused and
-    /// stays in the field, red.
-    fn apply_date_format(&mut self) {
-        let text = self.view.date_field.text.trim().to_string();
-        if !crate::taskbar::clock::date_format_ok(&text) {
-            self.view.date_problem = Some(tr("Not a date format: use d, M and y, and close quotes.").to_string());
-            self.redraw();
-            return;
-        }
-        self.view.date_problem = None;
-        self.view.date_field.text = text.clone();
-        self.view.date_field.let_go();
-        let value = toml_string(&text);
-        self.write_all("island", &[("clock_date", "\"custom\""), ("clock_date_format", value.as_str())]);
         self.redraw();
     }
 
@@ -1199,40 +1089,8 @@ impl View {
         if backdrop {
             p.round_rect(RectF { x: 0.0, y: 0.0, w, h }, 0.0, if widgets::is_light() { SOLID_LIGHT } else { SOLID });
         }
-        self.date_tip.set(None);
         self.draw_sidebar(p, h, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
-        if let Some((field, time)) = self.date_tip.get() {
-            self.draw_format_tip(p, field, (w, h), time);
-        }
-    }
-
-    /// The tip under a format's field: what the letters stand for, with
-    /// examples, in a small card that stays inside the window.
-    fn draw_format_tip(&self, p: &mut Painter, field: RectF, window: (f32, f32), time: bool) {
-        let text = if time {
-            tr("h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.")
-        } else {
-            tr("d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.")
-        };
-        let (pad, max_w) = (12.0, 380.0);
-        let st = TextStyle { size: 12.0, color: ink(), ..TextStyle::default() };
-        let lines = p.lines(text, max_w - 2.0 * pad, &st);
-        let mut m = DWRITE_TEXT_METRICS::default();
-        let h = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().map(|_| m.height)).unwrap_or(40.0);
-        let w = lines.as_ref().and_then(|l| unsafe { l.GetMetrics(&mut m) }.ok().map(|_| m.width)).unwrap_or(max_w - 2.0 * pad);
-        let w = (w.ceil() + 2.0 * pad).min(max_w);
-        // The whole view is mirrored for right-to-left languages; these stay
-        // in its coordinates, so the card opens away from the reading side.
-        let x = if crate::i18n::rtl() { field.x } else { field.x + field.w - w };
-        let x = x.clamp(8.0, (window.0 - w - 8.0).max(8.0));
-        let y = if field.y + field.h + 8.0 + h + 2.0 * pad <= window.1 { field.y + field.h + 8.0 } else { (field.y - 8.0 - h - 2.0 * pad).max(8.0) };
-        let card = RectF { x, y, w, h: h + 2.0 * pad };
-        p.round_rect(card, R_CONTROL, if widgets::is_light() { Rgba(0xFF, 0xFF, 0xFF, 0xFF) } else { Rgba(0x2A, 0x2A, 0x2E, 0xFF) });
-        p.round_rect_stroke(card, R_CONTROL, 1.0, faint(0x30));
-        if let Some(l) = lines {
-            p.draw_lines(&l, card.x + pad, card.y + pad, ink());
-        }
     }
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
@@ -1400,8 +1258,6 @@ impl View {
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
-            Control::DateFormat { get, .. } => self.draw_date_format(p, r, *get, hits),
-            Control::TimeFormat { get, .. } => self.draw_time_format(p, r, *get, hits),
             Control::WebUrl { get, .. } => self.draw_web_url(p, r, *get, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
@@ -1453,63 +1309,6 @@ impl View {
         if has_desc {
             let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
             p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
-        }
-    }
-
-    /// The custom clock date format: a field, an Apply button, and a tip with
-    /// what the letters mean while the pointer is on the field.
-    fn draw_date_format(&self, p: &mut Painter, r: RectF, get: fn(&Config) -> &str, hits: &mut Vec<(RectF, Hit)>) {
-        let apply_w = widgets::button_width(p, tr("Apply"));
-        let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };
-        let button = RectF { x: field.x + field.w + 10.0, y: field.y + 1.0, w: apply_w, h: 30.0 };
-        let bad = self.date_problem.is_some();
-        let look = self.ptr.look(field);
-        widgets::date_field_box(p, field, look, bad);
-        // What is being typed lives in the field; otherwise the settings say.
-        if self.date_field.active() {
-            self.date_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. yyyy-MM-dd"), 13.0);
-        } else {
-            let shown = get(&self.cfg);
-            let st = TextStyle { size: 13.0, color: if shown.is_empty() { faint(0x80) } else { ink() }, ..TextStyle::default() };
-            p.text(if shown.is_empty() { tr("e.g. yyyy-MM-dd") } else { shown }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
-        }
-        hits.push((field, Hit::DateField));
-        widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
-        hits.push((button, Hit::DateApply));
-        if self.ptr.look(r) != Look::Idle {
-            self.date_tip.set(Some((field, false)));
-        }
-        if let Some(problem) = &self.date_problem {
-            let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
-            p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
-        }
-    }
-
-    /// The custom clock time format: a field, an Apply button, and a tip with
-    /// what the letters mean while the pointer is on the field.
-    fn draw_time_format(&self, p: &mut Painter, r: RectF, get: fn(&Config) -> &str, hits: &mut Vec<(RectF, Hit)>) {
-        let apply_w = widgets::button_width(p, tr("Apply"));
-        let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };
-        let button = RectF { x: field.x + field.w + 10.0, y: field.y + 1.0, w: apply_w, h: 30.0 };
-        let bad = self.time_problem.is_some();
-        let look = self.ptr.look(field);
-        widgets::date_field_box(p, field, look, bad);
-        if self.time_field.active() {
-            self.time_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. HH:mm"), 13.0);
-        } else {
-            let shown = get(&self.cfg);
-            let st = TextStyle { size: 13.0, color: if shown.is_empty() { faint(0x80) } else { ink() }, ..TextStyle::default() };
-            p.text(if shown.is_empty() { tr("e.g. HH:mm") } else { shown }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
-        }
-        hits.push((field, Hit::TimeField));
-        widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
-        hits.push((button, Hit::TimeApply));
-        if self.ptr.look(r) != Look::Idle {
-            self.date_tip.set(Some((field, true)));
-        }
-        if let Some(problem) = &self.time_problem {
-            let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
-            p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
         }
     }
 
@@ -1752,7 +1551,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config, renaming: bool) -> f32 {
             112.0 + rows as f32 * BUTTON_ROW
         }
         Control::Calendars => calendars::height(feeds::feeds().len()),
-        Control::DateFormat { .. } | Control::TimeFormat { .. } | Control::WebUrl { .. } => 120.0,
+        Control::WebUrl { .. } => 120.0,
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
@@ -1966,7 +1765,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, date_field: Field::default(), date_problem: None, time_field: Field::default(), time_problem: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, half_char: None, date_tip: Cell::new(None) };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, half_char: None };
         v.clamp_scroll();
         v
     }

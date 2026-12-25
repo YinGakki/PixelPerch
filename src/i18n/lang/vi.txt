@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	Đây không phải bản sao l�
 The backup couldn't be restored. Nothing was changed.	Không thể khôi phục bản sao lưu. Chưa có gì thay đổi.
 Apply	Áp dụng
 Click-through	Xuyên nhấp
-Custom	Tùy chỉnh
-Custom date format	Định dạng ngày tùy chỉnh
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d ngày, M tháng, y năm. Ví dụ: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Đặt chữ khác trong 'x'.
-d, M and y make the date; hover the box for examples	d, M và y tạo ngày; di chuột lên ô để xem ví dụ
-e.g. yyyy-MM-dd	vd yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	Không phải định dạng ngày: dùng d, M, y và đóng dấu nháy.
 A name must have 1 to 24 characters.	Tên phải có từ 1 đến 24 ký tự.
 Assistant name	Tên trợ lý
 Click-through only: pointing at the clock turns it into a thin line	Chỉ xuyên nhấp: đưa con trỏ lên đồng hồ thì nó thu thành một đường mảnh
-Custom time format	Định dạng giờ tùy chỉnh
-Not a time format: use h, H, m and s, and close quotes.	Không phải định dạng giờ: dùng h, H, m và s và đóng dấu nháy.
 Shrink the clock on hover	Thu nhỏ đồng hồ khi rê chuột
-e.g. HH:mm	vd HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h giờ, H 24 giờ, m phút, s giây. Ví dụ: HH:mm, h:mm tt, HH:mm:ss. Đặt chữ khác trong 'x'.
-h, H, m and s make the time; hover the box for examples	h, H, m và s tạo thành giờ; rê chuột lên ô để xem ví dụ
 Search the web	Tìm kiếm trên web
 Offers “Search the web for …” in the Search tab	Hiện “Tìm trên web …” trong tab Tìm kiếm
 Web search page	Trang tìm kiếm web
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	Công cụ tìm kiếm
 Pick one, or write your own page below	Chọn một hoặc tự viết trang của bạn bên dưới
+Clock time	Giờ đồng hồ
+Twelve or twenty-four hours	Mười hai hoặc hai mươi bốn giờ
+24-hour	24 giờ
+12-hour	12 giờ
+Show seconds	Hiện giây
+On the island's clock	Trên đồng hồ của đảo
+Upload image…	Tải ảnh lên…
+Use copied link	Dùng liên kết đã sao chép
+Remove icon	Xóa biểu tượng

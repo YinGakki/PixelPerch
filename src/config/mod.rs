@@ -187,11 +187,14 @@ pub struct IslandCfg {
     pub dodge: Dodge,
     pub idle: Idle,
     pub clock_date: ClockDate,
-    /// The date picture for `clock_date = "custom"`, e.g. "dddd d MMMM yyyy".
+    /// Deprecated: kept so old settings files still load. No longer shown.
     pub clock_date_format: String,
-    /// A Windows time picture for the island's clock, e.g. "HH:mm"; empty
-    /// keeps Windows' own short time.
+    /// Deprecated: kept so old settings files still load. No longer shown.
     pub clock_time_format: String,
+    /// Show the island clock in 24-hour form (else 12-hour with AM/PM).
+    pub clock_24h: bool,
+    /// Show seconds on the island clock.
+    pub clock_seconds: bool,
     pub slim_w: f32,
     pub slim_h: f32,
     /// The closed island in its theme's colour, solid: what is behind it
@@ -248,6 +251,8 @@ impl Default for IslandCfg {
             clock_date: ClockDate::Day,
             clock_date_format: String::new(),
             clock_time_format: String::new(),
+            clock_24h: true,
+            clock_seconds: false,
             slim_w: 120.0,
             slim_h: 6.0,
             solid: false,
@@ -437,6 +442,8 @@ pub struct AiCfg {
     pub apps: Vec<AiApp>,
     /// Names the user gave the built-in assistants, by their id.
     pub names: BTreeMap<String, String>,
+    /// Pictures the user chose for an assistant: tile key -> image URL or path.
+    pub icons: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
@@ -1405,12 +1412,13 @@ speed = \"quick\"
     }
 
     #[test]
-    fn a_custom_clock_time_keeps_its_own_format_and_the_slim_switch() {
-        let island = parse("[island]\nclock_time_format = \"HH:mm:ss\"\nshrink_on_hover = true").unwrap().island;
-        assert_eq!(island.clock_time_format, "HH:mm:ss");
+    fn the_clock_style_options_and_the_slim_switch_are_kept() {
+        let island = parse("[island]\nclock_24h = false\nclock_seconds = true\nshrink_on_hover = true").unwrap().island;
+        assert!(!island.clock_24h);
+        assert!(island.clock_seconds);
         assert!(island.shrink_on_hover);
-        assert_eq!(parse("").unwrap().island.clock_time_format, "");
-        assert!(!parse("").unwrap().island.shrink_on_hover);
+        let plain = parse("").unwrap().island;
+        assert!(plain.clock_24h && !plain.clock_seconds && !plain.shrink_on_hover);
     }
 
     #[test]

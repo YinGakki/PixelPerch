@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	Das ist keine PixelPerch-Sicheru
 The backup couldn't be restored. Nothing was changed.	Die Sicherung konnte nicht wiederhergestellt werden. Nichts wurde geändert.
 Apply	Anwenden
 Click-through	Klick-durchlässig
-Custom	Benutzerdefiniert
-Custom date format	Benutzerdefiniertes Datumsformat
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d Tag, M Monat, y Jahr. Beispiele: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Andere Buchstaben in 'x' setzen.
-d, M and y make the date; hover the box for examples	d, M und y bilden das Datum; für Beispiele über das Feld fahren
-e.g. yyyy-MM-dd	z. B. yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	Kein Datumsformat: d, M und y verwenden und Anführungszeichen schließen.
 A name must have 1 to 24 characters.	Ein Name muss 1 bis 24 Zeichen haben.
 Assistant name	Name des Assistenten
 Click-through only: pointing at the clock turns it into a thin line	Nur klick-durchlässig: Zeigt der Zeiger auf die Uhr, wird sie zur dünnen Linie
-Custom time format	Benutzerdefiniertes Zeitformat
-Not a time format: use h, H, m and s, and close quotes.	Kein Zeitformat: h, H, m und s verwenden und Anführungszeichen schließen.
 Shrink the clock on hover	Uhr beim Überfahren verkleinern
-e.g. HH:mm	z. B. HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h Stunde, H 24-Stunden, m Minute, s Sekunde. Beispiele: HH:mm, h:mm tt, HH:mm:ss. Andere Buchstaben in 'x' setzen.
-h, H, m and s make the time; hover the box for examples	h, H, m und s ergeben die Zeit; Beispiele zeigt die Box beim Überfahren
 Search the web	Im Web suchen
 Offers “Search the web for …” in the Search tab	Bietet „Im Web nach … suchen“ im Suchtab an
 Web search page	Websuchseite
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	Suchmaschine
 Pick one, or write your own page below	Eins wählen oder unten eine eigene Seite eintragen
+Clock time	Uhrzeit
+Twelve or twenty-four hours	Zwölf oder vierundzwanzig Stunden
+24-hour	24 Stunden
+12-hour	12 Stunden
+Show seconds	Sekunden anzeigen
+On the island's clock	Auf der Uhr der Insel
+Upload image…	Bild hochladen…
+Use copied link	Kopierten Link verwenden
+Remove icon	Symbol entfernen

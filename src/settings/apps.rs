@@ -4,7 +4,10 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree};
+use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
+use windows::Win32::UI::Shell::{FOS_FORCEFILESYSTEM, FileOpenDialog, IFileOpenDialog, SIGDN_FILESYSPATH};
+use windows::core::{HSTRING, PCWSTR, w};
 
 use super::widgets::{self, INSET, Pointer, faint};
 use crate::ai::{self, LINKS};
@@ -34,6 +37,10 @@ pub enum AppsHit {
     NameField,
     SaveName,
     CancelName,
+    /// The assistant's icon: choose a picture or use the link in the clipboard.
+    IconUpload,
+    IconLink,
+    IconClear,
 }
 
 /// Which assistant the name field is renaming.
@@ -55,6 +62,10 @@ const RENAME_TOP: f32 = 8.0;
 const RENAME_FIELD_H: f32 = 32.0;
 const RENAME_LINE_H: f32 = 18.0;
 const RENAME_FIELD_W: f32 = 220.0;
+/// Under the name field: the icon buttons, then the problem line.
+const RENAME_ICON_GAP: f32 = 6.0;
+const RENAME_ICON_H: f32 = 30.0;
+const RENAME_PROBLEM_GAP: f32 = 4.0;
 /// Under the last thing in a row.
 const BOTTOM: f32 = 20.0;
 
@@ -81,7 +92,7 @@ fn note(p: &mut Painter, r: RectF, y: f32, words: &str) {
 // --- Which assistants the AI tab shows ---------------------------------
 
 pub fn assistants_height(cfg: &Config, w: f32, renaming: bool) -> f32 {
-    let editor = if renaming { RENAME_TOP + RENAME_FIELD_H + RENAME_LINE_H } else { 0.0 };
+    let editor = if renaming { RENAME_TOP + RENAME_FIELD_H + RENAME_ICON_GAP + RENAME_ICON_H + RENAME_PROBLEM_GAP + RENAME_LINE_H } else { 0.0 };
     TOP + grid_h(LINKS.len() + cfg.ai.apps.len(), w) + editor + BOTTOM
 }
 
@@ -131,9 +142,17 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, e
         hits.push((apply, AppsHit::SaveName));
         let cancel = widgets::button(p, ptr, apply.x + apply.w + 8.0, field_r.y + 1.0, tr("Cancel"));
         hits.push((cancel, AppsHit::CancelName));
+        let icon_y = field_r.y + RENAME_FIELD_H + RENAME_ICON_GAP;
+        let upload = widgets::button(p, ptr, r.x + INSET, icon_y, tr("Upload image…"));
+        hits.push((upload, AppsHit::IconUpload));
+        let link = widgets::button(p, ptr, upload.x + upload.w + 8.0, icon_y, tr("Use copied link"));
+        hits.push((link, AppsHit::IconLink));
+        let clear = widgets::button(p, ptr, link.x + link.w + 8.0, icon_y, tr("Remove icon"));
+        hits.push((clear, AppsHit::IconClear));
+        let problem_y = icon_y + RENAME_ICON_H + RENAME_PROBLEM_GAP;
         if let Some(problem) = problem {
             let st = TextStyle { size: 12.0, color: crate::config::Rgba(0xFF, 0x8A, 0x8A, 0xFF), ..TextStyle::default() };
-            p.text(problem, RectF { x: r.x + INSET, y: field_r.y + RENAME_FIELD_H + 4.0, w: r.w - 2.0 * INSET, h: RENAME_LINE_H }, &st);
+            p.text(problem, RectF { x: r.x + INSET, y: problem_y, w: r.w - 2.0 * INSET, h: RENAME_LINE_H }, &st);
         }
     }
 }
@@ -285,6 +304,24 @@ pub fn draw_player(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits:
     }
     if list.is_empty() {
         note(p, r, top + CHIP_H + GAP, tr("Apps show up here once they play something."));
+    }
+}
+
+/// Asks Windows for an image file to use as an assistant's icon.
+pub fn pick_image() -> Option<String> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        let _ = dialog.SetOptions(dialog.GetOptions().ok()? | FOS_FORCEFILESYSTEM);
+        let _ = dialog.SetTitle(w!("Choose an image"));
+        let filter = HSTRING::from("*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.webp");
+        dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("Images"), pszSpec: PCWSTR(filter.as_ptr()) }]).ok()?;
+        dialog.Show(None).ok()?;
+        let item = dialog.GetResult().ok()?;
+        let p = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        let s = p.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(p.0 as *const _));
+        (!s.is_empty()).then_some(s)
     }
 }
 

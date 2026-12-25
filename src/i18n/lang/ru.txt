@@ -774,21 +774,10 @@ This is no PixelPerch backup, or it is damaged.	Это не резервная �
 The backup couldn't be restored. Nothing was changed.	Не удалось восстановить резервную копию. Ничего не изменено.
 Apply	Применить
 Click-through	Сквозные клики
-Custom	Свой
-Custom date format	Свой формат даты
-d day, M month, y year. Examples: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Quote other letters as 'x'.	d день, M месяц, y год. Примеры: dd MMM yyyy, dddd d MMMM, yyyy-MM-dd. Другие буквы заключайте в 'x'.
-d, M and y make the date; hover the box for examples	d, M и y задают дату; наведите на поле, чтобы увидеть примеры
-e.g. yyyy-MM-dd	напр. yyyy-MM-dd
-Not a date format: use d, M and y, and close quotes.	Это не формат даты: используйте d, M и y и закройте кавычки.
 A name must have 1 to 24 characters.	Имя должно содержать от 1 до 24 символов.
 Assistant name	Имя помощника
 Click-through only: pointing at the clock turns it into a thin line	Только сквозные клики: при наведении на часы они превращаются в тонкую линию
-Custom time format	Свой формат времени
-Not a time format: use h, H, m and s, and close quotes.	Это не формат времени: используйте h, H, m и s и закройте кавычки.
 Shrink the clock on hover	Уменьшать часы при наведении
-e.g. HH:mm	напр. HH:mm
-h hour, H 24-hour, m minute, s second. Examples: HH:mm, h:mm tt, HH:mm:ss. Quote other letters as 'x'.	h час, H 24-часовой, m минута, s секунда. Примеры: HH:mm, h:mm tt, HH:mm:ss. Другие буквы заключайте в 'x'.
-h, H, m and s make the time; hover the box for examples	h, H, m и s задают время; наведите указатель на поле, чтобы увидеть примеры
 Search the web	Поиск в интернете
 Offers “Search the web for …” in the Search tab	Показывает «Найти в интернете…» на вкладке поиска
 Web search page	Страница поиска в интернете
@@ -802,3 +791,12 @@ Baidu	Baidu
 Sogou	Sogou
 Search engine	Поисковая система
 Pick one, or write your own page below	Выберите один или впишите свою страницу ниже
+Clock time	Время часов
+Twelve or twenty-four hours	Двенадцати- или двадцатичетырёхчасовой формат
+24-hour	24 часа
+12-hour	12 часов
+Show seconds	Показывать секунды
+On the island's clock	На часах острова
+Upload image…	Загрузить изображение…
+Use copied link	Использовать скопированную ссылку
+Remove icon	Убрать значок
