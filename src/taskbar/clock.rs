@@ -312,7 +312,7 @@ mod tests {
         assert!(date_format_ok("yyyy'年'M'月'd'日'"), "other letters stand in quotes");
         assert!(date_format_ok("yyyy-MM-dd'T'"), "a quoted letter is literal text");
         assert_eq!(custom_date("yyyy-mm-dd").len(), 10, "an ASCII letter that isn't a date field: the ISO date");
-        assert_eq!(custom_date("dd MMM"), day_text(ClockDate::Custom, "dd MMM"));
+        assert_eq!(day_text(ClockDate::Custom, "dd MMM"), day_text(ClockDate::Day, ""));
         assert_eq!(custom_date(""), date_picture(None, w!("yyyy-MM-dd")), "no format yet: the ISO date");
         assert!(custom_date("yyyy-MM-dd").len() == 10);
     }

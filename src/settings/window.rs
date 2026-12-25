@@ -1212,6 +1212,7 @@ impl View {
                 widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
             }
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
+            Control::BoolChoice { on, off, .. } => widgets::segments_width(p, &[tr(on), tr(off)]),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
             _ => 0.0,
         }
@@ -1256,6 +1257,16 @@ impl View {
                 let x = right - widgets::segments_width(p, &names);
                 let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
+            }
+            Control::BoolChoice { table, key, on, off, get } => {
+                let names = [tr(on), tr(off)];
+                let truth = get(&self.cfg);
+                let chosen = if truth { 0 } else { 1 };
+                let x = right - widgets::segments_width(p, &names);
+                let segs = widgets::segments(p, &self.ptr, x, cy, &names, Some(chosen));
+                for (s, value) in segs.into_iter().zip([true, false]) {
+                    hits.push((s, Hit::Toggle(table, key, value)));
+                }
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::WebUrl { get, .. } => self.draw_web_url(p, r, *get, hits),

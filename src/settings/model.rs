@@ -41,6 +41,8 @@ fn web_url(cfg: &Config) -> &str {
 pub enum Control {
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &str },
+    /// Two named states for a bool key, written as true/false.
+    BoolChoice { table: &'static str, key: &'static str, on: &'static str, off: &'static str, get: fn(&Config) -> bool },
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
     /// The page the Search tab's web row opens: a URL with `{}` for the words.
     WebUrl { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
@@ -236,11 +238,12 @@ pub fn pages() -> Vec<Page> {
                 row(
                     k!("Clock time"),
                     k!("Twelve or twenty-four hours"),
-                    Control::Choice {
+                    Control::BoolChoice {
                         table: "island",
                         key: "clock_24h",
-                        options: &[("24", k!("24-hour")), ("12", k!("12-hour"))],
-                        get: |c| if c.island.clock_24h { "24" } else { "12" },
+                        on: k!("24-hour"),
+                        off: k!("12-hour"),
+                        get: |c| c.island.clock_24h,
                     },
                 ),
                 row(k!("Show seconds"), k!("On the island's clock"), toggle("island", "clock_seconds", |c| c.island.clock_seconds)),
