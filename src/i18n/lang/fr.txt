@@ -824,3 +824,9 @@ Click to copy · Esc closes	Cliquez pour copier · Échap ferme
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Raccourci invalide : utilisez par ex. Ctrl+Shift+A, alt+space ou off. Les lettres exigent Ctrl, Alt, Shift ou Win.
 Opens the Apps tab from any app; click to type a key, or off	Ouvre l’onglet Apps depuis n’importe quelle application ; cliquez pour saisir une touche ou off
 e.g. Ctrl+Shift+A or off	p. ex. Ctrl+Shift+A ou off
+MET Norway	MET Norway
+No icon was read from that link.	Aucune icône n’a pu être lue depuis ce lien.
+Not a web address or a program path.	Ce n’est ni une adresse web ni un chemin de programme.
+The icon was read from the link.	L’icône a été lue depuis le lien.
+Use my location	Utiliser ma position
+Web link or program path	Lien web ou chemin de programme

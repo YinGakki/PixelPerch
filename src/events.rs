@@ -72,6 +72,8 @@ pub enum AppEvent {
     Weather { place: String, source: crate::config::WeatherSource, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
     /// What the places called `asked` are called in full, to choose from.
     Places { asked: String, names: Vec<String> },
+    /// The city the network thinks this computer is in, if it found one.
+    Located { place: Option<String> },
     /// The wait for this run of the timer is over.
     TimerEnded(u64),
     /// A reminder's time has come.
@@ -97,6 +99,8 @@ pub enum AppEvent {
     AppIcon { aumid: String, size: (u32, u32), pixels: Vec<u8> },
     /// A website's icon, read for its tile in the AI tab.
     SiteIcon { target: String, size: (u32, u32), pixels: Vec<u8> },
+    /// Reading a site icon for the AI settings editor ended (ok or not).
+    IconTried { target: String, ok: bool },
     /// Quick Controls state (only while that tab is open).
     Controls(crate::controls::service::ControlsState),
     /// A command picked from the dock's own menu (as from the tray icon's).

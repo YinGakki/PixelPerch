@@ -824,3 +824,9 @@ Click to copy · Esc closes	クリックでコピー · Esc で閉じる
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	有効なキーではありません。例: Ctrl+Shift+A、alt+space、off。英字には Ctrl、Alt、Shift、Win のいずれかが必要です。
 Opens the Apps tab from any app; click to type a key, or off	どのアプリからでもアプリタブを開きます。クリックしてキーまたは off を入力
 e.g. Ctrl+Shift+A or off	例: Ctrl+Shift+A または off
+MET Norway	MET Norway
+No icon was read from that link.	このリンクからアイコンを読み取れませんでした。
+Not a web address or a program path.	ウェブアドレスでもプログラムのパスでもありません。
+The icon was read from the link.	リンクからアイコンを読み取りました。
+Use my location	現在地を使う
+Web link or program path	ウェブリンクまたはプログラムのパス

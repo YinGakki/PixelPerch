@@ -449,6 +449,8 @@ pub struct AiCfg {
     pub names: BTreeMap<String, String>,
     /// Pictures the user chose for an assistant: tile key -> image URL or path.
     pub icons: BTreeMap<String, String>,
+    /// Web links or program paths the user gave an assistant: tile key -> target.
+    pub targets: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
@@ -898,6 +900,9 @@ pub enum WeatherSource {
     /// wttr.in: often reachable where Open-Meteo is not (mainland China).
     #[serde(rename = "wttr")]
     Wttr,
+    /// MET Norway's free forecast, global on a 1 km grid.
+    #[serde(rename = "met-no")]
+    MetNo,
 }
 
 impl WeatherSource {
@@ -905,6 +910,7 @@ impl WeatherSource {
         match self {
             WeatherSource::OpenMeteo => "open-meteo",
             WeatherSource::Wttr => "wttr",
+            WeatherSource::MetNo => "met-no",
         }
     }
 }

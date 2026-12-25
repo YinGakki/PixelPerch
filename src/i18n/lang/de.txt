@@ -824,3 +824,9 @@ Click to copy · Esc closes	Klicken zum Kopieren · Esc schließt
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Kein gültiger Tastenkürzel: z. B. Ctrl+Shift+A, alt+space oder off. Buchstaben brauchen Ctrl, Alt, Shift oder Win.
 Opens the Apps tab from any app; click to type a key, or off	Öffnet den Apps-Tab aus jeder App; klicken, um eine Taste oder off einzugeben
 e.g. Ctrl+Shift+A or off	z. B. Ctrl+Shift+A oder off
+MET Norway	MET Norway
+No icon was read from that link.	Von diesem Link konnte kein Symbol gelesen werden.
+Not a web address or a program path.	Keine Webadresse und kein Programmpfad.
+The icon was read from the link.	Das Symbol wurde von dem Link gelesen.
+Use my location	Meinen Standort verwenden
+Web link or program path	Webadresse oder Programmpfad

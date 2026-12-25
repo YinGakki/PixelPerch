@@ -43,6 +43,8 @@ last five restores.
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com) | in the Widgets tab, once you typed a place | that place |
 | [wttr.in](https://wttr.in) | in the Widgets tab, when you pick it as the Weather source | that place |
+| [MET Norway](https://www.met.no) | in the Widgets tab, when you pick it as the Weather source | that place |
+| [ipwho.is](https://ipwho.is) | only when you press "Use my location" in the Widgets tab | your internet address |
 | [Wallhaven](https://wallhaven.cc), [Picsum](https://picsum.photos), [Bing](https://www.bing.com) | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | [LRCLIB](https://lrclib.net) | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted a calendar's link in Settings | a request for that calendar, by its link |

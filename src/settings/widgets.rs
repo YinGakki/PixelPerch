@@ -365,6 +365,13 @@ pub fn rename_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Op
     chip_as(p, ptr, r, name, sub, tone, !own && on, 26.0, if own { 26.0 } else { 0.0 })
 }
 
+/// An assistant chip: leaves room for its final icon at the left and for
+/// the pencil at the right end.
+pub fn assistant_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>, on: bool, own: bool) {
+    let tone = if own { Some(OWN) } else { on.then_some(p.theme.accent) };
+    chip_as(p, ptr, r, name, sub, tone, false, 32.0, if own { 56.0 } else { 30.0 });
+}
+
 /// The user's own entry: marked in its own colour, without a check mark
 /// (the × beside it takes it away).
 pub fn own_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>) {

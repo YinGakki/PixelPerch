@@ -39,8 +39,12 @@ pub fn start(tx: EventSender) {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
         while let Ok(target) = asked.recv() {
-            let Some((w, h, pixels)) = load(&target) else { continue };
-            tx.send(AppEvent::SiteIcon { target, size: (w, h), pixels });
+            let got = load(&target);
+            let ok = got.is_some();
+            if let Some((w, h, pixels)) = got {
+                tx.send(AppEvent::SiteIcon { target: target.clone(), size: (w, h), pixels });
+            }
+            let _ = tx.send(AppEvent::IconTried { target, ok });
         }
     });
     match spawned {

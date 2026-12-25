@@ -135,6 +135,7 @@ enum Hit {
 enum Editing {
     Web,
     Name,
+    Target,
     Key,
 }
 
@@ -195,6 +196,12 @@ struct View {
     name_field: Field,
     name_edit: Option<apps::Rename>,
     name_problem: Option<String>,
+    /// The web link or program path of the assistant being edited.
+    target_field: Field,
+    /// What trying to read an icon from a link said, while the editor is open.
+    icon_said: Option<String>,
+    /// The link whose icon is being read right now.
+    icon_wait: Option<String>,
     /// The Apps hotkey typed as text, and why it wasn't taken.
     key_field: Field,
     key_problem: Option<String>,
@@ -224,6 +231,21 @@ pub fn open(dev: &RenderDevice) {
 pub fn refresh() {
     if let Some(w) = state(HWND(OPEN.get() as *mut _)) {
         w.redraw();
+    }
+}
+
+/// A link's icon was read (or wasn't); say so in the open AI editor.
+pub fn icon_tried(target: &str, ok: bool) {
+    if let Some(w) = state(HWND(OPEN.get() as *mut _)) {
+        if w.view.icon_wait.as_deref() == Some(target) {
+            w.view.icon_wait = None;
+            w.view.icon_said = Some(if ok {
+                tr("The icon was read from the link.").to_string()
+            } else {
+                tr("No icon was read from that link.").to_string()
+            });
+            w.redraw();
+        }
     }
 }
 
@@ -385,7 +407,7 @@ impl Win {
                 let mut web_field = Field::with_room(512);
                 web_field.text = cfg.search.web_url.clone();
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, key_field: { let mut f = Field::with_room(40); f.text = String::new(); f }, key_problem: None, half_char: None }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, half_char: None }
             },
             hits: Vec::new(),
             finger: None,
@@ -442,6 +464,10 @@ impl Win {
                             self.view.name_field.type_char(c);
                             if !keep_red { self.view.name_problem = None; }
                         }
+                        Some(Editing::Target) => {
+                            self.view.target_field.type_char(c);
+                            if !keep_red { self.view.name_problem = None; }
+                        }
                         Some(Editing::Key) => {
                             self.view.key_field.type_char(c);
                             if !keep_red { self.view.key_problem = None; }
@@ -461,13 +487,13 @@ impl Win {
                 if key == VK_RETURN.0 {
                     match which {
                         Some(Editing::Web) => self.apply_web_url(),
-                        Some(Editing::Name) => self.save_name(),
+                        Some(Editing::Name) | Some(Editing::Target) => self.save_name(),
                         Some(Editing::Key) => self.apply_key(),
                         None => {}
                     }
                 } else if key == VK_ESCAPE.0 {
                     match which {
-                        Some(Editing::Name) => self.cancel_name(),
+                        Some(Editing::Name) | Some(Editing::Target) => self.cancel_name(),
                         Some(Editing::Key) => {
                             self.view.key_field.let_go();
                             self.view.key_problem = None;
@@ -483,6 +509,7 @@ impl Win {
                         match which {
                             Some(Editing::Web) => self.view.web_field.paste(&text),
                             Some(Editing::Name) => self.view.name_field.paste(&text),
+                            Some(Editing::Target) => self.view.target_field.paste(&text),
                             Some(Editing::Key) => self.view.key_field.paste(&text),
                             None => false,
                         };
@@ -704,7 +731,7 @@ impl Win {
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
-            if self.view.web_field.active() || self.view.name_field.active() || self.view.key_field.active() || self.view.name_edit.is_some() {
+            if self.view.web_field.active() || self.view.name_field.active() || self.view.target_field.active() || self.view.key_field.active() || self.view.name_edit.is_some() {
                 self.leave_other_fields(&[]);
                 self.redraw();
             }
@@ -712,14 +739,21 @@ impl Win {
         };
         let keeps = |which: Editing| match which {
             Editing::Web => matches!(&hit, Hit::WebField | Hit::WebApply),
-            Editing::Name => matches!(
+            Editing::Name | Editing::Target => matches!(
                 &hit,
-                Hit::Apps(AppsHit::NameField | AppsHit::SaveName | AppsHit::CancelName | AppsHit::RenameBuiltIn(_) | AppsHit::RenameOwn(_))
+                Hit::Apps(
+                    AppsHit::NameField
+                        | AppsHit::TargetField
+                        | AppsHit::SaveName
+                        | AppsHit::CancelName
+                        | AppsHit::RenameBuiltIn(_)
+                        | AppsHit::RenameOwn(_)
+                )
             ),
             Editing::Key => matches!(&hit, Hit::KeyField | Hit::KeyApply),
         };
         // Keep only what the click is for; everything else is let go.
-        let keep: Vec<Editing> = [Editing::Web, Editing::Name, Editing::Key].into_iter().filter(|w| keeps(*w)).collect();
+        let keep: Vec<Editing> = [Editing::Web, Editing::Name, Editing::Target, Editing::Key].into_iter().filter(|w| keeps(*w)).collect();
         self.leave_other_fields(&keep);
         match hit {
             Hit::Nav(i) => {
@@ -850,26 +884,38 @@ impl Win {
             AppsHit::RenameBuiltIn(id) => {
                 if let Some(link) = crate::ai::LINKS.iter().find(|l| l.id == id) {
                     let name = crate::ai::shown_name(&self.view.cfg.ai, link);
+                    let target = self.view.cfg.ai.targets.get(id).cloned().unwrap_or_else(|| link.url.to_string());
                     self.leave_other_fields(&[Editing::Name]);
                     self.view.name_edit = Some(apps::Rename::BuiltIn(id));
                     self.view.name_field.text = name;
+                    self.view.target_field.text = target;
                     self.view.name_problem = None;
+                    self.view.icon_said = None;
+                    self.view.icon_wait = None;
                     self.view.name_field.focus(self.hwnd);
                 }
             }
             AppsHit::RenameOwn(j) => {
                 if let Some(app) = self.view.cfg.ai.apps.get(j) {
                     let name = app.name.clone();
+                    let target = app.target.clone();
                     self.leave_other_fields(&[Editing::Name]);
                     self.view.name_edit = Some(apps::Rename::Own(j));
                     self.view.name_field.text = name;
+                    self.view.target_field.text = target;
                     self.view.name_problem = None;
+                    self.view.icon_said = None;
+                    self.view.icon_wait = None;
                     self.view.name_field.focus(self.hwnd);
                 }
             }
             AppsHit::NameField => {
                 self.leave_other_fields(&[Editing::Name]);
                 self.view.name_field.focus(self.hwnd);
+            }
+            AppsHit::TargetField => {
+                self.leave_other_fields(&[Editing::Target]);
+                self.view.target_field.focus(self.hwnd);
             }
             AppsHit::SaveName => {
                 self.save_name();
@@ -881,20 +927,32 @@ impl Win {
             }
             AppsHit::IconUpload => {
                 if let Some(path) = apps::pick_image() {
-                    self.set_ai_icon(Some(path));
+                    self.set_ai_icon(Some(path.clone()));
+                    self.view.icon_said = Some(tr("Checking the link…").to_string());
+                    self.view.icon_wait = Some(path.clone());
+                    let _ = crate::ai::icons::get(&path);
+                    self.redraw();
                 }
             }
             AppsHit::IconLink => {
                 let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
                 let text = text.trim().to_string();
                 if text.starts_with("http://") || text.starts_with("https://") {
-                    self.set_ai_icon(Some(text));
+                    self.set_ai_icon(Some(text.clone()));
+                    self.view.icon_said = Some(tr("Checking the link…").to_string());
+                    self.view.icon_wait = Some(text.clone());
+                    let _ = crate::ai::icons::get(&text);
+                    self.redraw();
                 } else {
                     self.view.name_problem = Some(k!("The clipboard has no link or program path.").to_string());
                     self.redraw();
                 }
             }
-            AppsHit::IconClear => self.set_ai_icon(None),
+            AppsHit::IconClear => {
+                self.set_ai_icon(None);
+                self.view.icon_said = None;
+                self.view.icon_wait = None;
+            }
             AppsHit::PinRemove(i) => {
                 let list: Vec<config::AiApp> = self.view.cfg.apps.pins.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, a)| a.clone()).collect();
                 self.write("apps", "pins", &crate::ai::apps_toml(&list));
@@ -949,6 +1007,8 @@ impl Win {
             Some(Editing::Web)
         } else if self.view.name_field.has_keyboard() {
             Some(Editing::Name)
+        } else if self.view.target_field.has_keyboard() {
+            Some(Editing::Target)
         } else if self.view.key_field.has_keyboard() {
             Some(Editing::Key)
         } else {
@@ -963,10 +1023,16 @@ impl Win {
             self.view.web_field.let_go();
             self.view.web_problem = None;
         }
-        if !keep.contains(&Editing::Name) {
+        let editing_name = keep.contains(&Editing::Name) || keep.contains(&Editing::Target);
+        if !editing_name {
             self.view.name_field.let_go();
             self.view.name_problem = None;
             self.view.name_edit = None;
+            self.view.icon_said = None;
+            self.view.icon_wait = None;
+        }
+        if !keep.contains(&Editing::Target) {
+            self.view.target_field.let_go();
         }
         if !keep.contains(&Editing::Key) {
             self.view.key_field.let_go();
@@ -988,16 +1054,32 @@ impl Win {
             self.redraw();
             return;
         }
+        let target = self.view.target_field.text.trim().to_string();
+        if !crate::ai::opens(&target) {
+            self.view.name_problem = Some(tr("Not a web address or a program path.").to_string());
+            self.redraw();
+            return;
+        }
         match edit {
             apps::Rename::BuiltIn(id) => {
+                let link = crate::ai::LINKS.iter().find(|l| l.id == id);
                 let mut names = self.view.cfg.ai.names.clone();
-                let natural = crate::ai::LINKS.iter().find(|l| l.id == id).map(|l| l.name).unwrap_or("");
+                let natural = link.map(|l| l.name).unwrap_or("");
                 if text == natural {
                     names.remove(id);
                 } else {
                     names.insert(id.to_string(), text);
                 }
-                self.write("ai", "names", &crate::ai::names_toml(&names));
+                let mut targets = self.view.cfg.ai.targets.clone();
+                let natural_target = link.map(|l| l.url).unwrap_or("");
+                if target == natural_target {
+                    targets.remove(id);
+                } else {
+                    targets.insert(id.to_string(), target);
+                }
+                let names_toml = crate::ai::names_toml(&names);
+                let targets_toml = crate::ai::targets_toml(&targets);
+                self.write_all("ai", &[("names", &names_toml), ("targets", &targets_toml)]);
             }
             apps::Rename::Own(j) => {
                 let mut list = self.view.cfg.ai.apps.clone();
@@ -1005,20 +1087,48 @@ impl Win {
                     self.cancel_name();
                     return;
                 };
+                let old_target = app.target.clone();
                 app.name = text;
-                self.write("ai", "apps", &crate::ai::apps_toml(&list));
+                app.target = target.clone();
+                if old_target.eq_ignore_ascii_case(&target) {
+                    let apps_toml = crate::ai::apps_toml(&list);
+                    self.write("ai", "apps", &apps_toml);
+                } else {
+                    let old_key = crate::ai::app_order_key(&old_target);
+                    let new_key = crate::ai::app_order_key(&target);
+                    let mut icons = self.view.cfg.ai.icons.clone();
+                    if let Some(v) = icons.remove(&old_key) {
+                        icons.insert(new_key.clone(), v);
+                    }
+                    let mut order = self.view.cfg.ai.order.clone();
+                    for item in &mut order {
+                        if *item == old_key {
+                            *item = new_key.clone();
+                        }
+                    }
+                    let apps_toml = crate::ai::apps_toml(&list);
+                    let icons_toml = crate::ai::icons_toml(&icons);
+                    let order_toml = toml_array(&order);
+                    self.write_all("ai", &[("apps", &apps_toml), ("icons", &icons_toml), ("order", &order_toml)]);
+                }
             }
         }
         self.view.name_edit = None;
         self.view.name_field.let_go();
+        self.view.target_field.let_go();
         self.view.name_problem = None;
+        self.view.icon_said = None;
+        self.view.icon_wait = None;
         self.redraw();
     }
 
     fn cancel_name(&mut self) {
         self.view.name_field.let_go();
+        self.view.target_field.let_go();
         self.view.name_edit = None;
         self.view.name_problem = None;
+        self.view.icon_said = None;
+        self.view.icon_wait = None;
         self.redraw();
     }
 
@@ -1063,12 +1173,13 @@ impl Win {
 
     /// Keeps the rename field in step with the assistant being renamed.
     fn sync_name_field(&mut self) {
-        if self.view.name_field.active() {
+        if self.view.name_field.active() || self.view.target_field.active() {
             return;
         }
         self.view.name_problem = None;
         let Some(edit) = self.view.name_edit.clone() else {
             self.view.name_field.text.clear();
+            self.view.target_field.text.clear();
             return;
         };
         let current = match edit {
@@ -1079,7 +1190,17 @@ impl Win {
                 .unwrap_or_default(),
             apps::Rename::Own(j) => self.view.cfg.ai.apps.get(j).map(|a| a.name.clone()).unwrap_or_default(),
         };
+        let target = match self.view.name_edit.clone() {
+            Some(apps::Rename::BuiltIn(id)) => crate::ai::LINKS
+                .iter()
+                .find(|l| l.id == id)
+                .map(|l| self.view.cfg.ai.targets.get(id).cloned().unwrap_or_else(|| l.url.to_string()))
+                .unwrap_or_default(),
+            Some(apps::Rename::Own(j)) => self.view.cfg.ai.apps.get(j).map(|a| a.target.clone()).unwrap_or_default(),
+            None => String::new(),
+        };
         self.view.name_field.text = current;
+        self.view.target_field.text = target;
     }
 
     /// Keeps the Apps hotkey field in step with the settings.
@@ -1381,7 +1502,9 @@ impl View {
                         &self.cfg,
                         self.name_edit.as_ref(),
                         Some(&self.name_field),
+                        Some(&self.target_field),
                         self.name_problem.as_deref(),
+                        self.icon_said.as_deref(),
                         &mut got,
                     ),
                     Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
@@ -1884,7 +2007,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, key_field: Field::with_room(40), key_problem: None, half_char: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, half_char: None };
         v.clamp_scroll();
         v
     }

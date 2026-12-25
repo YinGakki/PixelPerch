@@ -107,22 +107,36 @@ const MOST_PLACES: usize = 20;
 struct Hit {
     place: Place,
     county: String,
+    district: String,
+    town: String,
     region: String,
     country: String,
 }
 
 impl Hit {
-    /// "Ontario, Canada", with the county too when `long`.
+    /// From province down: "Ontario, Canada" or "广东, 深圳, 中国".
     fn whereabouts(&self, long: bool) -> String {
-        let county = if long { self.county.as_str() } else { "" };
-        [county, &self.region, &self.country].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ")
+        let mut parts: Vec<&str> = Vec::new();
+        let all = [
+            self.region.as_str(),
+            self.county.as_str(),
+            if long { self.district.as_str() } else { "" },
+            if long { self.town.as_str() } else { "" },
+            self.country.as_str(),
+        ];
+        for s in all {
+            if !s.is_empty() && parts.last().is_none_or(|last| !last.eq_ignore_ascii_case(s)) {
+                parts.push(s);
+            }
+        }
+        parts.join(", ")
     }
 
     /// Whether `rest` ("Ontario, Canada", "texas", "US") says it is this one.
     fn is_in(&self, rest: &str) -> bool {
         let same = |a: &str, b: &str| a.trim().to_lowercase() == b.trim().to_lowercase();
-        let names = [&self.county, &self.region, &self.country, &self.place.country];
-        same(rest, &self.whereabouts(false)) || same(rest, &self.whereabouts(true)) || rest.split(',').all(|part| names.iter().any(|n| same(part, n)))
+        let names = [&self.region, &self.county, &self.district, &self.town, &self.country, &self.place.country];
+        same(rest, &self.whereabouts(true)) || same(rest, &self.whereabouts(false)) || rest.split(',').all(|part| names.iter().any(|n| same(part, n)))
     }
 }
 
@@ -131,7 +145,7 @@ fn parse_hits(v: &Value) -> Vec<Hit> {
     let hits = v.get("results").and_then(Value::as_array).into_iter().flatten();
     hits.filter_map(|h| {
         let text = |key| h.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-        Some(Hit { place: parse_place(h)?, county: text("admin2"), region: text("admin1"), country: text("country") })
+        Some(Hit { place: parse_place(h)?, county: text("admin2"), district: text("admin3"), town: text("admin4"), region: text("admin1"), country: text("country") })
     })
     .collect()
 }
@@ -140,11 +154,11 @@ fn parse_hits(v: &Value) -> Vec<Hit> {
 /// `asked` as typed: it is looked up again by that name. One that can't be
 /// told from another before it is left out.
 fn labels(asked: &str, hits: &[Hit]) -> Vec<String> {
-    let twice = |h: &Hit| hits.iter().filter(|o| o.whereabouts(false) == h.whereabouts(false)).count() > 1;
     let mut out: Vec<String> = Vec::new();
     for h in hits {
-        let at = h.whereabouts(twice(h));
-        let label = if at.is_empty() { asked.to_string() } else { format!("{asked}, {at}") };
+        let name = if h.place.name.is_empty() { asked } else { h.place.name.as_str() };
+        let at = h.whereabouts(true);
+        let label = if at.is_empty() { name.to_string() } else { format!("{name}, {at}") };
         if !out.contains(&label) {
             out.push(label);
         }
@@ -182,8 +196,16 @@ fn parse_report(place: Place, v: &Value) -> Option<Report> {
 }
 
 /// The places called `name`; `None` without an answer.
+fn geo_lang() -> &'static str {
+    if crate::i18n::current().code().starts_with("zh") { "zh" } else { "en" }
+}
+
 fn search(net: &Net, name: &str, most: usize) -> windows::core::Result<Option<Vec<Hit>>> {
-    let find = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count={most}&language=en&format=json", url_encode(name));
+    let find = format!(
+        "https://geocoding-api.open-meteo.com/v1/search?name={}&count={most}&language={}&format=json",
+        url_encode(name),
+        geo_lang()
+    );
     Ok(net.json(&find)?.map(|v| parse_hits(&v)))
 }
 
@@ -272,6 +294,80 @@ fn wttr_look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     Ok(v.and_then(|v| wttr_report(&v)).ok_or(Trouble::NoSuchPlace))
 }
 
+/// MET Norway's symbol code, as the weather family we draw.
+fn metno_code(symbol: &str) -> i64 {
+    match symbol.split('_').next().unwrap_or(symbol) {
+        "clearsky" => 0,
+        "fair" => 1,
+        "partlycloudy" => 2,
+        "cloudy" => 3,
+        "fog" => 45,
+        "lightrain" => 61,
+        "rain" => 63,
+        "heavyrain" => 65,
+        "lightrainshowers" => 80,
+        "rainshowers" => 80,
+        "heavyrainshowers" => 82,
+        "lightsleet" | "sleet" => 66,
+        "lightsnow" => 71,
+        "snow" => 73,
+        "snowshowers" => 85,
+        "thunderstorm" => 95,
+        _ => 3,
+    }
+}
+
+fn metno_symbol(entry: &Value) -> Option<&str> {
+    let data = entry.get("data")?;
+    ["next_1_hours", "next_6_hours", "next_12_hours"].into_iter().find_map(|key| {
+        data.get(key)?.get("summary")?.get("symbol_code")?.as_str()
+    })
+}
+
+/// MET Norway's compact forecast: one current reading and some days of it.
+fn parse_metno(place: Place, v: &Value) -> Option<Report> {
+    let series = v.get("properties")?.get("timeseries")?.as_array()?;
+    let first = series.first()?;
+    let details = first.get("data")?.get("instant")?.get("details")?;
+    let now = details.get("air_temperature")?.as_f64()? as f32;
+    let symbol = metno_symbol(first).unwrap_or_default();
+    let (sky, words) = describe(metno_code(symbol));
+    let is_day = symbol.ends_with("_day") || symbol.ends_with("_polartwilight");
+    let mut days: Vec<(String, f32, f32, &str)> = Vec::new();
+    for entry in series {
+        let time = entry.get("time")?.as_str()?;
+        let day = time.get(0..10)?;
+        let t = entry.get("data")?.get("instant")?.get("details")?.get("air_temperature")?.as_f64()? as f32;
+        let sym = metno_symbol(entry).unwrap_or_default();
+        let hour: u32 = time.get(11..13).and_then(|h| h.parse().ok()).unwrap_or(0);
+        match days.iter_mut().find(|(d, ..)| d == day) {
+            Some((_, low, high, pick)) => {
+                *low = low.min(t);
+                *high = high.max(t);
+                if (11..=15).contains(&hour) {
+                    *pick = sym;
+                }
+            }
+            None => days.push((day.to_string(), t, t, sym)),
+        }
+    }
+    let days = days.into_iter().filter_map(|(d, low, high, sym)| {
+        Some(DayAhead { day: parse_day(&d)?, sky: describe(metno_code(sym)).0, high, low })
+    }).collect();
+    Some(Report { place: place.name, country: place.country, now, feels: now, sky, words, is_day, days })
+}
+
+fn metno_look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
+    let net = Net::new()?;
+    let place = match locate(&net, asked)? {
+        Ok(p) => p,
+        Err(t) => return Ok(Err(t)),
+    };
+    let (lat, lon) = place.at;
+    let url = format!("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat:.3}&lon={lon:.3}");
+    Ok(net.json(&url)?.and_then(|v| parse_metno(place, &v)).ok_or(Trouble::Offline))
+}
+
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
     let place = match locate(&net, asked)? {
@@ -307,12 +403,47 @@ pub fn fetch(place: String, source: WeatherSource, tx: EventSender) {
         let answer = match source {
             WeatherSource::OpenMeteo => look_up(&place),
             WeatherSource::Wttr => wttr_look_up(&place),
+            WeatherSource::MetNo => metno_look_up(&place),
         }
         .unwrap_or_else(|e| {
             log::debug(&format!("weather failed: {:#010x}", e.code().0));
             Err(Trouble::Offline)
         });
         tx.send(AppEvent::Weather { place, source, answer });
+    });
+}
+
+/// Asks the network where this computer is, then looks that city up.
+/// `AppEvent::Located` brings what to call the place.
+pub fn locate_here(tx: EventSender) {
+    crate::net::spawn("my location", move || {
+        let found = (|| -> windows::core::Result<Option<String>> {
+            let net = Net::new()?;
+            let Some(v) = net.json("https://ipwho.is/?lang=zh-CN")? else { return Ok(None) };
+            if v.get("success").and_then(Value::as_bool) != Some(true) {
+                return Ok(None);
+            }
+            let city = v.get("city").and_then(Value::as_str).unwrap_or_default().trim().to_string();
+            if city.is_empty() {
+                return Ok(None);
+            }
+            let (lat, lon) = (
+                v.get("latitude").and_then(Value::as_f64).unwrap_or(0.0),
+                v.get("longitude").and_then(Value::as_f64).unwrap_or(0.0),
+            );
+            let Some(hits) = search(&net, &city, MOST_PLACES)? else { return Ok(None) };
+            let near = hits.into_iter().min_by(|a, b| {
+                let da = (a.place.at.0 - lat).powi(2) + (a.place.at.1 - lon).powi(2);
+                let db = (b.place.at.0 - lat).powi(2) + (b.place.at.1 - lon).powi(2);
+                da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+            });
+            Ok(near.map(|h| labels(&city, std::slice::from_ref(&h)).into_iter().next().unwrap_or(city)))
+        })()
+        .unwrap_or_else(|e| {
+            log::debug(&format!("my location failed: {:#010x}", e.code().0));
+            None
+        });
+        tx.send(AppEvent::Located { place: found });
     });
 }
 
@@ -361,7 +492,7 @@ mod tests {
     }
 
     fn hit(county: &str, region: &str, country: &str, code: &str) -> Hit {
-        Hit { place: Place { country: code.into(), ..london() }, county: county.into(), region: region.into(), country: country.into() }
+        Hit { place: Place { country: code.into(), ..london() }, county: county.into(), district: String::new(), town: String::new(), region: region.into(), country: country.into() }
     }
 
     #[test]
@@ -376,7 +507,7 @@ mod tests {
         let names = labels("London", &hits);
         assert_eq!(
             names,
-            ["London, England, United Kingdom", "London, Ontario, Canada", "London, Laurel, Kentucky, United States", "London, Pope, Kentucky, United States"]
+            ["London, England, Greater London, United Kingdom", "London, Ontario, Canada", "London, Kentucky, Laurel, United States", "London, Kentucky, Pope, United States"]
         );
         for (i, name) in names.iter().enumerate() {
             let rest = name.split_once(',').unwrap().1;
@@ -385,7 +516,7 @@ mod tests {
         // By hand, in fewer words.
         assert!(hits[1].is_in("ontario") && hits[1].is_in(" CA") && !hits[0].is_in("Ontario"));
         // Known by its name only.
-        assert_eq!(labels("Atlantis", &[hit("", "", "", "")]), ["Atlantis"]);
+        assert_eq!(labels("Atlantis", &[hit("", "", "", "")]), ["London"]);
     }
 
     #[test]

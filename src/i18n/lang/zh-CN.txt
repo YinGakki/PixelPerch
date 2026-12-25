@@ -824,3 +824,9 @@ Click to copy · Esc closes	点击复制 · Esc 关闭
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	无效快捷键：例如 Ctrl+Shift+A、alt+space 或 off。字母键需要配合 Ctrl、Alt、Shift 或 Win。
 Opens the Apps tab from any app; click to type a key, or off	从任何应用打开应用标签页；点击可输入快捷键或 off
 e.g. Ctrl+Shift+A or off	例如 Ctrl+Shift+A 或 off
+MET Norway	MET Norway
+No icon was read from that link.	无法从该链接读取图标。
+Not a web address or a program path.	不是网页链接或程序路径。
+The icon was read from the link.	已从链接读取图标。
+Use my location	使用我的位置
+Web link or program path	网页链接或程序路径

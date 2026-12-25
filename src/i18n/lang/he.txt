@@ -825,3 +825,9 @@ Click to copy · Esc closes	לחץ להעתקה · Esc לסגירה
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	מקש לא תקין: השתמש למשל ב-Ctrl+Shift+A, alt+space או off. אותיות דורשות Ctrl, Alt, Shift או Win.
 Opens the Apps tab from any app; click to type a key, or off	פותח את כרטיסיית האפליקציות מכל אפליקציה; לחץ כדי להקליד מקש או off
 e.g. Ctrl+Shift+A or off	למשל Ctrl+Shift+A או off
+MET Norway	MET Norway
+No icon was read from that link.	לא ניתן לקרוא סמל מהקישור הזה.
+Not a web address or a program path.	זה לא כתובת אינטרנט או נתיב תוכנית.
+The icon was read from the link.	הסמל נקרא מהקישור.
+Use my location	השתמש במיקום שלי
+Web link or program path	קישור אינטרנט או נתיב תוכנית

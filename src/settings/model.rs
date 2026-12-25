@@ -653,7 +653,7 @@ pub fn pages() -> Vec<Page> {
                         Control::Choice {
                             table: "widgets",
                             key: "source",
-                            options: &[("open-meteo", k!("Open-Meteo")), ("wttr", k!("wttr.in"))],
+                            options: &[("open-meteo", k!("Open-Meteo")), ("wttr", k!("wttr.in")), ("met-no", k!("MET Norway"))],
                             get: |c| c.widgets.source.name(),
                         },
                     ),

@@ -1,6 +1,7 @@
 //! Settings' app pickers (#27): which assistants the AI tab shows, adding
 //! the user's own, and the music player the island follows.
 
+use std::cell::RefCell;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -15,8 +16,18 @@ use crate::config::{AiApp, Config};
 use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::log;
+use crate::ui::brand::Brands;
 use crate::ui::field::Field;
 use crate::ui::painter::{Painter, TextStyle};
+
+thread_local! {
+    /// Built-in logos on this window's thread, kept between redraws.
+    static BRANDS: RefCell<Brands> = RefCell::new(Brands::default());
+}
+
+const PREVIEW_ICON: f32 = 24.0;
+const PREVIEW_BIG: f32 = 48.0;
+const PREVIEW_GAP: f32 = 6.0;
 
 /// What a press does here.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +46,8 @@ pub enum AppsHit {
     RenameOwn(usize),
     /// The name field while a rename is open.
     NameField,
+    /// The web link or program path field.
+    TargetField,
     SaveName,
     CancelName,
     /// The assistant's icon: choose a picture or use the link in the clipboard.
@@ -56,7 +69,7 @@ pub enum Rename {
 
 /// From the row's top to the first chip; chips' least width, height and gap.
 const TOP: f32 = 60.0;
-const CHIP_W: f32 = 150.0;
+const CHIP_W: f32 = 180.0;
 const CHIP_H: f32 = 42.0;
 const GAP: f32 = 10.0;
 const LINE_H: f32 = 20.0;
@@ -66,6 +79,7 @@ const RENAME_TOP: f32 = 8.0;
 const RENAME_FIELD_H: f32 = 32.0;
 const RENAME_LINE_H: f32 = 18.0;
 const RENAME_FIELD_W: f32 = 220.0;
+const RENAME_TARGET_W: f32 = 380.0;
 /// Under the name field: the icon buttons, then the problem line.
 const RENAME_ICON_GAP: f32 = 6.0;
 const RENAME_ICON_H: f32 = 30.0;
@@ -96,40 +110,85 @@ fn note(p: &mut Painter, r: RectF, y: f32, words: &str) {
 // --- Which assistants the AI tab shows ---------------------------------
 
 pub fn assistants_height(cfg: &Config, w: f32, renaming: bool) -> f32 {
-    let editor = if renaming { RENAME_TOP + RENAME_FIELD_H + RENAME_ICON_GAP + RENAME_ICON_H + RENAME_PROBLEM_GAP + RENAME_LINE_H } else { 0.0 };
+    let editor = if renaming {
+        RENAME_TOP + PREVIEW_BIG + PREVIEW_GAP + RENAME_FIELD_H + RENAME_ICON_GAP + RENAME_ICON_H + RENAME_PROBLEM_GAP + 2.0 * RENAME_LINE_H
+    } else {
+        0.0
+    };
     TOP + grid_h(LINKS.len() + cfg.ai.apps.len(), w) + editor + BOTTOM
+}
+
+/// The icon an assistant shows on the AI tab: a chosen picture first, then
+/// its built-in logo, website favicon or app picture.
+fn draw_assistant_icon(p: &mut Painter, r: RectF, cfg: &Config, entry: &ai::Entry) {
+    let key = entry.order_key();
+    if let Some(bmp) = cfg.ai.icons.get(&key).and_then(|s| crate::ai::icons::get(s)) {
+        p.scaled_image(&bmp, r);
+        return;
+    }
+    let text = p.theme.text;
+    let subtext = p.theme.subtext;
+    match entry {
+        ai::Entry::BuiltIn(link) => BRANDS.with(|b| b.borrow_mut().draw(p, link.brand, r)),
+        ai::Entry::Own(_, app) => {
+            if ai::is_site(&app.target) {
+                match crate::ai::icons::get(&app.target) {
+                    Some(bmp) => p.scaled_image(&bmp, r),
+                    None => p.icon('\u{E774}', r, 18.0, text),
+                }
+            } else {
+                match crate::ui::app_icons::get(&app.target) {
+                    Some(bmp) => p.scaled_image(&bmp, r),
+                    None => p.icon('\u{E71D}', r, 18.0, subtext),
+                }
+            }
+        }
+    }
 }
 
 /// The built-in ones lit when shown, then the user's own with ×; each has a
 /// pencil for its name. With `edit` open, the name field and its buttons sit
 /// under the chips.
-pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, edit: Option<&Rename>, field: Option<&Field>, problem: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
+pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, edit: Option<&Rename>, field: Option<&Field>, target: Option<&Field>, problem: Option<&str>, icon_said: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
     let top = r.y + TOP;
     for (i, entry) in ai::ordered_entries(&cfg.ai).into_iter().enumerate() {
         let chip = chip_at(r, top, i);
-        let pencil = RectF { x: chip.x + 4.0, w: 24.0, ..chip };
+        let icon = RectF { x: chip.x + 6.0, y: chip.y + (chip.h - PREVIEW_ICON) / 2.0, w: PREVIEW_ICON, h: PREVIEW_ICON };
+        let pencil = RectF { x: chip.x + chip.w - 30.0, w: 24.0, ..chip };
+        draw_assistant_icon(p, icon, cfg, &entry);
         match entry {
             ai::Entry::BuiltIn(link) => {
                 let shown = !ai::is_hidden(&cfg.ai, link.id);
-                widgets::rename_chip(p, ptr, chip, &ai::shown_name(&cfg.ai, link), None, shown, false);
+                widgets::assistant_chip(p, ptr, chip, &ai::shown_name(&cfg.ai, link), None, shown, false);
                 widgets::pencil(p, ptr, pencil, 12.0);
                 hits.push((chip, AppsHit::Show(link.id, !shown)));
                 hits.push((pencil, AppsHit::RenameBuiltIn(link.id)));
             }
             ai::Entry::Own(j, app) => {
                 let kind = if ai::is_site(&app.target) { tr("Website") } else { tr("App") };
-                widgets::rename_chip(p, ptr, chip, &app.name, Some(kind), false, true);
+                widgets::assistant_chip(p, ptr, chip, &app.name, Some(kind), false, true);
                 widgets::pencil(p, ptr, pencil, 12.0);
-                let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
+                let x = RectF { x: chip.x + chip.w - 56.0, w: 24.0, ..chip };
                 widgets::cross(p, ptr, x, 9.0);
                 hits.push((x, AppsHit::Remove(j)));
                 hits.push((pencil, AppsHit::RenameOwn(j)));
             }
         }
     }
-    if edit.is_some() {
+    if let Some(edit) = edit {
         let y = top + grid_h(LINKS.len() + cfg.ai.apps.len(), r.w) + RENAME_TOP;
-        let field_r = RectF { x: r.x + INSET, y, w: RENAME_FIELD_W, h: RENAME_FIELD_H };
+        // The picture the assistant will show, with the editor around it.
+        let preview = RectF { x: r.x + INSET, y, w: PREVIEW_BIG, h: PREVIEW_BIG };
+        p.round_rect(preview, 10.0, faint(0x0B));
+        let looked = match edit {
+            Rename::BuiltIn(id) => LINKS.iter().find(|l| l.id == *id).map(ai::Entry::BuiltIn),
+            Rename::Own(j) => cfg.ai.apps.get(*j).map(|a| ai::Entry::Own(*j, a)),
+        };
+        if let Some(entry) = looked {
+            let big = RectF { x: preview.x + 8.0, y: preview.y + 8.0, w: 32.0, h: 32.0 };
+            draw_assistant_icon(p, big, cfg, &entry);
+        }
+        let field_r = RectF { x: preview.x + PREVIEW_BIG + 10.0, y: y + 8.0, w: RENAME_FIELD_W, h: RENAME_FIELD_H };
         widgets::date_field_box(p, field_r, ptr.look(field_r), problem.is_some());
         let text_r = RectF { x: field_r.x + 10.0, y: field_r.y, w: field_r.w - 20.0, h: field_r.h };
         match field {
@@ -146,14 +205,38 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, e
         hits.push((apply, AppsHit::SaveName));
         let cancel = widgets::button(p, ptr, apply.x + apply.w + 8.0, field_r.y + 1.0, tr("Cancel"));
         hits.push((cancel, AppsHit::CancelName));
-        let icon_y = field_r.y + RENAME_FIELD_H + RENAME_ICON_GAP;
+
+        // The page it opens, or the program it starts.
+        let target_y = y + PREVIEW_BIG + PREVIEW_GAP;
+        let target_r = RectF { x: r.x + INSET, y: target_y, w: RENAME_TARGET_W, h: RENAME_FIELD_H };
+        widgets::date_field_box(p, target_r, ptr.look(target_r), false);
+        let target_text = RectF { x: target_r.x + 10.0, y: target_r.y, w: target_r.w - 20.0, h: target_r.h };
+        if let Some(f) = target {
+            if f.active() {
+                f.draw(p, target_text, tr("Web link or program path"), 13.0);
+            } else {
+                let hint = f.text.is_empty();
+                let st = TextStyle { size: 13.0, color: if hint { faint(0x80) } else { widgets::ink() }, ..TextStyle::default() };
+                p.text(if hint { tr("Web link or program path") } else { f.text.as_str() }, target_text, &st);
+            }
+        }
+        hits.push((target_r, AppsHit::TargetField));
+        let target_apply = widgets::button(p, ptr, target_r.x + target_r.w + 10.0, target_r.y + 1.0, tr("Apply"));
+        hits.push((target_apply, AppsHit::SaveName));
+
+        let icon_y = target_y + RENAME_FIELD_H + RENAME_ICON_GAP;
         let upload = widgets::button(p, ptr, r.x + INSET, icon_y, tr("Upload image…"));
         hits.push((upload, AppsHit::IconUpload));
         let link = widgets::button(p, ptr, upload.x + upload.w + 8.0, icon_y, tr("Use copied link"));
         hits.push((link, AppsHit::IconLink));
         let clear = widgets::button(p, ptr, link.x + link.w + 8.0, icon_y, tr("Remove icon"));
         hits.push((clear, AppsHit::IconClear));
-        let problem_y = icon_y + RENAME_ICON_H + RENAME_PROBLEM_GAP;
+        let said_y = icon_y + RENAME_ICON_H + RENAME_PROBLEM_GAP;
+        if let Some(said) = icon_said {
+            let st = TextStyle { size: 12.0, color: faint(0xB0), ..TextStyle::default() };
+            p.text(said, RectF { x: r.x + INSET, y: said_y, w: r.w - 2.0 * INSET, h: RENAME_LINE_H }, &st);
+        }
+        let problem_y = said_y + RENAME_LINE_H;
         if let Some(problem) = problem {
             let st = TextStyle { size: 12.0, color: crate::config::Rgba(0xFF, 0x8A, 0x8A, 0xFF), ..TextStyle::default() };
             p.text(problem, RectF { x: r.x + INSET, y: problem_y, w: r.w - 2.0 * INSET, h: RENAME_LINE_H }, &st);

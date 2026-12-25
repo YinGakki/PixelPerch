@@ -824,3 +824,9 @@ Click to copy · Esc closes	Kopyalamak için tıkla · Esc kapatır
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Geçersiz tuş: ör. Ctrl+Shift+A, alt+space veya off kullanın. Harfler Ctrl, Alt, Shift veya Win ister.
 Opens the Apps tab from any app; click to type a key, or off	Herhangi bir uygulamadan Uygulamalar sekmesini açar; bir tuş veya off yazmak için tıklayın
 e.g. Ctrl+Shift+A or off	ör. Ctrl+Shift+A veya off
+MET Norway	MET Norway
+No icon was read from that link.	Bu bağlantıdan bir simge okunamadı.
+Not a web address or a program path.	Bir web adresi veya program yolu değil.
+The icon was read from the link.	Simge bağlantıdan okundu.
+Use my location	Konumumu kullan
+Web link or program path	Web bağlantısı veya program yolu

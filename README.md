@@ -338,6 +338,8 @@ files is sent.
 | GitHub | only with the setup file's copy: every hour, with "Look for updates" on | a request for the newest version |
 | Open-Meteo | in the Widgets tab, once you typed a place | that place |
 | wttr.in | in the Widgets tab when you pick it as the Weather source | that place |
+| MET Norway | in the Widgets tab when you pick it as the Weather source | that place |
+| ipwho.is | only when you press "Use my location" in the Widgets tab | your internet address |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted its link in Settings, Calendar | a request for that calendar, by its link |

@@ -151,7 +151,7 @@ pub fn tiles(cfg: &AiCfg) -> Vec<Tile> {
             Entry::BuiltIn(link) if !is_hidden(cfg, link.id) => Some(Tile {
                 key: link.id.into(),
                 name: shown_name(cfg, link),
-                target: link.url.into(),
+                target: cfg.targets.get(link.id).filter(|t| opens(t)).cloned().unwrap_or_else(|| link.url.into()),
                 face: Face::Brand(link.brand),
                 icon: cfg.icons.get(link.id).cloned(),
             }),
@@ -283,6 +283,11 @@ pub fn icons_toml(icons: &BTreeMap<String, String>) -> String {
 pub fn names_toml(names: &BTreeMap<String, String>) -> String {
     let items: Vec<String> = names.iter().map(|(id, name)| format!("{} = {}", toml_string(id), toml_string(name))).collect();
     if items.is_empty() { "{}".to_string() } else { format!("{{ {} }}", items.join(", ")) }
+}
+
+/// `ai.targets` as a one-line TOML inline table: tile key and its link or path.
+pub fn targets_toml(targets: &BTreeMap<String, String>) -> String {
+    names_toml(targets)
 }
 
 #[cfg(test)]

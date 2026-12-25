@@ -824,3 +824,9 @@ Click to copy · Esc closes	Nhấp để sao chép · Esc để đóng
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Phím không hợp lệ: dùng ví dụ Ctrl+Shift+A, alt+space hoặc off. Chữ cái cần Ctrl, Alt, Shift hoặc Win.
 Opens the Apps tab from any app; click to type a key, or off	Mở tab Ứng dụng từ bất kỳ ứng dụng nào; nhấp để nhập phím hoặc off
 e.g. Ctrl+Shift+A or off	ví dụ Ctrl+Shift+A hoặc off
+MET Norway	MET Norway
+No icon was read from that link.	Không thể đọc biểu tượng từ liên kết đó.
+Not a web address or a program path.	Không phải địa chỉ web hay đường dẫn chương trình.
+The icon was read from the link.	Đã đọc biểu tượng từ liên kết.
+Use my location	Dùng vị trí của tôi
+Web link or program path	Liên kết web hoặc đường dẫn chương trình

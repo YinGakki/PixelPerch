@@ -1842,12 +1842,15 @@ impl App {
             AppEvent::WallpaperColours => self.on_wallpaper_colours(),
             AppEvent::AppIcon { aumid, size, pixels } => {
                 crate::ui::app_icons::add(&self.dev, aumid, size, &pixels);
+                crate::settings::window::refresh();
                 self.redraw();
             }
             AppEvent::SiteIcon { target, size, pixels } => {
-                crate::ai::icons::add(&self.dev, target, size, &pixels);
+                crate::ai::icons::add(&self.dev, target.clone(), size, &pixels);
+                crate::settings::window::refresh();
                 self.redraw();
             }
+            AppEvent::IconTried { target, ok } => crate::settings::window::icon_tried(&target, ok),
             AppEvent::Update(s) => self.on_update(s),
             AppEvent::Identity(ref how) => {
                 self.on_identity(how);
@@ -1884,6 +1887,7 @@ impl App {
             | AppEvent::Lyrics { .. }
             | AppEvent::Weather { .. }
             | AppEvent::Places { .. }
+            | AppEvent::Located { .. }
             | AppEvent::TimerEnded(_)
             | AppEvent::ReminderDue
             | AppEvent::CalendarsChanged
@@ -2221,6 +2225,8 @@ impl App {
     }
 
     fn open_settings(&self) {
+        crate::ai::icons::start(self.tx.clone());
+        crate::ui::app_icons::start(self.tx.clone());
         crate::settings::window::open(&self.dev);
         // For the card of the theme made from it.
         crate::wallpaper::colours::look(false, self.tx.clone());

@@ -64,11 +64,14 @@ const GLYPH_PAUSE: char = '\u{E769}';
 const GLYPH_PLAY: char = '\u{E768}';
 const GLYPH_STOP: char = '\u{E711}';
 const GLYPH_DONE: char = '\u{E73E}';
+const GLYPH_LOCATE: char = '\u{E81D}';
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum WidgetAction {
     /// Type (another) place for the weather.
     EditPlace,
+    /// Ask the network where this computer is.
+    Locate,
     /// The weather is for this one of the places found.
     ChoosePlace(usize),
     SwitchUnit,
@@ -87,6 +90,8 @@ pub struct WidgetsPanel {
     source: WeatherSource,
     field: Field,
     editing: bool,
+    /// Waiting for the network to say where this computer is.
+    locating: bool,
     /// The name being looked for, and the places that have it.
     finding: Option<String>,
     choices: Vec<String>,
@@ -221,11 +226,14 @@ impl WidgetsPanel {
     }
 
     fn draw_report(&self, p: &mut Painter, r: RectF, w: &Report, theme: &Theme, hits: &mut Vec<HitRegion>) {
-        let head = RectF { h: 18.0, w: r.w - 22.0, ..r };
+        let head = RectF { h: 18.0, w: r.w - 46.0, ..r };
         p.text(&w.place, head, &style(12.5, 600, theme.text));
         let edit = RectF { x: r.x + r.w - 20.0, y: r.y - 2.0, w: 22.0, h: 22.0 };
         p.icon(GLYPH_EDIT, edit, 11.0, theme.subtext);
         hits.push(HitRegion { rect: edit, action: Action::Widget(WidgetAction::EditPlace), drag: false });
+        let locate = RectF { x: r.x + r.w - 44.0, y: r.y - 2.0, w: 22.0, h: 22.0 };
+        p.icon(GLYPH_LOCATE, locate, 11.0, theme.subtext);
+        hits.push(HitRegion { rect: locate, action: Action::Widget(WidgetAction::Locate), drag: false });
 
         let f = weather::fahrenheit(self.units, &w.country);
         let temp = RectF { y: r.y + 19.0, w: r.w - 62.0, h: 50.0, ..r };
@@ -263,7 +271,7 @@ impl WidgetsPanel {
         sky::draw(p, RectF { y: r.y + 4.0, h: 56.0, ..r }, Sky::Partly, true);
         let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
         p.text(tr("Weather"), RectF { y: r.y + 66.0, h: 20.0, ..r }, &mid(14.0, 600, theme.text));
-        let loading = (self.waiting || self.finding.is_some()) && !self.editing;
+        let loading = (self.waiting || self.finding.is_some() || self.locating) && !self.editing;
         let note = match self.trouble {
             _ if loading => tr("Looking outside…"),
             _ if self.editing => tr("Press Enter to save"),
@@ -280,6 +288,11 @@ impl WidgetsPanel {
         let hint = if self.place.is_empty() { tr("Town or city") } else { self.place.as_str() };
         self.field.draw(p, RectF { x: f.x + 14.0, w: f.w - 28.0, ..f }, hint, 12.5);
         hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::EditPlace), drag: false });
+        if r.h >= 178.0 {
+            let b = RectF { y: r.y + 154.0, h: 24.0, ..r };
+            button(p, b, WidgetAction::Locate, hits);
+            p.text(tr("Use my location"), b, &mid(11.5, 500, theme.text));
+        }
     }
 
     fn draw_drives(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -412,6 +425,13 @@ impl Panel for WidgetsPanel {
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Widget(a) = a else { return false };
         match a {
+            WidgetAction::Locate => {
+                if !self.locating {
+                    self.locating = true;
+                    self.trouble = None;
+                    weather::locate_here(ctx.tx.clone());
+                }
+            }
             WidgetAction::EditPlace => {
                 if !self.editing {
                     self.finding = None;
@@ -460,7 +480,19 @@ impl Panel for WidgetsPanel {
                     self.choices = names.clone();
                 } else {
                     // The only one, or none: the weather's answer says so.
-                    self.save_place(asked.clone(), ctx);
+                    let pick = names.first().cloned().unwrap_or_else(|| asked.clone());
+                    self.save_place(pick, ctx);
+                }
+                true
+            }
+            AppEvent::Located { place } if self.locating => {
+                self.locating = false;
+                match place {
+                    Some(name) => {
+                        self.stop_editing();
+                        self.save_place(name.clone(), ctx);
+                    }
+                    None => self.trouble = Some(Trouble::Offline),
                 }
                 true
             }
@@ -502,8 +534,6 @@ impl Panel for WidgetsPanel {
                 self.stop_editing();
                 if text.contains(',') {
                     // Said which one already.
-                    self.save_place(text, ctx);
-                } else if !text.is_empty() && self.source == WeatherSource::Wttr {
                     self.save_place(text, ctx);
                 } else if !text.is_empty() {
                     self.finding = Some(text.clone());
