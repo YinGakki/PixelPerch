@@ -812,9 +812,6 @@ Apps and websites pinned to the Apps tab	אפליקציות ואתרים שנצ�
 Pinned apps	אפליקציות שנצמדו
 Click a pinned app to remove it; click one below to pin it	לחץ על אפליקציה שנצמדה כדי להסיר אותה; לחץ על אחת למטה כדי לנעוץ אותה
 Apps key	מקש האפליקציות
-Opens the Apps tab from any app	פותח את כרטיסיית האפליקציות מכל אפליקציה
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	אין אפליקציות שנצמדו. לחץ לחיצה ימנית על אחת בחיפוש או הוסף אחת בהגדרות.
 No pinned apps yet.	אין עדיין אפליקציות שנצמדו.
 Click an app below to pin it, or copy a website link and press Paste link.	לחץ על אפליקציה למטה כדי לנעוץ אותה, או העתק קישור לאתר ולחץ על Paste link.
@@ -825,3 +822,6 @@ Alt+Tab switcher	בורר Alt+Tab
 Replaces Windows' Alt+Tab with a card view of open windows	מחליף את Alt+Tab של Windows בתצוגת כרטיסים של החלונות הפתוחים
 Release Alt to switch · Esc to cancel	שחרר Alt כדי להחליף · Esc לביטול
 Click to copy · Esc closes	לחץ להעתקה · Esc לסגירה
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	מקש לא תקין: השתמש למשל ב-Ctrl+Shift+A, alt+space או off. אותיות דורשות Ctrl, Alt, Shift או Win.
+Opens the Apps tab from any app; click to type a key, or off	פותח את כרטיסיית האפליקציות מכל אפליקציה; לחץ כדי להקליד מקש או off
+e.g. Ctrl+Shift+A or off	למשל Ctrl+Shift+A או off

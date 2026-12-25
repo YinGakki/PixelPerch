@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	앱 탭에 고정된 앱 및 웹사이�
 Pinned apps	고정된 앱
 Click a pinned app to remove it; click one below to pin it	고정된 앱을 클릭하면 제거됩니다. 아래의 앱을 클릭하면 고정됩니다
 Apps key	앱 키
-Opens the Apps tab from any app	어느 앱에서든 앱 탭을 엽니다
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	고정된 앱이 없습니다. 검색에서 마우스 오른쪽 버튼을 누르거나 설정에서 추가하세요.
 No pinned apps yet.	아직 고정된 앱이 없습니다.
 Click an app below to pin it, or copy a website link and press Paste link.	아래 앱을 클릭해 고정하거나, 웹사이트 링크를 복사해 Paste link를 누르세요.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Alt+Tab 전환기
 Replaces Windows' Alt+Tab with a card view of open windows	Windows Alt+Tab을 열린 창의 카드 보기로 바꿉니다
 Release Alt to switch · Esc to cancel	Alt를 놓으면 전환 · Esc로 취소
 Click to copy · Esc closes	클릭하여 복사 · Esc로 닫기
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	유효한 키가 아닙니다. 예: Ctrl+Shift+A, alt+space 또는 off. 문자에는 Ctrl, Alt, Shift 또는 Win이 필요합니다.
+Opens the Apps tab from any app; click to type a key, or off	어느 앱에서든 앱 탭을 엽니다. 클릭하여 키 또는 off를 입력하세요
+e.g. Ctrl+Shift+A or off	예: Ctrl+Shift+A 또는 off

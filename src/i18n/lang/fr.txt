@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	Applications et sites épinglés dans l
 Pinned apps	Applications épinglées
 Click a pinned app to remove it; click one below to pin it	Cliquez sur une application épinglée pour la retirer ; cliquez-en une ci-dessous pour l’épingler
 Apps key	Touche Apps
-Opens the Apps tab from any app	Ouvre l’onglet Apps depuis n’importe quelle application
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	Aucune application épinglée. Faites un clic droit sur une dans Recherche ou ajoutez-en une dans Paramètres.
 No pinned apps yet.	Aucune application épinglée pour le moment.
 Click an app below to pin it, or copy a website link and press Paste link.	Cliquez sur une application ci-dessous pour l’épingler, ou copiez un lien de site et appuyez sur Paste link.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Sélecteur Alt+Tab
 Replaces Windows' Alt+Tab with a card view of open windows	Remplace l’Alt+Tab de Windows par une vue en cartes des fenêtres ouvertes
 Release Alt to switch · Esc to cancel	Relâchez Alt pour changer · Échap pour annuler
 Click to copy · Esc closes	Cliquez pour copier · Échap ferme
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Raccourci invalide : utilisez par ex. Ctrl+Shift+A, alt+space ou off. Les lettres exigent Ctrl, Alt, Shift ou Win.
+Opens the Apps tab from any app; click to type a key, or off	Ouvre l’onglet Apps depuis n’importe quelle application ; cliquez pour saisir une touche ou off
+e.g. Ctrl+Shift+A or off	p. ex. Ctrl+Shift+A ou off

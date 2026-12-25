@@ -395,7 +395,7 @@ impl SearchPanel {
         }
     }
 
-    fn draw_recent(&self, p: &mut Painter, list: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw_recent(&mut self, p: &mut Painter, list: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let head = RectF { x: list.x + 9.0, w: list.w - 18.0, h: RECENT_HEAD, ..list };
         let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
@@ -410,6 +410,9 @@ impl SearchPanel {
             let (column, row) = (i / self.rows, i % self.rows);
             let r = RectF { x: list.x + column as f32 * (w + COLUMN_GAP), y: list.y + RECENT_HEAD + row as f32 * row_h, w, h: row_h };
             self.draw_recent_row(p, r, i, hits);
+            if matches!(self.found[i].target, Target::App(_)) {
+                self.pin_spots.push((r, i));
+            }
         }
     }
 
@@ -499,6 +502,7 @@ impl Panel for SearchPanel {
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
+        self.pin_spots.clear();
         let bar = RectF { h: FIELD_H, ..area };
         p.round_rect(bar, FIELD_H / 2.0, faint(theme.text, if self.field.active() { 0x20 } else { 0x14 }));
         p.icon(GLYPH_SEARCH, RectF { x: bar.x + 8.0, w: 28.0, ..bar }, 14.0, theme.subtext);

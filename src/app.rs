@@ -757,8 +757,9 @@ impl App {
         if self.size == SizeClass::Expanded && self.active == idx {
             // Already on it: a second press puts the island away.
             self.collapse();
-        } else {
-            self.show_tab(PanelId::Apps);
+        } else if self.show_tab(PanelId::Apps) {
+            // Keep it open while the pointer is elsewhere.
+            self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
         }
     }
 

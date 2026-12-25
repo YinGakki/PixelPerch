@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	Uygulamalar sekmesine sabitlenmiş uygu
 Pinned apps	Sabitlenmiş uygulamalar
 Click a pinned app to remove it; click one below to pin it	Sabitlenmiş bir uygulamaya tıklayarak kaldırın; sabitlemek için aşağıdakine tıklayın
 Apps key	Uygulamalar tuşu
-Opens the Apps tab from any app	Herhangi bir uygulamadan Uygulamalar sekmesini açar
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	Sabitlenmiş uygulama yok. Arama'da birine sağ tıklayın veya Ayarlar'dan ekleyin.
 No pinned apps yet.	Henüz sabitlenmiş uygulama yok.
 Click an app below to pin it, or copy a website link and press Paste link.	Sabitlemek için aşağıdaki bir uygulamaya tıklayın veya bir web sitesi bağlantısını kopyalayıp Paste link'e basın.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Alt+Tab değiştirici
 Replaces Windows' Alt+Tab with a card view of open windows	Windows Alt+Tab'ını açık pencerelerin kart görünümüyle değiştirir
 Release Alt to switch · Esc to cancel	Değiştirmek için Alt'ı bırakın · İptal için Esc
 Click to copy · Esc closes	Kopyalamak için tıkla · Esc kapatır
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Geçersiz tuş: ör. Ctrl+Shift+A, alt+space veya off kullanın. Harfler Ctrl, Alt, Shift veya Win ister.
+Opens the Apps tab from any app; click to type a key, or off	Herhangi bir uygulamadan Uygulamalar sekmesini açar; bir tuş veya off yazmak için tıklayın
+e.g. Ctrl+Shift+A or off	ör. Ctrl+Shift+A veya off

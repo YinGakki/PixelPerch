@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	Apps y sitios web fijados en la pestañ
 Pinned apps	Apps fijadas
 Click a pinned app to remove it; click one below to pin it	Haz clic en una app fijada para quitarla; haz clic en una de abajo para fijarla
 Apps key	Tecla de Apps
-Opens the Apps tab from any app	Abre la pestaña Apps desde cualquier app
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	No hay apps fijadas. Haz clic derecho en una en Buscar o añade una en Ajustes.
 No pinned apps yet.	Todavía no hay apps fijadas.
 Click an app below to pin it, or copy a website link and press Paste link.	Haz clic en una app de abajo para fijarla, o copia un enlace web y pulsa Paste link.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Cambiador de Alt+Tab
 Replaces Windows' Alt+Tab with a card view of open windows	Sustituye el Alt+Tab de Windows por una vista de tarjetas de las ventanas abiertas
 Release Alt to switch · Esc to cancel	Suelta Alt para cambiar · Esc para cancelar
 Click to copy · Esc closes	Clic para copiar · Esc cierra
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	No es una tecla válida: usa p. ej. Ctrl+Shift+A, alt+space u off. Las letras necesitan Ctrl, Alt, Shift o Win.
+Opens the Apps tab from any app; click to type a key, or off	Abre la pestaña Apps desde cualquier app; haz clic para escribir una tecla u off
+e.g. Ctrl+Shift+A or off	p. ej. Ctrl+Shift+A u off

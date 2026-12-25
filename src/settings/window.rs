@@ -125,6 +125,9 @@ enum Hit {
     /// The web search page's URL: its field, and applying what was typed.
     WebField,
     WebApply,
+    /// A typed hotkey field, and applying it.
+    KeyField,
+    KeyApply,
 }
 
 /// Which field the keyboard belongs to.
@@ -132,6 +135,7 @@ enum Hit {
 enum Editing {
     Web,
     Name,
+    Key,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -191,6 +195,9 @@ struct View {
     name_field: Field,
     name_edit: Option<apps::Rename>,
     name_problem: Option<String>,
+    /// The Apps hotkey typed as text, and why it wasn't taken.
+    key_field: Field,
+    key_problem: Option<String>,
     /// The first half of a character Windows sends as two.
     half_char: Option<u16>,
 }
@@ -378,7 +385,7 @@ impl Win {
                 let mut web_field = Field::with_room(512);
                 web_field.text = cfg.search.web_url.clone();
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, half_char: None }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, key_field: { let mut f = Field::with_room(40); f.text = String::new(); f }, key_problem: None, half_char: None }
             },
             hits: Vec::new(),
             finger: None,
@@ -406,11 +413,14 @@ impl Win {
                     self.view.name_field.let_go();
                     self.view.name_edit = None;
                     self.view.name_problem = None;
+                    self.view.key_field.let_go();
+                    self.view.key_problem = None;
                 }
                 // Pick up edits made in the file or the island meanwhile.
                 self.view.cfg = read_config();
                 self.sync_web_field();
                 self.sync_name_field();
+                self.sync_key_field();
                 self.redraw();
                 return None;
             }
@@ -432,6 +442,10 @@ impl Win {
                             self.view.name_field.type_char(c);
                             if !keep_red { self.view.name_problem = None; }
                         }
+                        Some(Editing::Key) => {
+                            self.view.key_field.type_char(c);
+                            if !keep_red { self.view.key_problem = None; }
+                        }
                         None => {}
                     }
                     self.redraw();
@@ -448,11 +462,17 @@ impl Win {
                     match which {
                         Some(Editing::Web) => self.apply_web_url(),
                         Some(Editing::Name) => self.save_name(),
+                        Some(Editing::Key) => self.apply_key(),
                         None => {}
                     }
                 } else if key == VK_ESCAPE.0 {
                     match which {
                         Some(Editing::Name) => self.cancel_name(),
+                        Some(Editing::Key) => {
+                            self.view.key_field.let_go();
+                            self.view.key_problem = None;
+                            self.redraw();
+                        }
                         _ => {
                             self.leave_other_fields(&[]);
                             self.redraw();
@@ -463,6 +483,7 @@ impl Win {
                         match which {
                             Some(Editing::Web) => self.view.web_field.paste(&text),
                             Some(Editing::Name) => self.view.name_field.paste(&text),
+                            Some(Editing::Key) => self.view.key_field.paste(&text),
                             None => false,
                         };
                         self.redraw();
@@ -683,7 +704,7 @@ impl Win {
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
-            if self.view.web_field.active() || self.view.name_field.active() || self.view.name_edit.is_some() {
+            if self.view.web_field.active() || self.view.name_field.active() || self.view.key_field.active() || self.view.name_edit.is_some() {
                 self.leave_other_fields(&[]);
                 self.redraw();
             }
@@ -695,9 +716,10 @@ impl Win {
                 &hit,
                 Hit::Apps(AppsHit::NameField | AppsHit::SaveName | AppsHit::CancelName | AppsHit::RenameBuiltIn(_) | AppsHit::RenameOwn(_))
             ),
+            Editing::Key => matches!(&hit, Hit::KeyField | Hit::KeyApply),
         };
         // Keep only what the click is for; everything else is let go.
-        let keep: Vec<Editing> = [Editing::Web, Editing::Name].into_iter().filter(|w| keeps(*w)).collect();
+        let keep: Vec<Editing> = [Editing::Web, Editing::Name, Editing::Key].into_iter().filter(|w| keeps(*w)).collect();
         self.leave_other_fields(&keep);
         match hit {
             Hit::Nav(i) => {
@@ -733,6 +755,16 @@ impl Win {
                 self.redraw();
             }
             Hit::WebApply => self.apply_web_url(),
+            Hit::KeyField => {
+                if !self.view.key_field.active() {
+                    self.view.key_field.text = self.view.cfg.apps.key.to_string().to_ascii_lowercase();
+                }
+                self.view.key_problem = None;
+                self.leave_other_fields(&[Editing::Key]);
+                self.view.key_field.focus(self.hwnd);
+                self.redraw();
+            }
+            Hit::KeyApply => self.apply_key(),
             Hit::Panel(name, on) => {
                 let list = toggle_panel(&self.view.cfg.panels, name, on);
                 if list.is_empty() {
@@ -917,6 +949,8 @@ impl Win {
             Some(Editing::Web)
         } else if self.view.name_field.has_keyboard() {
             Some(Editing::Name)
+        } else if self.view.key_field.has_keyboard() {
+            Some(Editing::Key)
         } else {
             None
         }
@@ -933,6 +967,10 @@ impl Win {
             self.view.name_field.let_go();
             self.view.name_problem = None;
             self.view.name_edit = None;
+        }
+        if !keep.contains(&Editing::Key) {
+            self.view.key_field.let_go();
+            self.view.key_problem = None;
         }
     }
 
@@ -1042,6 +1080,30 @@ impl Win {
             apps::Rename::Own(j) => self.view.cfg.ai.apps.get(j).map(|a| a.name.clone()).unwrap_or_default(),
         };
         self.view.name_field.text = current;
+    }
+
+    /// Keeps the Apps hotkey field in step with the settings.
+    fn sync_key_field(&mut self) {
+        if !self.view.key_field.active() {
+            self.view.key_field.text = self.view.cfg.apps.key.to_string().to_ascii_lowercase();
+            self.view.key_problem = None;
+        }
+    }
+
+    /// Writes a typed hotkey if it is one ("ctrl+shift+a", "alt+space" or
+    /// "off"); a bad one stays in the field, red.
+    fn apply_key(&mut self) {
+        let text = self.view.key_field.text.trim().to_ascii_lowercase();
+        if crate::window::hotkeys::Hotkey::parse(&text).is_none() {
+            self.view.key_problem = Some(tr("Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.").to_string());
+            self.redraw();
+            return;
+        }
+        self.view.key_problem = None;
+        self.view.key_field.text = text.clone();
+        self.view.key_field.let_go();
+        self.write("apps", "key", &toml_string(&text));
+        self.redraw();
     }
 
     /// Keeps the web page field in step with the settings.
@@ -1290,6 +1352,7 @@ impl View {
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::WebUrl { get, .. } => self.draw_web_url(p, r, *get, hits),
+            Control::Hotkey { .. } => self.draw_hotkey(p, r, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -1363,6 +1426,29 @@ impl View {
         widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
         hits.push((button, Hit::WebApply));
         if let Some(problem) = &self.web_problem {
+            let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
+            p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
+        }
+    }
+
+    /// A hotkey field and Apply; click to type the key in Settings.
+    fn draw_hotkey(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+        let apply_w = widgets::button_width(p, tr("Apply"));
+        let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };
+        let button = RectF { x: field.x + field.w + 10.0, y: field.y + 1.0, w: apply_w, h: 30.0 };
+        let bad = self.key_problem.is_some();
+        widgets::date_field_box(p, field, self.ptr.look(field), bad);
+        if self.key_field.active() {
+            self.key_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. Ctrl+Shift+A or off"), 13.0);
+        } else {
+            let shown = self.cfg.apps.key.to_string().to_ascii_lowercase();
+            let st = TextStyle { size: 13.0, color: ink(), ..TextStyle::default() };
+            p.text(if shown.is_empty() { "off" } else { shown.as_str() }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
+        }
+        hits.push((field, Hit::KeyField));
+        widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
+        hits.push((button, Hit::KeyApply));
+        if let Some(problem) = &self.key_problem {
             let st = TextStyle { size: 12.0, color: if widgets::is_light() { TROUBLE_LIGHT } else { TROUBLE }, ..TextStyle::default() };
             p.text(problem, RectF { x: r.x + INSET, y: r.y + 96.0, w: r.w - 2.0 * INSET, h: 16.0 }, &st);
         }
@@ -1584,7 +1670,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config, renaming: bool) -> f32 {
             112.0 + rows as f32 * BUTTON_ROW
         }
         Control::Calendars => calendars::height(feeds::feeds().len()),
-        Control::WebUrl { .. } => 120.0,
+        Control::WebUrl { .. } | Control::Hotkey { .. } => 120.0,
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
@@ -1798,7 +1884,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, half_char: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, key_field: Field::with_room(40), key_problem: None, half_char: None };
         v.clamp_scroll();
         v
     }

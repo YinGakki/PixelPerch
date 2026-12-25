@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	固定到應用程式分頁的應用程
 Pinned apps	已固定的應用程式
 Click a pinned app to remove it; click one below to pin it	點擊已固定的應用程式即可移除；點擊下方應用程式即可固定
 Apps key	應用程式快捷鍵
-Opens the Apps tab from any app	從任何應用程式開啟應用程式分頁
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	沒有已固定的應用程式。在搜尋中按右鍵，或在設定中新增。
 No pinned apps yet.	還沒有固定的應用程式。
 Click an app below to pin it, or copy a website link and press Paste link.	點擊下方應用程式即可固定，或複製網頁連結後按 Paste link。
@@ -824,3 +821,6 @@ Alt+Tab switcher	Alt+Tab 切換器
 Replaces Windows' Alt+Tab with a card view of open windows	以卡片檢視顯示開啟中的視窗，取代 Windows 的 Alt+Tab
 Release Alt to switch · Esc to cancel	放開 Alt 切換 · Esc 取消
 Click to copy · Esc closes	點擊複製 · Esc 關閉
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	無效快速鍵：例如 Ctrl+Shift+A、alt+space 或 off。字母鍵需搭配 Ctrl、Alt、Shift 或 Win。
+Opens the Apps tab from any app; click to type a key, or off	從任何應用程式開啟應用程式分頁；點擊可輸入快速鍵或 off
+e.g. Ctrl+Shift+A or off	例如 Ctrl+Shift+A 或 off

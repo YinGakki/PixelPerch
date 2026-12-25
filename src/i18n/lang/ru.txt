@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	Приложения и сайты, з�
 Pinned apps	Закреплённые приложения
 Click a pinned app to remove it; click one below to pin it	Нажмите на закреплённое приложение, чтобы убрать его; нажмите на приложение ниже, чтобы закрепить
 Apps key	Клавиша приложений
-Opens the Apps tab from any app	Открывает вкладку приложений из любого приложения
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	Закреплённых приложений нет. Щёлкните правой кнопкой по приложению в поиске или добавьте его в настройках.
 No pinned apps yet.	Закреплённых приложений пока нет.
 Click an app below to pin it, or copy a website link and press Paste link.	Нажмите на приложение ниже, чтобы закрепить его, или скопируйте ссылку на сайт и нажмите Paste link.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Переключатель Alt+Tab
 Replaces Windows' Alt+Tab with a card view of open windows	Заменяет Alt+Tab в Windows карточным представлением открытых окон
 Release Alt to switch · Esc to cancel	Отпустите Alt для переключения · Esc — отмена
 Click to copy · Esc closes	Нажмите, чтобы скопировать · Esc — закрыть
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Недопустимая клавиша: например, Ctrl+Shift+A, alt+space или off. Буквам нужны Ctrl, Alt, Shift или Win.
+Opens the Apps tab from any app; click to type a key, or off	Открывает вкладку приложений из любого приложения; нажмите, чтобы ввести клавишу или off
+e.g. Ctrl+Shift+A or off	например, Ctrl+Shift+A или off

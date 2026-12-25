@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	Auf dem Apps-Tab angeheftete Apps und W
 Pinned apps	Angeheftete Apps
 Click a pinned app to remove it; click one below to pin it	Angeheftete App anklicken zum Entfernen; unten eine anklicken zum Anheften
 Apps key	Apps-Taste
-Opens the Apps tab from any app	Öffnet den Apps-Tab aus jeder App
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	Keine angehefteten Apps. Rechtsklicke eine in der Suche oder füge eine in den Einstellungen hinzu.
 No pinned apps yet.	Noch keine angehefteten Apps.
 Click an app below to pin it, or copy a website link and press Paste link.	Klicke unten eine App an, um sie anzuheften, oder kopiere einen Website-Link und drücke Paste link.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Alt+Tab-Umschalter
 Replaces Windows' Alt+Tab with a card view of open windows	Ersetzt Windows' Alt+Tab durch eine Kartenansicht offener Fenster
 Release Alt to switch · Esc to cancel	Alt loslassen zum Wechseln · Esc zum Abbrechen
 Click to copy · Esc closes	Klicken zum Kopieren · Esc schließt
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Kein gültiger Tastenkürzel: z. B. Ctrl+Shift+A, alt+space oder off. Buchstaben brauchen Ctrl, Alt, Shift oder Win.
+Opens the Apps tab from any app; click to type a key, or off	Öffnet den Apps-Tab aus jeder App; klicken, um eine Taste oder off einzugeben
+e.g. Ctrl+Shift+A or off	z. B. Ctrl+Shift+A oder off

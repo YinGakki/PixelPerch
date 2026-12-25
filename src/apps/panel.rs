@@ -27,14 +27,20 @@ impl Default for AppsPanel {
     }
 }
 
-fn tile(i: usize, n: usize, area: RectF) -> RectF {
+/// Tile width never fills the whole row: a few pinned apps stay a neat,
+/// centred block instead of a couple of very wide cards.
+const TILE_W: f32 = 96.0;
+
+fn tiles(n: usize, area: RectF) -> Vec<RectF> {
     let cols = n.clamp(1, COLUMNS);
     let rows = n.div_ceil(cols).max(1);
-    let w = (area.w - GAP * (cols - 1) as f32) / cols as f32;
+    let w = ((area.w - GAP * (cols - 1) as f32) / cols as f32).min(TILE_W);
     let h = ((area.h - GAP * (rows - 1) as f32) / rows as f32).min(88.0);
+    let grid_w = w * cols as f32 + GAP * (cols - 1) as f32;
     let used = h * rows as f32 + GAP * (rows - 1) as f32;
+    let left = area.x + ((area.w - grid_w) / 2.0).max(0.0);
     let top = area.y + ((area.h - used) / 2.0).max(0.0);
-    RectF { x: area.x + (i % cols) as f32 * (w + GAP), y: top + (i / cols) as f32 * (h + GAP), w, h }
+    (0..n).map(|i| RectF { x: left + (i % cols) as f32 * (w + GAP), y: top + (i / cols) as f32 * (h + GAP), w, h }).collect()
 }
 
 impl AppsPanel {
@@ -88,8 +94,9 @@ impl Panel for AppsPanel {
             p.text(crate::i18n::tr("No pinned apps. Right-click one in Search, or add one in Settings."), area, &st);
             return;
         }
+        let slots = tiles(n, area);
         for i in 0..n {
-            let slot = tile(i, n, area);
+            let slot = slots[i];
             let item = &self.pins[i];
             p.round_rect(slot, RADIUS, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, TILE_ALPHA));
             let logo_size = LOGO;

@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	ऐप्स टैब में पि
 Pinned apps	पिन किए गए ऐप
 Click a pinned app to remove it; click one below to pin it	हटाने के लिए पिन किए गए ऐप पर क्लिक करें; पिन करने के लिए नीचे किसी पर क्लिक करें
 Apps key	ऐप्स की
-Opens the Apps tab from any app	किसी भी ऐप से ऐप्स टैब खोलें
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	कोई पिन किया गया ऐप नहीं। खोज में किसी पर राइट-क्लिक करें या सेटिंग्स में जोड़ें।
 No pinned apps yet.	अभी तक कोई पिन किया गया ऐप नहीं।
 Click an app below to pin it, or copy a website link and press Paste link.	पिन करने के लिए नीचे किसी ऐप पर क्लिक करें, या वेबसाइट लिंक कॉपी कर Paste link दबाएँ।
@@ -824,3 +821,6 @@ Alt+Tab switcher	Alt+Tab स्विचर
 Replaces Windows' Alt+Tab with a card view of open windows	खुले विंडो के कार्ड दृश्य से Windows के Alt+Tab को बदलता है
 Release Alt to switch · Esc to cancel	बदलने के लिए Alt छोड़ें · रद्द करने के लिए Esc
 Click to copy · Esc closes	कॉपी करने के लिए क्लिक करें · Esc बंद करता है
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	मान्य कुंजी नहीं: जैसे Ctrl+Shift+A, alt+space या off। अक्षरों के लिए Ctrl, Alt, Shift या Win चाहिए।
+Opens the Apps tab from any app; click to type a key, or off	किसी भी ऐप से ऐप्स टैब खोलें; कुंजी या off टाइप करने के लिए क्लिक करें
+e.g. Ctrl+Shift+A or off	जैसे Ctrl+Shift+A या off

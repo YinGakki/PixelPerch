@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	Ứng dụng và trang web được ghi
 Pinned apps	Ứng dụng đã ghim
 Click a pinned app to remove it; click one below to pin it	Nhấp vào ứng dụng đã ghim để xóa; nhấp vào ứng dụng bên dưới để ghim
 Apps key	Phím Ứng dụng
-Opens the Apps tab from any app	Mở tab Ứng dụng từ bất kỳ ứng dụng nào
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	Chưa có ứng dụng được ghim. Nhấp chuột phải vào một ứng dụng trong Tìm kiếm hoặc thêm trong Cài đặt.
 No pinned apps yet.	Chưa có ứng dụng nào được ghim.
 Click an app below to pin it, or copy a website link and press Paste link.	Nhấp vào ứng dụng bên dưới để ghim, hoặc sao chép liên kết trang web rồi nhấn Paste link.
@@ -824,3 +821,6 @@ Alt+Tab switcher	Trình chuyển Alt+Tab
 Replaces Windows' Alt+Tab with a card view of open windows	Thay Alt+Tab của Windows bằng chế độ thẻ của các cửa sổ đang mở
 Release Alt to switch · Esc to cancel	Thả Alt để chuyển · Esc để hủy
 Click to copy · Esc closes	Nhấp để sao chép · Esc để đóng
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Phím không hợp lệ: dùng ví dụ Ctrl+Shift+A, alt+space hoặc off. Chữ cái cần Ctrl, Alt, Shift hoặc Win.
+Opens the Apps tab from any app; click to type a key, or off	Mở tab Ứng dụng từ bất kỳ ứng dụng nào; nhấp để nhập phím hoặc off
+e.g. Ctrl+Shift+A or off	ví dụ Ctrl+Shift+A hoặc off

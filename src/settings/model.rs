@@ -18,7 +18,6 @@ fn panel_words(id: PanelId) -> &'static str {
 }
 
 const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
-const APPS_KEYS: &[(&str, &str)] = &[("ctrl+shift+a", k!("Ctrl+Shift+A")), ("ctrl+alt+a", k!("Ctrl+Alt+A")), ("off", k!("Off"))];
 /// Ready-made web search pages; the value is the URL template.
 const SEARCH_ENGINES: &[(&str, &str)] = &[
     ("https://www.google.com/search?q={}", k!("Google")),
@@ -47,6 +46,8 @@ pub enum Control {
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
     /// The page the Search tab's web row opens: a URL with `{}` for the words.
     WebUrl { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
+    /// A single key or hotkey typed as text (e.g. "Ctrl+Shift+A", "off").
+    Hotkey { table: &'static str, key: &'static str },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -620,13 +621,8 @@ pub fn pages() -> Vec<Page> {
                     ),
                     row(
                         k!("Apps key"),
-                        k!("Opens the Apps tab from any app"),
-                        Control::Choice {
-                            table: "apps",
-                            key: "key",
-                            options: APPS_KEYS,
-                            get: |c| chosen_key(APPS_KEYS, c.apps.key),
-                        },
+                        k!("Opens the Apps tab from any app; click to type a key, or off"),
+                        Control::Hotkey { table: "apps", key: "key" },
                     ).apart(),
                     row(
                         k!("Screenshot key"),

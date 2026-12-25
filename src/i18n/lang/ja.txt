@@ -811,9 +811,6 @@ Apps and websites pinned to the Apps tab	アプリタブに固定したアプリ
 Pinned apps	固定したアプリ
 Click a pinned app to remove it; click one below to pin it	固定したアプリをクリックすると外れます。下のアプリをクリックすると固定されます
 Apps key	アプリキー
-Opens the Apps tab from any app	どのアプリからでもアプリタブを開きます
-Ctrl+Shift+A	Ctrl+Shift+A
-Ctrl+Alt+A	Ctrl+Alt+A
 No pinned apps. Right-click one in Search, or add one in Settings.	固定されたアプリはありません。検索で右クリックするか、設定で追加してください。
 No pinned apps yet.	固定されたアプリはまだありません。
 Click an app below to pin it, or copy a website link and press Paste link.	下のアプリをクリックして固定するか、ウェブサイトのリンクをコピーして Paste link を押してください。
@@ -824,3 +821,6 @@ Alt+Tab switcher	Alt+Tab スイッチャー
 Replaces Windows' Alt+Tab with a card view of open windows	Windows の Alt+Tab をウィンドウのカード表示に置き換えます
 Release Alt to switch · Esc to cancel	Alt を離して切り替え · Esc でキャンセル
 Click to copy · Esc closes	クリックでコピー · Esc で閉じる
+Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	有効なキーではありません。例: Ctrl+Shift+A、alt+space、off。英字には Ctrl、Alt、Shift、Win のいずれかが必要です。
+Opens the Apps tab from any app; click to type a key, or off	どのアプリからでもアプリタブを開きます。クリックしてキーまたは off を入力
+e.g. Ctrl+Shift+A or off	例: Ctrl+Shift+A または off
