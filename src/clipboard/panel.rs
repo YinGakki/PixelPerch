@@ -753,10 +753,11 @@ mod tests {
     #[test]
     fn a_picture_fits_whole_inside_a_viewer_area() {
         let a = fit_image((100.0, 50.0), RectF { x: 0.0, y: 0.0, w: 200.0, h: 200.0 });
-        assert_eq!((a.w, a.h), (200.0, 100.0));
-        assert_eq!(a.y, 50.0);
+        assert_eq!((a.w, a.h), (100.0, 50.0));
+        assert_eq!((a.x, a.y), (50.0, 75.0));
         let b = fit_image((50.0, 50.0), RectF { x: 0.0, y: 0.0, w: 200.0, h: 200.0 });
         assert_eq!((b.w, b.h), (50.0, 50.0));
+        assert_eq!((b.x, b.y), (75.0, 75.0));
     }
 
 }
