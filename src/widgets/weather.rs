@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::sky::Sky;
 use crate::calendar::dates::Day;
-use crate::config::TempUnit;
+use crate::config::{TempUnit, WeatherSource};
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::net::{Net, url_encode};
@@ -200,6 +200,78 @@ fn locate(net: &Net, asked: &str) -> windows::core::Result<Result<Place, Trouble
     Ok(hits.into_iter().next().map(|h| h.place).ok_or(Trouble::NoSuchPlace))
 }
 
+fn wttr_place(v: &Value) -> Option<Place> {
+    let area = v.get("nearest_area")?.as_array()?.first()?;
+    let text = |key: &str| -> Option<String> {
+        Some(area.get(key)?.as_array()?.first()?.get("value")?.as_str()?.to_string())
+    };
+    let name = text("areaName")?;
+    let country = text("country").unwrap_or_default();
+    let country = match country.as_str() {
+        "United States" => "US",
+        "United Kingdom" => "GB",
+        "China" => "CN",
+        _ => "",
+    }
+    .to_string();
+    Some(Place { name, country, at: (0.0, 0.0) })
+}
+
+fn wttr_report(v: &Value) -> Option<Report> {
+    let place = wttr_place(v)?;
+    let now = v.get("current_condition")?.as_array()?.first()?;
+    let n = |v: &Value, key: &str| -> Option<f32> { v.get(key)?.as_str()?.parse::<f32>().ok() };
+    let code = now.get("weatherCode")?.as_str()?.parse::<i64>().ok()?;
+    let (sky, words) = describe(wttr_code(code));
+    let days = v.get("weather")?.as_array()?.iter().filter_map(|d| {
+        let day = parse_day(d.get("date")?.as_str()?)?;
+        let hours = d.get("hourly")?.as_array()?;
+        let hour = hours.get(4).or_else(|| hours.first())?;
+        let code = hour.get("weatherCode")?.as_str()?.parse::<i64>().ok()?;
+        Some(DayAhead {
+            day,
+            sky: describe(wttr_code(code)).0,
+            high: d.get("maxtempC")?.as_str()?.parse().ok()?,
+            low: d.get("mintempC")?.as_str()?.parse().ok()?,
+        })
+    }).collect::<Vec<_>>();
+    Some(Report {
+        place: place.name,
+        country: place.country,
+        now: n(now, "temp_C")?,
+        feels: n(now, "FeelsLikeC")?,
+        sky,
+        words,
+        is_day: true,
+        days,
+    })
+}
+
+/// WorldWeatherOnline codes as wttr.in gives them.
+fn wttr_code(code: i64) -> i64 {
+    match code {
+        113 => 0,
+        116 => 2,
+        119 | 122 => 3,
+        143 | 248 | 260 => 45,
+        200 | 386 | 389 | 392 | 395 => 95,
+        179 | 227 | 230 | 317 | 320 | 362 | 365 | 374 | 377 => 71,
+        323 | 326 | 329 | 332 | 335 | 338 | 368 | 371 => 71,
+        296 | 299 | 302 | 356 | 359 => 61,
+        176 | 263 | 266 | 293 | 353 => 80,
+        _ => 3,
+    }
+}
+
+/// wttr.in's place search (it accepts a name in the path).
+fn wttr_look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
+    let net = Net::new()?;
+    let city = asked.split(',').next().unwrap_or(asked).trim();
+    let url = format!("https://wttr.in/{}?format=j1", url_encode(city));
+    let v = net.json(&url)?;
+    Ok(v.and_then(|v| wttr_report(&v)).ok_or(Trouble::NoSuchPlace))
+}
+
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
     let place = match locate(&net, asked)? {
@@ -230,13 +302,17 @@ pub fn find(asked: String, tx: EventSender) {
 }
 
 /// Asks in the background; `AppEvent::Weather` brings the answer.
-pub fn fetch(place: String, tx: EventSender) {
+pub fn fetch(place: String, source: WeatherSource, tx: EventSender) {
     crate::net::spawn("weather", move || {
-        let answer = look_up(&place).unwrap_or_else(|e| {
+        let answer = match source {
+            WeatherSource::OpenMeteo => look_up(&place),
+            WeatherSource::Wttr => wttr_look_up(&place),
+        }
+        .unwrap_or_else(|e| {
             log::debug(&format!("weather failed: {:#010x}", e.code().0));
             Err(Trouble::Offline)
         });
-        tx.send(AppEvent::Weather { place, answer });
+        tx.send(AppEvent::Weather { place, source, answer });
     });
 }
 
@@ -256,6 +332,16 @@ mod tests {
         assert!(!fahrenheit(TempUnit::Auto, "IN") && fahrenheit(TempUnit::Auto, "US") && !fahrenheit(TempUnit::Auto, ""));
         assert!(fahrenheit(TempUnit::Fahrenheit, "IN") && !fahrenheit(TempUnit::Celsius, "US"));
         assert_eq!((degrees_unit(19.4, false), degrees_unit(19.4, true)), ("19°C".into(), "67°F".into()));
+    }
+
+    #[test]
+    fn the_wttr_answers_are_read_too() {
+        let a: Value = serde_json::from_str(r#"{"nearest_area":[{"areaName":[{"value":"Beijing"}],"country":[{"value":"China"}]}],"current_condition":[{"FeelsLikeC":"8","temp_C":"10","weatherCode":"113"}],"weather":[{"date":"2026-12-25","maxtempC":"12","mintempC":"0","hourly":[{"weatherCode":"116"}]}]}"#).unwrap();
+        let r = wttr_report(&a).unwrap();
+        assert_eq!((r.place.as_str(), r.now, r.feels), ("Beijing", 10.0, 8.0));
+        assert_eq!(r.days.len(), 1);
+        assert_eq!((r.days[0].high, r.days[0].low), (12.0, 0.0));
+        assert_eq!(wttr_code(113), 0);
     }
 
     #[test]

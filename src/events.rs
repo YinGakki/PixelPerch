@@ -69,7 +69,7 @@ pub enum AppEvent {
     /// Lyrics for (title, artist); empty when none were found.
     Lyrics { key: (String, String), lines: Vec<crate::music::lyrics::LyricLine> },
     /// The weather at `place` (as the user typed it), or why there is none.
-    Weather { place: String, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
+    Weather { place: String, source: crate::config::WeatherSource, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
     /// What the places called `asked` are called in full, to choose from.
     Places { asked: String, names: Vec<String> },
     /// The wait for this run of the timer is over.

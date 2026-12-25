@@ -676,10 +676,8 @@ Fit	Vừa khít
 Fitted to its apps, or along the whole edge like Windows' taskbar	Vừa với các ứng dụng, hoặc trải dài cả cạnh như thanh tác vụ của Windows
 Full over maximised windows	Toàn bộ khi có cửa sổ phóng to
 Full width	Toàn chiều rộng
-Keep room for the island	Chừa chỗ cho island
 Keyboard language	Ngôn ngữ bàn phím
 Length	Độ dài
-Maximised and snapped windows stop below it	Cửa sổ phóng to và cửa sổ gắn cạnh sẽ dừng bên dưới nó
 Mono	Đơn sắc
 Network on the dock	Mạng trên dock
 No app is playing sound	Không có ứng dụng nào đang phát âm thanh
@@ -800,3 +798,23 @@ On the island's clock	Trên đồng hồ của đảo
 Upload image…	Tải ảnh lên…
 Use copied link	Dùng liên kết đã sao chép
 Remove icon	Xóa biểu tượng
+Switch tabs on hover	Chuyển tab khi rê chuột
+Open the tab the pointer rests on	Mở tab mà con trỏ dừng lại
+Hover switch delay	Độ trễ chuyển tab
+How long the pointer rests on a tab	Thời gian con trỏ dừng trên thẻ
+Weather source	Nguồn thời tiết
+Where the weather in the Widgets tab comes from	Nơi lấy thời tiết trong tab Widgets
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	Ứng dụng
+Apps and websites pinned to the Apps tab	Ứng dụng và trang web được ghim vào tab Ứng dụng
+Pinned apps	Ứng dụng đã ghim
+Click a pinned app to remove it; click one below to pin it	Nhấp vào ứng dụng đã ghim để xóa; nhấp vào ứng dụng bên dưới để ghim
+Apps key	Phím Ứng dụng
+Opens the Apps tab from any app	Mở tab Ứng dụng từ bất kỳ ứng dụng nào
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	Chưa có ứng dụng được ghim. Nhấp chuột phải vào một ứng dụng trong Tìm kiếm hoặc thêm trong Cài đặt.
+No pinned apps yet.	Chưa có ứng dụng nào được ghim.
+Click an app below to pin it, or copy a website link and press Paste link.	Nhấp vào ứng dụng bên dưới để ghim, hoặc sao chép liên kết trang web rồi nhấn Paste link.
+No more apps found on this PC.	Không tìm thấy thêm ứng dụng nào trên PC này.

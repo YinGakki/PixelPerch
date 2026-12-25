@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	有多種鍵盤語言時顯�
 Start button	開始按鈕
 The Windows logo in your accent colour, or in Windows' blue	Windows 標誌使用你的強調色或 Windows 藍色
 Windows blue	Windows 藍色
-Keep room for the island	為靈動島預留空間
-Maximised and snapped windows stop below it	最大化和貼齊的視窗會停在它下方
 Volume per app	依應用程式調整音量
 No app is playing sound	沒有應用程式在播放聲音
 Length	長度
@@ -800,3 +798,23 @@ On the island's clock	在靈動島的時鐘上
 Upload image…	上傳圖片…
 Use copied link	使用複製的連結
 Remove icon	移除圖示
+Switch tabs on hover	滑鼠懸停時切換分頁
+Open the tab the pointer rests on	開啟滑鼠停留的分頁
+Hover switch delay	懸停切換延遲
+How long the pointer rests on a tab	滑鼠停留在分頁上的時間
+Weather source	天氣來源
+Where the weather in the Widgets tab comes from	小工具分頁中的天氣來源
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	應用程式
+Apps and websites pinned to the Apps tab	固定到應用程式分頁的應用程式和網頁
+Pinned apps	已固定的應用程式
+Click a pinned app to remove it; click one below to pin it	點擊已固定的應用程式即可移除；點擊下方應用程式即可固定
+Apps key	應用程式快捷鍵
+Opens the Apps tab from any app	從任何應用程式開啟應用程式分頁
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	沒有已固定的應用程式。在搜尋中按右鍵，或在設定中新增。
+No pinned apps yet.	還沒有固定的應用程式。
+Click an app below to pin it, or copy a website link and press Paste link.	點擊下方應用程式即可固定，或複製網頁連結後按 Paste link。
+No more apps found on this PC.	這台電腦上沒有更多應用程式了。

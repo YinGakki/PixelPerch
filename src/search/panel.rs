@@ -69,6 +69,8 @@ pub enum SearchAction {
     /// Take one, or all, off what was opened before.
     Forget(usize),
     ForgetAll,
+    /// Pin a found app to the Apps tab.
+    Pin(usize),
 }
 
 #[derive(Default)]
@@ -86,6 +88,8 @@ pub struct SearchPanel {
     selected: usize,
     /// The web row was gone to on purpose: Enter may send the words there.
     web_meant: bool,
+    /// The rows that are apps and can be pinned with a right-click.
+    pin_spots: Vec<(RectF, usize)>,
     /// The selected result couldn't be opened.
     failed: bool,
     /// How far the list is scrolled (DIP), the room it has, and the row that
@@ -476,6 +480,7 @@ impl Panel for SearchPanel {
         self.selected = 0;
         self.scroll = 0.0;
         self.seen = 0;
+        self.pin_spots.clear();
         // Answers still on their way are for a search that is over.
         self.asked += 1;
     }
@@ -510,6 +515,7 @@ impl Panel for SearchPanel {
         let into = self.scroll - first as f32 * ROW_H;
         // A row half scrolled out is drawn and clicked only where it shows.
         p.push_clip(list);
+        self.pin_spots.clear();
         for (k, i) in (first..self.found.len()).take(self.rows + 2).enumerate() {
             let at = RectF { y: list.y + k as f32 * ROW_H - into, h: ROW_H, ..list };
             let before = hits.len();
@@ -518,8 +524,23 @@ impl Panel for SearchPanel {
                 let (top, bottom) = (h.rect.y.max(list.y), (h.rect.y + h.rect.h).min(list.y + list.h));
                 h.rect = RectF { y: top, h: (bottom - top).max(0.0), ..h.rect };
             }
+            if matches!(self.found[i].target, Target::App(_)) {
+                self.pin_spots.push((at, i));
+            }
         }
         p.pop_clip();
+    }
+
+    /// Pins result `i` to the Apps tab when it is an app.
+    fn pin(&mut self, i: usize, ctx: &mut Ctx) {
+        let Some(found) = self.found.get(i) else { return };
+        let Some(new) = crate::apps::from_found(found) else { return };
+        let Some(list) = crate::apps::pins_after_adding(ctx.cfg, new) else { return };
+        if let Err(e) = crate::settings::edit::save_key("apps", "pins", &crate::ai::apps_toml(&list)) {
+            log::debug(&format!("pinning an app failed: {e}"));
+            return;
+        }
+        ctx.tx.send(AppEvent::ConfigChanged);
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -538,7 +559,14 @@ impl Panel for SearchPanel {
                 self.recent.clear();
                 self.refresh();
             }
+            SearchAction::Pin(i) => self.pin(*i, ctx),
         }
+        true
+    }
+
+    fn on_right_click(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
+        let Some(&(_, i)) = self.pin_spots.iter().rev().find(|(r, _)| r.contains(x, y)) else { return false };
+        self.pin(i, ctx);
         true
     }
 

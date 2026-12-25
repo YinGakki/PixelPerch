@@ -102,6 +102,8 @@ const REST_MS: u32 = 15_000;
 const ACCENT_WAIT_MS: u32 = 300;
 /// One-shot timer for the next synced lyric line on the closed island.
 const TIMER_LYRIC: usize = 18;
+/// A pointed-at tab switches after its hover delay.
+const TIMER_TAB_HOVER: usize = 19;
 /// The pointer moving over a scrolling tab wakes its bar this often at most (ms).
 const BAR_WAKE_MS: u64 = 500;
 const AREA_AGAIN_MS: u32 = 400;
@@ -215,6 +217,8 @@ pub struct App {
     /// The wheel over the tabs (or sideways) going from tab to tab.
     tab_wheel: TabWheel,
     tab_slide: TabSlide,
+    /// The tab under the pointer, and when it should be switched to.
+    hover_tab: Option<(PanelId, u64)>,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -427,6 +431,7 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
     match id {
         PanelId::Music => Box::new(MusicPanel::new(tx.clone())),
         PanelId::Ai => Box::new(crate::ai::panel::AiPanel::default()),
+        PanelId::Apps => Box::new(crate::apps::panel::AppsPanel::default()),
         PanelId::Calendar => Box::new(crate::calendar::panel::CalendarPanel::new(tx)),
         PanelId::Todo => Box::new(crate::todo::panel::TodoPanel::new()),
         PanelId::Notes => Box::new(crate::notes::panel::NotesPanel::new()),
@@ -557,6 +562,7 @@ impl App {
             press: None,
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
+            hover_tab: None,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -681,6 +687,7 @@ impl App {
                 Job::Search if has(PanelId::Search) => self.cfg.current.search.key,
                 Job::Screenshot if has(PanelId::Tools) => self.cfg.current.screenshots.key,
                 Job::ToggleIsland => self.cfg.current.island.key,
+                Job::Apps if has(PanelId::Apps) => self.cfg.current.apps.key,
                 _ => Default::default(),
             };
             if !self.hotkeys.set(hwnd, job, key) {
@@ -724,6 +731,17 @@ impl App {
         }
         if self.show_tab(PanelId::Search) {
             self.panel_action(&Action::Search(SearchAction::Focus));
+        }
+    }
+
+    /// The Apps key: shows the Apps tab, or closes it when it is open.
+    fn toggle_apps(&mut self) {
+        let Some(idx) = self.panels.iter().position(|p| p.id() == PanelId::Apps) else { return };
+        if self.size == SizeClass::Expanded && self.active == idx {
+            // Already on it: a second press puts the island away.
+            self.collapse();
+        } else {
+            self.show_tab(PanelId::Apps);
         }
     }
 
@@ -1053,17 +1071,14 @@ impl App {
     fn island_area(&self) -> RectI {
         let screen = self.monitor.rect;
         let clear = (BAR_CLEAR_DIP * self.monitor.scale).round() as i32;
-        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.reserve)
+        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, false)
     }
 
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
-        let island = &self.cfg.current.island;
-        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
-        self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
-        if want.is_some() && self.reserved.is_none() {
-            log::debug("island: Windows wouldn't keep room for it");
-        }
+        // The island floats over maximised windows: it never keeps a strip of
+        // the work area for itself. If an older run did, release it here.
+        self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, None);
     }
 
     /// A bar came, went or moved: the island goes below it, or back up.
@@ -1547,8 +1562,46 @@ impl App {
         }
     }
 
+    /// Remembers the tab the pointer is over and arms its switch after the
+    /// configured delay. Moving to another tab restarts the wait.
+    fn hover_tab_at(&mut self, x: f32, y: f32) {
+        if self.size != SizeClass::Expanded
+            || !self.cfg.current.island.hover_tabs
+            || self.tab_drag.is_some()
+            || crate::ui::touch::from_finger()
+        {
+            if self.hover_tab.take().is_some() {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_TAB_HOVER);
+                }
+            }
+            return;
+        }
+        let tab = self.hits.iter().rev().find_map(|h| match &h.action {
+            Action::SelectTab(id) if h.rect.contains(x, y) => Some(*id),
+            _ => None,
+        });
+        let tab = tab.filter(|id| self.panels.get(self.active).map(|p| p.id()) != Some(*id));
+        if self.hover_tab.map(|(id, _)| id) == tab {
+            return;
+        }
+        let wait = self.cfg.current.island.hover_tabs_delay_ms.max(1);
+        self.hover_tab = tab.map(|id| (id, Self::now_ms().saturating_add(u64::from(wait))));
+        unsafe {
+            if tab.is_some() {
+                SetTimer(Some(self.hwnd()), TIMER_TAB_HOVER, wait, None);
+            } else {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_TAB_HOVER);
+            }
+        }
+    }
+
     fn select_tab(&mut self, id: PanelId) {
         self.stood_in = false;
+        self.hover_tab = None;
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_TAB_HOVER);
+        }
         let Some(idx) = self.panels.iter().position(|p| p.id() == id) else { return };
         if idx == self.active {
             return;
@@ -2527,6 +2580,7 @@ impl App {
                     Some(Job::Search) if self.picker.is_none() => self.toggle_search(),
                     Some(Job::Screenshot) => self.take_shot(false),
                     Some(Job::ToggleIsland) if self.picker.is_none() => self.toggle_island(),
+                    Some(Job::Apps) if self.picker.is_none() => self.toggle_apps(),
                     _ => {}
                 }
                 Some(LRESULT(0))
@@ -2643,6 +2697,7 @@ impl App {
                     let (x, y) = self.dip_from_lparam(lparam);
                     self.hover.set_pointer(Some((x, y)));
                     self.apply_hover();
+                    self.hover_tab_at(x, y);
                     // The pointer over a scrolling tab shows its bar.
                     if self.scroll.is_some_and(|i| i.over(x, y)) && Self::now_ms().saturating_sub(self.bar_woke) > BAR_WAKE_MS {
                         self.sync_scrollbar(self.scroll, true);
@@ -2654,7 +2709,24 @@ impl App {
                 self.tracking_leave = false;
                 self.hover.set_pointer(None);
                 self.apply_hover();
+                self.hover_tab = None;
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_TAB_HOVER);
+                }
                 self.schedule_collapse();
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_TAB_HOVER => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_TAB_HOVER);
+                }
+                if let Some((id, at)) = self.hover_tab.take()
+                    && Self::now_ms() >= at
+                    && self.size == SizeClass::Expanded
+                    && self.cfg.current.island.hover_tabs
+                {
+                    self.select_tab(id);
+                }
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_COLLAPSE => {
@@ -2788,6 +2860,13 @@ impl App {
             }
             // The tray icon's menu, also when that icon is hidden (#22).
             WM_RBUTTONUP => {
+                if self.size == SizeClass::Expanded {
+                    let (x, y) = self.dip_from_lparam(lparam);
+                    if self.with_active(|p, ctx| p.on_right_click(x, y, ctx)) {
+                        self.redraw();
+                        return Some(LRESULT(0));
+                    }
+                }
                 self.show_app_menu();
                 Some(LRESULT(0))
             }

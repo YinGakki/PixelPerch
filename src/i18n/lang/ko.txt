@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	키보드 언어가 여러 �
 Start button	시작 단추
 The Windows logo in your accent colour, or in Windows' blue	Windows 로고를 강조 색 또는 Windows 파란색으로
 Windows blue	Windows 파란색
-Keep room for the island	아일랜드 공간 확보
-Maximised and snapped windows stop below it	최대화하거나 스냅한 창은 그 아래에서 멈춥니다
 Volume per app	앱별 볼륨
 No app is playing sound	소리를 내는 앱이 없습니다
 Length	길이
@@ -800,3 +798,23 @@ On the island's clock	아일랜드 시계에
 Upload image…	이미지 업로드…
 Use copied link	복사한 링크 사용
 Remove icon	아이콘 제거
+Switch tabs on hover	마우스를 올리면 탭 전환
+Open the tab the pointer rests on	포인터가 머문 탭을 엽니다
+Hover switch delay	탭 전환 지연
+How long the pointer rests on a tab	포인터가 탭에 머무는 시간
+Weather source	날씨 소스
+Where the weather in the Widgets tab comes from	위젯 탭 날씨의 출처
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	앱
+Apps and websites pinned to the Apps tab	앱 탭에 고정된 앱 및 웹사이트
+Pinned apps	고정된 앱
+Click a pinned app to remove it; click one below to pin it	고정된 앱을 클릭하면 제거됩니다. 아래의 앱을 클릭하면 고정됩니다
+Apps key	앱 키
+Opens the Apps tab from any app	어느 앱에서든 앱 탭을 엽니다
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	고정된 앱이 없습니다. 검색에서 마우스 오른쪽 버튼을 누르거나 설정에서 추가하세요.
+No pinned apps yet.	아직 고정된 앱이 없습니다.
+Click an app below to pin it, or copy a website link and press Paste link.	아래 앱을 클릭해 고정하거나, 웹사이트 링크를 복사해 Paste link를 누르세요.
+No more apps found on this PC.	이 PC에서 더 많은 앱을 찾을 수 없습니다.

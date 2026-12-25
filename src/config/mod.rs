@@ -216,6 +216,9 @@ pub struct IslandCfg {
     /// In click-through mode, a closed island under the pointer becomes a
     /// thin line (the top edge still opens it).
     pub shrink_on_hover: bool,
+    /// Pointing at a tab switches to it after `hover_tabs_delay_ms`.
+    pub hover_tabs: bool,
+    pub hover_tabs_delay_ms: u32,
 }
 
 /// Bounds for `[island] clock_size` (percent).
@@ -318,15 +321,15 @@ impl Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 15] = [
-    "music", "search", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 16] = [
+    "music", "search", "apps", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
 ];
 
 /// Which tabs there were when `panels` was written.
-pub const PANELS_VERSION: u32 = 2;
+pub const PANELS_VERSION: u32 = 3;
 
 /// Tabs that came later, and with which version.
-const LATER_PANELS: [(&str, u32); 4] = [("notes", 1), ("shelf", 1), ("screentime", 1), ("todo", 2)];
+const LATER_PANELS: [(&str, u32); 5] = [("notes", 1), ("shelf", 1), ("screentime", 1), ("todo", 2), ("apps", 3)];
 
 /// `list` with the tab `name` after the one it usually comes after (or the
 /// next one before that which is there).
@@ -883,12 +886,34 @@ impl TempUnit {
     }
 }
 
+/// Which weather service the Widgets tab asks.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum WeatherSource {
+    #[default]
+    #[serde(rename = "open-meteo")]
+    OpenMeteo,
+    /// wttr.in: often reachable where Open-Meteo is not (mainland China).
+    #[serde(rename = "wttr")]
+    Wttr,
+}
+
+impl WeatherSource {
+    pub fn name(self) -> &'static str {
+        match self {
+            WeatherSource::OpenMeteo => "open-meteo",
+            WeatherSource::Wttr => "wttr",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct WidgetsCfg {
     /// The town whose weather to show; none is asked for while empty.
     pub place: String,
     pub units: TempUnit,
+    pub source: WeatherSource,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
@@ -945,6 +970,21 @@ impl Default for SearchCfg {
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
+pub struct AppsCfg {
+    /// Apps and websites pinned to the Apps tab.
+    pub pins: Vec<AiApp>,
+    /// Opens the Apps tab from any app.
+    pub key: Hotkey,
+}
+
+impl Default for AppsCfg {
+    fn default() -> Self {
+        Self { pins: Vec::new(), key: Hotkey::parse("ctrl+shift+a").unwrap_or_default() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct ScreenshotsCfg {
     /// Takes one from any app.
     pub key: Hotkey,
@@ -979,6 +1019,7 @@ pub struct Config {
     pub widgets: WidgetsCfg,
     pub wallpapers: WallpapersCfg,
     pub search: SearchCfg,
+    pub apps: AppsCfg,
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
@@ -1003,6 +1044,7 @@ impl Default for Config {
             widgets: WidgetsCfg::default(),
             wallpapers: WallpapersCfg::default(),
             search: SearchCfg::default(),
+            apps: AppsCfg::default(),
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
@@ -1344,10 +1386,11 @@ speed = \"quick\"
     #[test]
     fn new_tabs_join_an_older_list_once() {
         let panels = |text: &str| parse(text).unwrap().panels;
-        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["controls", "calendar", "todo", "notes", "shelf", "screentime", "clipboard"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "todo", "notes", "tools", "shelf", "screentime"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "todo", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "tools"]);
+        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["apps", "controls", "calendar", "todo", "notes", "shelf", "screentime", "clipboard"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "apps", "todo", "notes", "tools", "shelf", "screentime"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "apps", "todo", "tools"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "apps", "tools"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 3"), ["music", "tools"]);
     }
 
     #[test]
@@ -1419,6 +1462,13 @@ speed = \"quick\"
         assert!(island.shrink_on_hover);
         let plain = parse("").unwrap().island;
         assert!(plain.clock_24h && !plain.clock_seconds && !plain.shrink_on_hover);
+    }
+
+    #[test]
+    fn the_weather_source_is_kept_and_has_a_default() {
+        let widgets = parse("[widgets]\nsource = \"wttr\"\n").unwrap().widgets;
+        assert_eq!(widgets.source, WeatherSource::Wttr);
+        assert_eq!(parse("").unwrap().widgets.source, WeatherSource::OpenMeteo);
     }
 
     #[test]

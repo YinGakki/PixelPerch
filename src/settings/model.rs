@@ -18,6 +18,7 @@ fn panel_words(id: PanelId) -> &'static str {
 }
 
 const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
+const APPS_KEYS: &[(&str, &str)] = &[("ctrl+shift+a", k!("Ctrl+Shift+A")), ("ctrl+alt+a", k!("Ctrl+Alt+A")), ("off", k!("Off"))];
 /// Ready-made web search pages; the value is the URL template.
 const SEARCH_ENGINES: &[(&str, &str)] = &[
     ("https://www.google.com/search?q={}", k!("Google")),
@@ -70,6 +71,8 @@ pub enum Control {
     Player,
     /// The languages as chips (`general.language`).
     Language,
+    /// Apps and websites pinned to the Apps tab.
+    AppPins,
 }
 
 pub struct Row {
@@ -105,6 +108,7 @@ impl Control {
                 | Control::Updates
                 | Control::Calendars
                 | Control::Language
+                | Control::AppPins
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::Player
@@ -194,7 +198,6 @@ pub fn pages() -> Vec<Page> {
                         get: |c| if c.island.dodge == Dodge::Slim { "slim" } else { "off" },
                     },
                 ),
-                row(k!("Keep room for the island"), k!("Maximised and snapped windows stop below it"), toggle("island", "reserve", |c| c.island.reserve)),
                 row(k!("Thin line thickness"), k!("How thick the line is over maximised windows"), slider("island", "slim_h", SLIM_H_MIN, SLIM_H_MAX, 1.0, "", |c| c.island.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX))),
                 row(
                     k!("When nothing is playing"),
@@ -570,6 +573,16 @@ pub fn pages() -> Vec<Page> {
                 .filter_map(|name| PanelId::from_config_name(name).map(|id| row(id.title(), panel_words(id), Control::Panel(name))))
                 .chain([
                     row(
+                        k!("Switch tabs on hover"),
+                        k!("Open the tab the pointer rests on"),
+                        toggle("island", "hover_tabs", |c| c.island.hover_tabs),
+                    ).apart(),
+                    row(
+                        k!("Hover switch delay"),
+                        k!("How long the pointer rests on a tab"),
+                        slider("island", "hover_tabs_delay_ms", 50.0, 1000.0, 50.0, " ms", |c| c.island.hover_tabs_delay_ms as f32),
+                    ),
+                    row(
                         k!("Search key"),
                         k!("Opens the Search tab from any app"),
                         Control::Choice {
@@ -604,6 +617,16 @@ pub fn pages() -> Vec<Page> {
                         },
                     ),
                     row(
+                        k!("Apps key"),
+                        k!("Opens the Apps tab from any app"),
+                        Control::Choice {
+                            table: "apps",
+                            key: "key",
+                            options: APPS_KEYS,
+                            get: |c| chosen_key(APPS_KEYS, c.apps.key),
+                        },
+                    ).apart(),
+                    row(
                         k!("Screenshot key"),
                         k!("Pick an area or a window, from any app"),
                         Control::Choice {
@@ -626,6 +649,16 @@ pub fn pages() -> Vec<Page> {
                             get: |c| c.widgets.units.name(),
                         },
                     ),
+                    row(
+                        k!("Weather source"),
+                        k!("Where the weather in the Widgets tab comes from"),
+                        Control::Choice {
+                            table: "widgets",
+                            key: "source",
+                            options: &[("open-meteo", k!("Open-Meteo")), ("wttr", k!("wttr.in"))],
+                            get: |c| c.widgets.source.name(),
+                        },
+                    ),
                     row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
                     row(
                         k!("Task Manager order"),
@@ -639,6 +672,19 @@ pub fn pages() -> Vec<Page> {
                     ),
                 ])
                 .collect(),
+        },
+        Page {
+            title: k!("Apps"),
+            glyph: '\u{E71D}',
+            subtitle: k!("Apps and websites pinned to the Apps tab"),
+            colour: Rgba(0x5B, 0x7C, 0xF0, 0xFF),
+            rows: vec![
+                row(
+                    k!("Pinned apps"),
+                    k!("Click a pinned app to remove it; click one below to pin it"),
+                    Control::AppPins,
+                ),
+            ],
         },
         Page {
             title: k!("AI"),
@@ -847,14 +893,15 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..9, 9..15, 15..16]);
+        assert_eq!(cards_of("General"), [0..3, 3..8, 8..14, 14..15]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..6));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
         let tabs = cards_of("Tabs");
-        assert_eq!(tabs[0], 0..PANELS.len(), "tabs on and off share the first card");
+        assert_eq!((tabs[0].start, tabs[0].end), (0, PANELS.len()), "tabs on and off share the first card");
+        assert_eq!(tabs[1], PANELS.len()..PANELS.len() + 2, "hover switching has a card of its own");
     }
 
     #[test]

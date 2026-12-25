@@ -247,7 +247,6 @@ Its settings are kept for the next time.	ההגדרות שלו נשמרות לפ
 Keep on the shelf	שמור על המדף
 Keep password copies	שמור העתקות של סיסמאות
 Keep pill	השאר גלולה
-Keep room for the island	שמור מקום לאי
 Keep what you copy	שמור את מה שאתה מעתיק
 Kept in the Tools tab	נשמר בכרטיסיית הכלים
 Keyboard language	שפת המקלדת
@@ -279,7 +278,6 @@ Magnifier	זכוכית מגדלת
 Main screen	המסך הראשי
 Make it…	המר ל…
 Make them… (one PDF for all)	המר ל… (PDF אחד לכולם)
-Maximised and snapped windows stop below it	חלונות מוגדלים ומוצמדים נעצרים מתחתיו
 Measuring…	מודד…
 Memory	זיכרון
 Microphone	מיקרופון
@@ -801,3 +799,23 @@ On the island's clock	בשעון האי
 Upload image…	העלה תמונה…
 Use copied link	השתמש בקישור שהועתק
 Remove icon	הסר סמל
+Switch tabs on hover	החלף כרטיסיות במעבר עכבר
+Open the tab the pointer rests on	פותח את הכרטיסייה שמתחת לסמן
+Hover switch delay	השהיית החלפת כרטיסיות
+How long the pointer rests on a tab	כמה זמן הסמן נח על כרטיסייה
+Weather source	מקור מזג האוויר
+Where the weather in the Widgets tab comes from	מאיפה מגיע מזג האוויר בכרטיסיית הווידג׳טים
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	Apps
+Apps and websites pinned to the Apps tab	אפליקציות ואתרים שנצמדו לכרטיסיית האפליקציות
+Pinned apps	אפליקציות שנצמדו
+Click a pinned app to remove it; click one below to pin it	לחץ על אפליקציה שנצמדה כדי להסיר אותה; לחץ על אחת למטה כדי לנעוץ אותה
+Apps key	מקש האפליקציות
+Opens the Apps tab from any app	פותח את כרטיסיית האפליקציות מכל אפליקציה
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	אין אפליקציות שנצמדו. לחץ לחיצה ימנית על אחת בחיפוש או הוסף אחת בהגדרות.
+No pinned apps yet.	אין עדיין אפליקציות שנצמדו.
+Click an app below to pin it, or copy a website link and press Paste link.	לחץ על אפליקציה למטה כדי לנעוץ אותה, או העתק קישור לאתר ולחץ על Paste link.
+No more apps found on this PC.	לא נמצאו עוד אפליקציות במחשב זה.

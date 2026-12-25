@@ -41,6 +41,10 @@ pub enum AppsHit {
     IconUpload,
     IconLink,
     IconClear,
+    /// A pinned item for the Apps tab.
+    PinRemove(usize),
+    PinAdd(AiApp),
+    PinPaste,
 }
 
 /// Which assistant the name field is renaming.
@@ -270,6 +274,75 @@ pub fn draw_add(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: Op
 pub fn apps_after_adding(cfg: &Config, new: AiApp) -> Option<Vec<AiApp>> {
     let there = cfg.ai.apps.iter().any(|a| a.target.eq_ignore_ascii_case(&new.target));
     (!there && ai::has_room(&cfg.ai) && ai::opens(&new.target)).then(|| cfg.ai.apps.iter().cloned().chain([new]).collect())
+}
+
+// --- What the Apps tab opens ---------------------------------------------
+
+/// Installed apps not pinned yet (a short list to click).
+fn other_apps(cfg: &Config) -> Option<Vec<AiApp>> {
+    let list = APPS.lock().ok()?;
+    let list = list.as_ref()?;
+    Some(
+        list.iter()
+            .filter_map(|(name, id)| {
+                let target = format!("shell:AppsFolder\\{id}");
+                (!cfg.apps.pins.iter().any(|p| p.target.eq_ignore_ascii_case(&target))).then(|| AiApp { name: name.clone(), target })
+            })
+            .take(18)
+            .collect(),
+    )
+}
+
+pub fn pins_height(cfg: &Config, w: f32) -> f32 {
+    let pin = if cfg.apps.pins.is_empty() { LINE_H } else { grid_h(cfg.apps.pins.len(), w) };
+    let found = match other_apps(cfg) {
+        Some(list) => grid_h(list.len(), w),
+        None => LINE_H,
+    };
+    TOP + pin + GAP + LINE_H + GAP + found + GAP + BUTTON_H + BOTTOM
+}
+
+/// The pinned items (click to remove), installed apps to click to pin, and
+/// Paste link for a website or program.
+pub fn draw_pins(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
+    let mut y = r.y + TOP;
+    if cfg.apps.pins.is_empty() {
+        note(p, r, y, tr("No pinned apps yet."));
+        y += LINE_H;
+    } else {
+        for (i, pin) in cfg.apps.pins.iter().enumerate() {
+            let chip = chip_at(r, y, i);
+            widgets::rename_chip(p, ptr, chip, &pin.name, Some(tr(crate::apps::kind(&pin.target))), false, false);
+            let x = RectF { x: chip.x + chip.w - 24.0, w: 22.0, ..chip };
+            widgets::cross(p, ptr, x, 9.0);
+            hits.push((x, AppsHit::PinRemove(i)));
+            let click = RectF { x: chip.x, w: chip.w - 24.0, ..chip };
+            hits.push((click, AppsHit::PinRemove(i)));
+        }
+        y += grid_h(cfg.apps.pins.len(), r.w);
+    }
+    y += GAP;
+    note(p, r, y, tr("Click an app below to pin it, or copy a website link and press Paste link."));
+    y += LINE_H + GAP;
+    match other_apps(cfg) {
+        None => { note(p, r, y, tr("Looking for apps on this PC…")); y += LINE_H; }
+        Some(list) if list.is_empty() => { note(p, r, y, tr("No more apps found on this PC.")); y += LINE_H; }
+        Some(list) => {
+            for (i, a) in list.iter().enumerate() {
+                let chip = chip_at(r, y, i);
+                widgets::chip(p, ptr, chip, &a.name, Some(tr("Click to add")), false);
+                hits.push((chip, AppsHit::PinAdd(a.clone())));
+            }
+            y += grid_h(list.len(), r.w);
+        }
+    }
+    y += GAP;
+    let b = widgets::button(p, ptr, r.x + INSET, y, tr("Paste link"));
+    hits.push((b, AppsHit::PinPaste));
+    if let Some(said) = said {
+        let st = TextStyle { size: 12.0, color: faint(0xB0), ..TextStyle::default() };
+        p.text(said, RectF { x: b.x + b.w + 12.0, y: y + 5.0, w: r.x + r.w - INSET - b.x - b.w - 12.0, h: LINE_H }, &st);
+    }
 }
 
 // --- The music player to follow -----------------------------------------

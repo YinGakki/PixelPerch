@@ -10,7 +10,7 @@ use super::drives::{self, Drive, LINE_H};
 use super::sky::{self, Sky};
 use super::timer::{self, State, Timer, left_text, now_ms};
 use super::weather::{self, DAYS, DayAhead, Report, Trouble, degrees, degrees_unit};
-use crate::config::{Rgba, TempUnit, Theme};
+use crate::config::{Rgba, TempUnit, Theme, WeatherSource};
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
@@ -84,6 +84,7 @@ pub struct WidgetsPanel {
     /// The place from the settings, as typed.
     place: String,
     units: TempUnit,
+    source: WeatherSource,
     field: Field,
     editing: bool,
     /// The name being looked for, and the places that have it.
@@ -181,8 +182,9 @@ impl WidgetsPanel {
     fn follow(&mut self, ctx: &Ctx) {
         let w = &ctx.cfg.widgets;
         self.units = w.units;
-        if self.place != w.place.trim() {
+        if self.place != w.place.trim() || self.source != w.source {
             self.place = w.place.trim().to_string();
+            self.source = w.source;
             self.report = None;
             self.trouble = None;
             self.asked = None;
@@ -195,7 +197,7 @@ impl WidgetsPanel {
         }
         self.asked = Some(now_ms());
         self.waiting = true;
-        weather::fetch(self.place.clone(), ctx.tx.clone());
+        weather::fetch(self.place.clone(), self.source, ctx.tx.clone());
     }
 
     fn stop_editing(&mut self) {
@@ -462,7 +464,7 @@ impl Panel for WidgetsPanel {
                 }
                 true
             }
-            AppEvent::Weather { place, answer } if *place == self.place => {
+            AppEvent::Weather { place, source, answer } if *place == self.place && *source == self.source => {
                 self.waiting = false;
                 match answer {
                     Ok(r) => {
@@ -500,6 +502,8 @@ impl Panel for WidgetsPanel {
                 self.stop_editing();
                 if text.contains(',') {
                     // Said which one already.
+                    self.save_place(text, ctx);
+                } else if !text.is_empty() && self.source == WeatherSource::Wttr {
                     self.save_place(text, ctx);
                 } else if !text.is_empty() {
                     self.finding = Some(text.clone());

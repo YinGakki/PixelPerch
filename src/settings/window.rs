@@ -704,7 +704,7 @@ impl Win {
                 self.view.page = i;
                 self.view.scroll = 0.0;
                 self.view.apps_said = None;
-                if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd)) {
+                if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd | Control::AppPins)) {
                     // What was installed since is found too.
                     apps::look_again();
                     unsafe {
@@ -863,6 +863,26 @@ impl Win {
                 }
             }
             AppsHit::IconClear => self.set_ai_icon(None),
+            AppsHit::PinRemove(i) => {
+                let list: Vec<config::AiApp> = self.view.cfg.apps.pins.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, a)| a.clone()).collect();
+                self.write("apps", "pins", &crate::ai::apps_toml(&list));
+            }
+            AppsHit::PinAdd(new) => {
+                if let Some(list) = crate::apps::pins_after_adding(&self.view.cfg, new) {
+                    self.write("apps", "pins", &crate::ai::apps_toml(&list));
+                }
+            }
+            AppsHit::PinPaste => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                match crate::ai::from_paste(&text) {
+                    Some(new) => {
+                        if let Some(list) = crate::apps::pins_after_adding(&self.view.cfg, new) {
+                            self.write("apps", "pins", &crate::ai::apps_toml(&list));
+                        }
+                    }
+                    None => self.view.apps_said = Some(k!("The clipboard has no link or program path.")),
+                }
+            }
         }
     }
 
@@ -1288,7 +1308,7 @@ impl View {
                 calendars::draw(p, &self.ptr, r, self.provider, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player => {
+            Control::AiAssistants | Control::AiAdd | Control::AppPins | Control::Player => {
                 let mut got = Vec::new();
                 match row.control {
                     Control::AiAssistants => apps::draw_assistants(
@@ -1302,6 +1322,7 @@ impl View {
                         &mut got,
                     ),
                     Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
+                    Control::AppPins => apps::draw_pins(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
@@ -1552,6 +1573,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config, renaming: bool) -> f32 {
     match r.control {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
         Control::AiAssistants => apps::assistants_height(cfg, w, renaming),
+        Control::AppPins => apps::pins_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,

@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	有多种键盘语言时显�
 Start button	开始按钮
 The Windows logo in your accent colour, or in Windows' blue	Windows 徽标使用你的主题色或 Windows 蓝色
 Windows blue	Windows 蓝色
-Keep room for the island	为灵动岛预留空间
-Maximised and snapped windows stop below it	最大化和贴靠的窗口停在它下方
 Volume per app	按应用调节音量
 No app is playing sound	没有应用在播放声音
 Length	长度
@@ -800,3 +798,23 @@ On the island's clock	在灵动岛的时钟上
 Upload image…	上传图片…
 Use copied link	使用复制的链接
 Remove icon	移除图标
+Switch tabs on hover	鼠标悬停时切换标签
+Open the tab the pointer rests on	打开鼠标停留的标签
+Hover switch delay	悬停切换延迟
+How long the pointer rests on a tab	鼠标停留在标签上的时间
+Weather source	天气源
+Where the weather in the Widgets tab comes from	小组件标签页中的天气来源
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	应用
+Apps and websites pinned to the Apps tab	固定到应用标签页的应用和网页
+Pinned apps	已固定的应用
+Click a pinned app to remove it; click one below to pin it	点击已固定的应用即可移除；点击下方应用即可固定
+Apps key	应用快捷键
+Opens the Apps tab from any app	从任何应用打开应用标签页
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	暂无固定应用。在搜索中右键点击一个应用，或在设置中添加。
+No pinned apps yet.	还没有固定应用。
+Click an app below to pin it, or copy a website link and press Paste link.	点击下方应用即可固定，或复制网页链接后按 Paste link。
+No more apps found on this PC.	这台电脑上没有更多应用了。

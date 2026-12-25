@@ -239,7 +239,6 @@ Its settings are kept for the next time.	Ayarları bir sonraki sefer için sakla
 Keep on the shelf	Rafta tut
 Keep password copies	Parola kopyalarını sakla
 Keep pill	Kapsülü koru
-Keep room for the island	Ada için yer ayır
 Keep what you copy	Kopyaladıklarınızı saklayın
 Kept in the Tools tab	Araçlar sekmesinde saklandı
 Keyboard language	Klavye dili
@@ -269,7 +268,6 @@ Magnifier	Büyüteç
 Main screen	Ana ekran
 Make it…	Dönüştür…
 Make them… (one PDF for all)	Dönüştür… (hepsi tek PDF)
-Maximised and snapped windows stop below it	Büyütülmüş ve kenara yaslanmış pencereler adanın altında başlar
 Measuring…	Ölçülüyor…
 Memory	Bellek
 Microphone	Mikrofon
@@ -800,3 +798,23 @@ On the island's clock	Adacık saatinde
 Upload image…	Resim yükle…
 Use copied link	Kopyalanan bağlantıyı kullan
 Remove icon	Simgeyi kaldır
+Switch tabs on hover	Üzerine gelince sekme değiştir
+Open the tab the pointer rests on	İmlecin üzerinde durduğu sekmeyi açar
+Hover switch delay	Sekme değiştirme gecikmesi
+How long the pointer rests on a tab	İmlecin sekme üzerinde kalma süresi
+Weather source	Hava durumu kaynağı
+Where the weather in the Widgets tab comes from	Widgets sekmesindeki hava durumunun kaynağı
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	Uygulamalar
+Apps and websites pinned to the Apps tab	Uygulamalar sekmesine sabitlenmiş uygulamalar ve siteler
+Pinned apps	Sabitlenmiş uygulamalar
+Click a pinned app to remove it; click one below to pin it	Sabitlenmiş bir uygulamaya tıklayarak kaldırın; sabitlemek için aşağıdakine tıklayın
+Apps key	Uygulamalar tuşu
+Opens the Apps tab from any app	Herhangi bir uygulamadan Uygulamalar sekmesini açar
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	Sabitlenmiş uygulama yok. Arama'da birine sağ tıklayın veya Ayarlar'dan ekleyin.
+No pinned apps yet.	Henüz sabitlenmiş uygulama yok.
+Click an app below to pin it, or copy a website link and press Paste link.	Sabitlemek için aşağıdaki bir uygulamaya tıklayın veya bir web sitesi bağlantısını kopyalayıp Paste link'e basın.
+No more apps found on this PC.	Bu bilgisayarda başka uygulama bulunamadı.

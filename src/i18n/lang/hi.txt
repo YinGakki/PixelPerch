@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	एक से ज़्य�
 Start button	स्टार्ट बटन
 The Windows logo in your accent colour, or in Windows' blue	Windows लोगो आपके एक्सेंट रंग में या Windows के नीले रंग में
 Windows blue	Windows नीला
-Keep room for the island	आइलैंड के लिए जगह छोड़ें
-Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं
 Volume per app	हर ऐप का वॉल्यूम
 No app is playing sound	कोई ऐप आवाज़ नहीं चला रहा
 Length	लंबाई
@@ -800,3 +798,23 @@ On the island's clock	आइलैंड की घड़ी पर
 Upload image…	छवि अपलोड करें…
 Use copied link	कॉपी किया लिंक उपयोग करें
 Remove icon	आइकन हटाएँ
+Switch tabs on hover	होवर करने पर टैब बदलें
+Open the tab the pointer rests on	संकेतक जिस टैब पर रुके उसे खोलें
+Hover switch delay	होवर टैब बदलने की देरी
+How long the pointer rests on a tab	संकेतक कितनी देर टैब पर रुके
+Weather source	मौसम स्रोत
+Where the weather in the Widgets tab comes from	विजेट टैब में मौसम कहाँ से आता है
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	Apps
+Apps and websites pinned to the Apps tab	ऐप्स टैब में पिन किए गए ऐप और वेबसाइटें
+Pinned apps	पिन किए गए ऐप
+Click a pinned app to remove it; click one below to pin it	हटाने के लिए पिन किए गए ऐप पर क्लिक करें; पिन करने के लिए नीचे किसी पर क्लिक करें
+Apps key	ऐप्स की
+Opens the Apps tab from any app	किसी भी ऐप से ऐप्स टैब खोलें
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	कोई पिन किया गया ऐप नहीं। खोज में किसी पर राइट-क्लिक करें या सेटिंग्स में जोड़ें।
+No pinned apps yet.	अभी तक कोई पिन किया गया ऐप नहीं।
+Click an app below to pin it, or copy a website link and press Paste link.	पिन करने के लिए नीचे किसी ऐप पर क्लिक करें, या वेबसाइट लिंक कॉपी कर Paste link दबाएँ।
+No more apps found on this PC.	इस PC पर और ऐप नहीं मिले।

@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	キーボードの言語が�
 Start button	スタート ボタン
 The Windows logo in your accent colour, or in Windows' blue	Windows ロゴをアクセントカラーまたは Windows の青で表示
 Windows blue	Windows の青
-Keep room for the island	アイランド用のスペースを確保
-Maximised and snapped windows stop below it	最大化やスナップしたウィンドウはその下に収まります
 Volume per app	アプリごとの音量
 No app is playing sound	音を再生しているアプリはありません
 Length	長さ
@@ -800,3 +798,23 @@ On the island's clock	アイランドの時計に
 Upload image…	画像をアップロード…
 Use copied link	コピーしたリンクを使用
 Remove icon	アイコンを削除
+Switch tabs on hover	ホバーでタブを切り替え
+Open the tab the pointer rests on	ポインターが止まっているタブを開きます
+Hover switch delay	タブ切り替えの遅延
+How long the pointer rests on a tab	ポインターがタブに止まる時間
+Weather source	天気ソース
+Where the weather in the Widgets tab comes from	ウィジェットタブの天気の取得元
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	アプリ
+Apps and websites pinned to the Apps tab	アプリタブに固定したアプリとウェブサイト
+Pinned apps	固定したアプリ
+Click a pinned app to remove it; click one below to pin it	固定したアプリをクリックすると外れます。下のアプリをクリックすると固定されます
+Apps key	アプリキー
+Opens the Apps tab from any app	どのアプリからでもアプリタブを開きます
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	固定されたアプリはありません。検索で右クリックするか、設定で追加してください。
+No pinned apps yet.	固定されたアプリはまだありません。
+Click an app below to pin it, or copy a website link and press Paste link.	下のアプリをクリックして固定するか、ウェブサイトのリンクをコピーして Paste link を押してください。
+No more apps found on this PC.	この PC にこれ以上アプリはありません。

@@ -20,6 +20,7 @@ pub enum PanelId {
     Widgets,
     Wallpapers,
     Search,
+    Apps,
     Tools,
     Shelf,
     TaskMgr,
@@ -40,6 +41,7 @@ impl PanelId {
             PanelId::Widgets => "widgets",
             PanelId::Wallpapers => "wallpapers",
             PanelId::Search => "search",
+            PanelId::Apps => "apps",
             PanelId::Tools => "tools",
             PanelId::Shelf => "shelf",
             PanelId::TaskMgr => "taskmgr",
@@ -60,6 +62,7 @@ impl PanelId {
             "widgets" => Some(PanelId::Widgets),
             "wallpapers" => Some(PanelId::Wallpapers),
             "search" => Some(PanelId::Search),
+            "apps" => Some(PanelId::Apps),
             "tools" => Some(PanelId::Tools),
             "shelf" => Some(PanelId::Shelf),
             "taskmgr" => Some(PanelId::TaskMgr),
@@ -82,6 +85,7 @@ impl PanelId {
             PanelId::Widgets => k!("Widgets"),
             PanelId::Wallpapers => k!("Wallpapers"),
             PanelId::Search => k!("Search"),
+            PanelId::Apps => k!("Apps"),
             PanelId::Tools => k!("Tools"),
             PanelId::Shelf => k!("File shelf"),
             PanelId::TaskMgr => k!("Task Manager"),
@@ -103,6 +107,7 @@ impl PanelId {
             PanelId::Widgets => '\u{ECA5}',
             PanelId::Wallpapers => '\u{E91B}',
             PanelId::Search => '\u{E721}',
+            PanelId::Apps => '\u{E71D}',
             PanelId::Tools => '\u{E90F}',
             PanelId::Shelf => '\u{E7B8}',
             PanelId::TaskMgr => '\u{E9D9}',
@@ -190,6 +195,10 @@ pub trait Panel {
     /// The press `on_press` took is over: let go (`let_go`), or lost to
     /// another window. True: draw again.
     fn on_press_end(&mut self, _let_go: bool, _ctx: &mut Ctx) -> bool {
+        false
+    }
+    /// A right-click at a point of the island (DIPs). True: the panel used it.
+    fn on_right_click(&mut self, _x: f32, _y: f32, _ctx: &mut Ctx) -> bool {
         false
     }
     /// Where the pointer is (before a wheel turn).

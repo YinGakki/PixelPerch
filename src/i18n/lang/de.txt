@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	Bei mehreren Tastatursprache
 Start button	Start-Schaltfläche
 The Windows logo in your accent colour, or in Windows' blue	Das Windows-Logo in Ihrer Akzentfarbe oder in Windows-Blau
 Windows blue	Windows-Blau
-Keep room for the island	Platz für die Insel freihalten
-Maximised and snapped windows stop below it	Maximierte und angedockte Fenster enden darunter
 Volume per app	Lautstärke pro App
 No app is playing sound	Keine App gibt Ton aus
 Length	Länge
@@ -800,3 +798,23 @@ On the island's clock	Auf der Uhr der Insel
 Upload image…	Bild hochladen…
 Use copied link	Kopierten Link verwenden
 Remove icon	Symbol entfernen
+Switch tabs on hover	Tabs beim Überfahren wechseln
+Open the tab the pointer rests on	Öffnet die Registerkarte unter dem Zeiger
+Hover switch delay	Verzögerung beim Tabwechsel
+How long the pointer rests on a tab	Wie lange der Zeiger auf einer Registerkarte ruht
+Weather source	Wetterquelle
+Where the weather in the Widgets tab comes from	Woher das Wetter im Widgets-Tab kommt
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	Apps
+Apps and websites pinned to the Apps tab	Auf dem Apps-Tab angeheftete Apps und Websites
+Pinned apps	Angeheftete Apps
+Click a pinned app to remove it; click one below to pin it	Angeheftete App anklicken zum Entfernen; unten eine anklicken zum Anheften
+Apps key	Apps-Taste
+Opens the Apps tab from any app	Öffnet den Apps-Tab aus jeder App
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	Keine angehefteten Apps. Rechtsklicke eine in der Suche oder füge eine in den Einstellungen hinzu.
+No pinned apps yet.	Noch keine angehefteten Apps.
+Click an app below to pin it, or copy a website link and press Paste link.	Klicke unten eine App an, um sie anzuheften, oder kopiere einen Website-Link und drücke Paste link.
+No more apps found on this PC.	Keine weiteren Apps auf diesem PC gefunden.

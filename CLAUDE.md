@@ -578,7 +578,13 @@ New in 1.4.0 (2026-12-22):
   `data\ai-icons`), and can use a chosen image file or link (`[ai] icons`).
   The upstream "declined" list above names #249; this fork now does it.
   Search's web row can be switched off, or pointed at any http(s) search page
-  with `{}` for the words (`[search] web`, `web_url`).
+  with `{}` for the words (`[search] web`, `web_url`). The Apps tab (`apps/`;
+  `[apps] pins`, `[apps] key`) shows pinned apps and websites, pinned by a
+  Search result's right-click or in Settings; the open island can switch tabs
+  when the pointer rests on one (`[island] hover_tabs`, `hover_tabs_delay_ms`).
+  Weather has a source choice (`[widgets] source`: open-meteo or wttr.in). The
+  island no longer reserves a strip of the work area for itself: the old
+  `[island] reserve` is kept only so old configs parse.
 - **Calendar and weather:** a calendar that failed is tried again after one
   minute, then ever later up to the usual half hour (`RETRY` in
   `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294).

@@ -679,8 +679,6 @@ Shown when you have more than one; a click switches	Виден при неско
 Start button	Кнопка «Пуск»
 The Windows logo in your accent colour, or in Windows' blue	Логотип Windows в цвете акцента или в синем цвете Windows
 Windows blue	Синий Windows
-Keep room for the island	Оставлять место для острова
-Maximised and snapped windows stop below it	Развёрнутые и прикреплённые окна начинаются под ним
 Volume per app	Громкость приложений
 No app is playing sound	Ни одно приложение не воспроизводит звук
 Length	Длина
@@ -800,3 +798,23 @@ On the island's clock	На часах острова
 Upload image…	Загрузить изображение…
 Use copied link	Использовать скопированную ссылку
 Remove icon	Убрать значок
+Switch tabs on hover	Переключать вкладки при наведении
+Open the tab the pointer rests on	Открывает вкладку под указателем
+Hover switch delay	Задержка переключения вкладок
+How long the pointer rests on a tab	Сколько указатель находится на вкладке
+Weather source	Источник погоды
+Where the weather in the Widgets tab comes from	Откуда берётся погода на вкладке виджетов
+Open-Meteo	Open-Meteo
+wttr.in	wttr.in
+Apps	Приложения
+Apps and websites pinned to the Apps tab	Приложения и сайты, закреплённые на вкладке «Приложения»
+Pinned apps	Закреплённые приложения
+Click a pinned app to remove it; click one below to pin it	Нажмите на закреплённое приложение, чтобы убрать его; нажмите на приложение ниже, чтобы закрепить
+Apps key	Клавиша приложений
+Opens the Apps tab from any app	Открывает вкладку приложений из любого приложения
+Ctrl+Shift+A	Ctrl+Shift+A
+Ctrl+Alt+A	Ctrl+Alt+A
+No pinned apps. Right-click one in Search, or add one in Settings.	Закреплённых приложений нет. Щёлкните правой кнопкой по приложению в поиске или добавьте его в настройках.
+No pinned apps yet.	Закреплённых приложений пока нет.
+Click an app below to pin it, or copy a website link and press Paste link.	Нажмите на приложение ниже, чтобы закрепить его, или скопируйте ссылку на сайт и нажмите Paste link.
+No more apps found on this PC.	На этом ПК больше приложений не найдено.

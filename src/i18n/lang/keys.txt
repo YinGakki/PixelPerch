@@ -32,6 +32,9 @@ Anime
 App
 Appearance
 Apply
+Apps
+Apps and websites pinned to the Apps tab
+Apps key
 Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
@@ -83,6 +86,8 @@ Clear sky
 Clear unpinned?
 Clear?
 Click
+Click a pinned app to remove it; click one below to pin it
+Click an app below to pin it, or copy a website link and press Paste link.
 Click one to show or hide it in the AI tab
 Click to add
 Click-through
@@ -127,7 +132,9 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
 Counts an app's new notifications on its icon
+Ctrl+Alt+A
 Ctrl+Print Screen
+Ctrl+Shift+A
 Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
@@ -222,9 +229,11 @@ Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
 Hover
+Hover switch delay
 How fast the dock moves
 How large the app icons are
 How long the pointer rests before it opens
+How long the pointer rests on a tab
 How long volume, caps lock… popups stay
 How quickly the island opens and closes
 How thick the dock is
@@ -261,7 +270,6 @@ Its settings are kept for the next time.
 Keep on the shelf
 Keep password copies
 Keep pill
-Keep room for the island
 Keep what you copy
 Keeps the clock pill visible even when a fullscreen app is open
 Kept in the Tools tab
@@ -295,7 +303,6 @@ Magnifier
 Main screen
 Make it…
 Make them… (one PDF for all)
-Maximised and snapped windows stop below it
 Measuring…
 Memory
 Microphone
@@ -349,10 +356,13 @@ No app is playing sound
 No app matches
 No lyrics for this track
 No matches
+No more apps found on this PC.
 No more fit
 No networks found
 No output device
 No paired devices
+No pinned apps yet.
+No pinned apps. Right-click one in Search, or add one in Settings.
 No place by that name
 No screenshot
 No sound device
@@ -424,10 +434,13 @@ Open height
 Open island
 Open island key
 Open network
+Open the tab the pointer rests on
 Open width
 Open {}
+Open-Meteo
 Opens Windows' search
 Opens or closes the island from any app
+Opens the Apps tab from any app
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
 Other screen
@@ -445,6 +458,7 @@ Pick an area or a window, from any app
 Pick one, or write your own page below
 Pin to taskbar
 Pinned
+Pinned apps
 Pinned items are always kept
 PixelPerch Settings
 PixelPerch Setup
@@ -569,6 +583,7 @@ Stopped; the rest wasn't converted
 Storage
 Sunset
 Support PixelPerch
+Switch tabs on hover
 Synced lyrics
 System properties
 Tabs
@@ -690,6 +705,7 @@ Wait for this one first
 Wallpaper
 Wallpapers
 Weather
+Weather source
 Web search page
 Website
 Weekday
@@ -701,6 +717,7 @@ When a network connects or disconnects
 When nothing is playing
 When several apps have music, the island shows this one
 Where PixelPerch goes
+Where the weather in the Widgets tab comes from
 Where things are kept, and the version
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English
 Which assistants the AI tab shows
@@ -765,6 +782,7 @@ now
 permission wasn't given
 there is no app to update
 under 1 min
+wttr.in
 {} PDFs
 {} a day
 {} bytes

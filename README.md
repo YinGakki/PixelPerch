@@ -142,6 +142,7 @@ in **Settings, General**.
 |---|---|
 | **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics, on the closed island too. When several apps have something playing, dots switch between them.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings and files. Windows' own tools such as Device Manager are found too, and an open app comes to the front. Paste a path, and Enter opens that file or folder. With nothing typed, the last 10 things you opened. The web row can be turned off, or pointed at Google, Bing, DuckDuckGo, Baidu, Sogou, or any search page you choose.<br>![Search](docs/pictures/search.png) |
 | **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser. Drag the tiles into your own order, and rename the built-in ones or your own. A website shows its own icon.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
+| **Apps**: the apps and websites you pin. Right-click an app in Search to pin it, or pick apps and paste a website link in Settings. A key of its own opens it (Ctrl+Shift+A). | |
 | **Notes**: write something down. It is saved by itself.<br>![Notes](docs/pictures/notes.png) | **File shelf**: drop files on the island, go to another folder or app, and drag them out again.<br>![File shelf](docs/pictures/shelf.png) |
 | **Widgets**: weather, your drives and a timer.<br>![Widgets](docs/pictures/widgets.png) | **Wallpapers**: sections such as Calm, Nature and Space, cut to your screen. "Daily" brings a new one every day.<br>![Wallpapers](docs/pictures/wallpapers.png) |
 | **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing (the NPU too, if it has one), and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
@@ -190,8 +191,10 @@ one, or follow the mouse.
 | Space on a file in Explorer | Preview |
 | Win+1 to Win+9 | The dock's apps, while the dock is on |
 
-Search and screenshots can have other keys, or none, in Settings. Alt+Space
+Search, screenshots and Apps can have other keys, or none, in Settings. Alt+Space
 normally opens a window's menu; that comes back when you pick another key.
+With **Settings, Tabs, Switch tabs on hover** the open island switches to the tab
+the pointer rests on, after the delay you set there.
 
 ### Reminders
 
@@ -332,11 +335,12 @@ files is sent.
 |---|---|---|
 | GitHub | only with the setup file's copy: every hour, with "Look for updates" on | a request for the newest version |
 | Open-Meteo | in the Widgets tab, once you typed a place | that place |
+| wttr.in | in the Widgets tab when you pick it as the Weather source | that place |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted its link in Settings, Calendar | a request for that calendar, by its link |
 | The web search page you set (Google by default) | only when you pick "Search the web for …" | the words you typed |
-| The website you added as an AI assistant | in the AI tab, when its icon is not kept yet | a request for its page and its icon (kept in `data\ai-icons`) |
+| The website you added as an AI assistant or pinned in the Apps tab | when its icon is not kept yet | a request for its page and its icon (kept in `data\ai-icons`) |
 
 As with any website, these services see your internet address. The whole
 [privacy page](PRIVACY.md) is short, too.
