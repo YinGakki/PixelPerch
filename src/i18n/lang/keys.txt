@@ -24,6 +24,7 @@ All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
+Alt+Tab switcher
 Alt+`
 Always
 Always show clock in fullscreen
@@ -90,6 +91,7 @@ Click a pinned app to remove it; click one below to pin it
 Click an app below to pin it, or copy a website link and press Paste link.
 Click one to show or hide it in the AI tab
 Click to add
+Click to copy · Esc closes
 Click-through
 Click-through only: pointing at the clock turns it into a thin line
 Clicking an item also pastes it where you were typing
@@ -498,6 +500,7 @@ Rain
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
+Release Alt to switch · Esc to cancel
 Reminder
 Remote Desktop
 Remove
@@ -505,6 +508,7 @@ Remove PixelPerch
 Remove PixelPerch from this PC?
 Remove icon
 Removing. Windows may ask for your permission…
+Replaces Windows' Alt+Tab with a card view of open windows
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
 Restore

@@ -115,6 +115,8 @@ pub enum AppEvent {
     Screenshot { whole: bool },
     /// The open tab is done (something was opened from it).
     CloseIsland,
+    /// The Alt+Tab switcher was stepped by its key hook.
+    Switcher(crate::switcher::Signal),
     /// What looking for an update has found.
     Update(crate::update::Status),
     /// Notifications were set up from their tab, or not.

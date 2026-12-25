@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	Nhấ
 No more apps found on this PC.	Không tìm thấy thêm ứng dụng nào trên PC này.
 Keep room for the island	Chừa chỗ cho island
 Maximised and snapped windows stop below it	Cửa sổ phóng to và cửa sổ gắn cạnh sẽ dừng bên dưới nó
+Alt+Tab switcher	Trình chuyển Alt+Tab
+Replaces Windows' Alt+Tab with a card view of open windows	Thay Alt+Tab của Windows bằng chế độ thẻ của các cửa sổ đang mở
+Release Alt to switch · Esc to cancel	Thả Alt để chuyển · Esc để hủy
+Click to copy · Esc closes	Nhấp để sao chép · Esc để đóng

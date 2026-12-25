@@ -821,3 +821,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	לח�
 No more apps found on this PC.	לא נמצאו עוד אפליקציות במחשב זה.
 Keep room for the island	שמור מקום לאי
 Maximised and snapped windows stop below it	חלונות מוגדלים ומוצמדים נעצרים מתחתיו
+Alt+Tab switcher	בורר Alt+Tab
+Replaces Windows' Alt+Tab with a card view of open windows	מחליף את Alt+Tab של Windows בתצוגת כרטיסים של החלונות הפתוחים
+Release Alt to switch · Esc to cancel	שחרר Alt כדי להחליף · Esc לביטול
+Click to copy · Esc closes	לחץ להעתקה · Esc לסגירה

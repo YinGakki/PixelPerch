@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	Haz c
 No more apps found on this PC.	No se encontraron más apps en este PC.
 Keep room for the island	Reservar espacio para la isla
 Maximised and snapped windows stop below it	Las ventanas maximizadas y acopladas quedan debajo
+Alt+Tab switcher	Cambiador de Alt+Tab
+Replaces Windows' Alt+Tab with a card view of open windows	Sustituye el Alt+Tab de Windows por una vista de tarjetas de las ventanas abiertas
+Release Alt to switch · Esc to cancel	Suelta Alt para cambiar · Esc para cancelar
+Click to copy · Esc closes	Clic para copiar · Esc cierra

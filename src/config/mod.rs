@@ -1000,6 +1000,13 @@ impl Default for ScreenshotsCfg {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct SwitcherCfg {
+    /// Replace Windows' Alt+Tab with the card view of open windows.
+    pub enabled: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -1022,6 +1029,7 @@ pub struct Config {
     pub wallpapers: WallpapersCfg,
     pub search: SearchCfg,
     pub apps: AppsCfg,
+    pub switcher: SwitcherCfg,
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
@@ -1047,6 +1055,7 @@ impl Default for Config {
             wallpapers: WallpapersCfg::default(),
             search: SearchCfg::default(),
             apps: AppsCfg::default(),
+            switcher: SwitcherCfg::default(),
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),

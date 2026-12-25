@@ -9,6 +9,7 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::Ole::DROPEFFECT_COPY;
 use windows::Win32::System::SystemInformation::GetTickCount64;
+use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_ESCAPE};
 
 use super::dragout::{self, DragPayload};
 use super::imaging;
@@ -75,6 +76,10 @@ pub enum ClipAction {
     /// Keep no more copies from the app item `0` came from (#22).
     SkipApp(u64),
     DragStart(u64),
+    /// Show this picture large, with its details.
+    ViewImage(u64),
+    /// Close the picture view.
+    CloseView,
 }
 
 /// Short "how long ago" for a card footer.
@@ -128,6 +133,12 @@ fn file_name(path: &str) -> &str {
     path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
 
+/// A picture opened from its card: the item and its decoded large copy.
+struct Viewing {
+    id: u64,
+    bitmap: ID2D1Bitmap1,
+}
+
 pub struct ClipPanel {
     store: ClipStore,
     next_id: u64,
@@ -141,6 +152,8 @@ pub struct ClipPanel {
     max_items: usize,
     /// When the bin was clicked once; a second click soon after clears.
     clear_armed: Option<u64>,
+    /// The picture shown large from a card, if one is open.
+    viewing: Option<Viewing>,
 }
 
 impl ClipPanel {
@@ -160,6 +173,7 @@ impl ClipPanel {
             last_save: 0,
             max_items: max,
             clear_armed: None,
+            viewing: None,
         }
     }
 
@@ -260,6 +274,23 @@ impl ClipPanel {
                 self.thumbs.retain(|k, _| keep.contains(k));
             }
             self.thumbs.insert(id, b);
+        }
+    }
+
+    /// Opens the picture of item `id` large on the panel.
+    fn view_image(&mut self, id: u64, dev: &RenderDevice) {
+        let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
+        let Some(file) = item.image_file.as_deref() else { return };
+        let bytes = match std::fs::read(dir().join("images").join(file)) {
+            Ok(b) => b,
+            Err(e) => {
+                log::debug(&format!("clipboard image open failed: {e}"));
+                return;
+            }
+        };
+        match decode_art(dev, &bytes, 1200) {
+            Ok(art) => self.viewing = Some(Viewing { id, bitmap: art.bitmap }),
+            Err(e) => log::debug(&format!("clipboard image decode failed: {e}")),
         }
     }
 
@@ -371,7 +402,8 @@ impl ClipPanel {
         let theme = p.theme.clone();
         p.round_rect(r, CARD_R, faint(theme.text, 0x12));
         let body = RectF { x: r.x + 10.0, y: r.y + 10.0, w: r.w - 20.0, h: r.h - FOOT_H - 12.0 };
-        hits.push(HitRegion { rect: RectF { h: r.h - FOOT_H, ..r }, action: Action::Clip(ClipAction::Copy(it.id)), drag: false });
+        let tap = if matches!(it.kind, ClipKind::Image) { ClipAction::ViewImage(it.id) } else { ClipAction::Copy(it.id) };
+        hits.push(HitRegion { rect: RectF { h: r.h - FOOT_H, ..r }, action: Action::Clip(tap), drag: false });
         match it.kind {
             ClipKind::Image => match self.thumbs.get(&it.id) {
                 Some(b) => p.image(b, RectF { x: r.x + 4.0, y: r.y + 4.0, w: r.w - 8.0, h: r.h - FOOT_H - 6.0 }, CARD_R - 4.0),
@@ -438,6 +470,23 @@ impl ClipPanel {
         }
     }
 
+    fn draw_viewer(&self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
+        p.round_rect(area, CARD_R, faint(theme.text, 0x12));
+        hits.push(HitRegion { rect: area, action: Action::Clip(ClipAction::CloseView), drag: false });
+        let Some(v) = &self.viewing else { return };
+        let px = unsafe { v.bitmap.GetPixelSize() };
+        let inner = area.inset(18.0);
+        let r = fit_image((px.width as f32, px.height as f32), inner);
+        p.scaled_image(&v.bitmap, r);
+        hits.push(HitRegion { rect: r, action: Action::Clip(ClipAction::Copy(v.id)), drag: false });
+        let close = RectF { x: area.x + area.w - 34.0, y: area.y + 8.0, w: 26.0, h: 26.0 };
+        p.icon(GLYPH_DELETE, close, 12.0, theme.subtext);
+        hits.push(HitRegion { rect: close, action: Action::Clip(ClipAction::CloseView), drag: false });
+        let hint = TextStyle { size: 11.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
+        p.text(tr("Click to copy · Esc closes"), RectF { x: area.x + 8.0, y: area.y + area.h - 22.0, w: area.w - 16.0, h: 16.0 }, &hint);
+    }
+
     fn draw_empty(&self, p: &mut Painter, r: RectF) {
         let theme = p.theme.clone();
         let mid = r.y + r.h / 2.0;
@@ -473,6 +522,10 @@ impl Panel for ClipPanel {
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        if self.viewing.is_some() {
+            self.draw_viewer(p, area, hits);
+            return;
+        }
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
@@ -503,6 +556,7 @@ impl Panel for ClipPanel {
             ClipAction::Tab(k) => {
                 self.tab = *k;
                 self.scroll = 0.0;
+                self.viewing = None;
             }
             ClipAction::FocusSearch => self.search.focus(ctx.hwnd),
             ClipAction::Copy(id) => {
@@ -539,6 +593,7 @@ impl Panel for ClipPanel {
                 self.save(false);
             }
             ClipAction::Delete(id) => {
+                if self.viewing.as_ref().is_some_and(|v| v.id == *id) { self.viewing = None; }
                 let f = self.store.remove(*id);
                 self.delete_files(f.into_iter().collect());
                 self.thumbs.remove(id);
@@ -551,6 +606,7 @@ impl Panel for ClipPanel {
                     return true;
                 }
                 self.clear_armed = None;
+                self.viewing = None;
                 let files = self.store.clear_unpinned();
                 self.delete_files(files);
                 self.thumbs.retain(|_, _| false);
@@ -559,6 +615,8 @@ impl Panel for ClipPanel {
             }
             ClipAction::TogglePause => self.paused = !self.paused,
             ClipAction::DragStart(id) => self.drag_out(*id),
+            ClipAction::ViewImage(id) => self.view_image(*id, ctx.dev),
+            ClipAction::CloseView => self.viewing = None,
         }
         true
     }
@@ -596,6 +654,14 @@ impl Panel for ClipPanel {
         true
     }
 
+    fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        if self.viewing.is_some() && key == VK_ESCAPE {
+            self.viewing = None;
+            return true;
+        }
+        false
+    }
+
     fn smooth_wheel(&self) -> bool {
         true
     }
@@ -614,6 +680,13 @@ impl Drop for ClipPanel {
     fn drop(&mut self) {
         self.save(true);
     }
+}
+
+/// A picture `src` large, whole and centred in `area`.
+fn fit_image(src: (f32, f32), area: RectF) -> RectF {
+    let k = (area.w / src.0.max(1.0)).min(area.h / src.1.max(1.0)).min(1.0);
+    let (w, h) = (src.0 * k, src.1 * k);
+    RectF { x: area.x + (area.w - w) / 2.0, y: area.y + (area.h - h) / 2.0, w, h }
 }
 
 fn overlaps(a: RectF, b: RectF) -> bool {
@@ -677,4 +750,13 @@ mod tests {
             c.draw(p, area, hits);
         });
     }
+    #[test]
+    fn a_picture_fits_whole_inside_a_viewer_area() {
+        let a = fit_image((100.0, 50.0), RectF { x: 0.0, y: 0.0, w: 200.0, h: 200.0 });
+        assert_eq!((a.w, a.h), (200.0, 100.0));
+        assert_eq!(a.y, 50.0);
+        let b = fit_image((50.0, 50.0), RectF { x: 0.0, y: 0.0, w: 200.0, h: 200.0 });
+        assert_eq!((b.w, b.h), (50.0, 50.0));
+    }
+
 }

@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	Klick
 No more apps found on this PC.	Keine weiteren Apps auf diesem PC gefunden.
 Keep room for the island	Platz für die Insel freihalten
 Maximised and snapped windows stop below it	Maximierte und angedockte Fenster enden darunter
+Alt+Tab switcher	Alt+Tab-Umschalter
+Replaces Windows' Alt+Tab with a card view of open windows	Ersetzt Windows' Alt+Tab durch eine Kartenansicht offener Fenster
+Release Alt to switch · Esc to cancel	Alt loslassen zum Wechseln · Esc zum Abbrechen
+Click to copy · Esc closes	Klicken zum Kopieren · Esc schließt

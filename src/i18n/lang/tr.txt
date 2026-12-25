@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	Sabit
 No more apps found on this PC.	Bu bilgisayarda başka uygulama bulunamadı.
 Keep room for the island	Ada için yer ayır
 Maximised and snapped windows stop below it	Büyütülmüş ve kenara yaslanmış pencereler adanın altında başlar
+Alt+Tab switcher	Alt+Tab değiştirici
+Replaces Windows' Alt+Tab with a card view of open windows	Windows Alt+Tab'ını açık pencerelerin kart görünümüyle değiştirir
+Release Alt to switch · Esc to cancel	Değiştirmek için Alt'ı bırakın · İptal için Esc
+Click to copy · Esc closes	Kopyalamak için tıkla · Esc kapatır

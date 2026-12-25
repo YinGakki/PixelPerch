@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	Cliqu
 No more apps found on this PC.	Aucune autre application trouvée sur ce PC.
 Keep room for the island	Réserver de la place pour l'îlot
 Maximised and snapped windows stop below it	Les fenêtres agrandies et ancrées s'arrêtent en dessous
+Alt+Tab switcher	Sélecteur Alt+Tab
+Replaces Windows' Alt+Tab with a card view of open windows	Remplace l’Alt+Tab de Windows par une vue en cartes des fenêtres ouvertes
+Release Alt to switch · Esc to cancel	Relâchez Alt pour changer · Échap pour annuler
+Click to copy · Esc closes	Cliquez pour copier · Échap ferme

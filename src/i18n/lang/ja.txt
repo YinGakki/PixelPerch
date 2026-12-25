@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	下�
 No more apps found on this PC.	この PC にこれ以上アプリはありません。
 Keep room for the island	アイランド用のスペースを確保
 Maximised and snapped windows stop below it	最大化やスナップしたウィンドウはその下に収まります
+Alt+Tab switcher	Alt+Tab スイッチャー
+Replaces Windows' Alt+Tab with a card view of open windows	Windows の Alt+Tab をウィンドウのカード表示に置き換えます
+Release Alt to switch · Esc to cancel	Alt を離して切り替え · Esc でキャンセル
+Click to copy · Esc closes	クリックでコピー · Esc で閉じる

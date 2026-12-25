@@ -583,7 +583,10 @@ New in 1.4.0 (2026-12-22):
   Search result's right-click or in Settings; the open island can switch tabs
   when the pointer rests on one (`[island] hover_tabs`, `hover_tabs_delay_ms`).
   Weather has a source choice (`[widgets] source`: open-meteo or wttr.in). The
-  island's optional top strip (`[island] reserve`) is kept.
+  island's optional top strip (`[island] reserve`) is kept. An independent
+  Alt+Tab card switcher lives in `src/switcher.rs`, off by default
+  (`[switcher] enabled`): its own low-level hook and window replace Windows'
+  Alt+Tab. The Clipboard tab opens an image large on a click (Esc closes).
 - **Calendar and weather:** a calendar that failed is tried again after one
   minute, then ever later up to the usual half hour (`RETRY` in
   `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294).

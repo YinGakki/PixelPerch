@@ -219,6 +219,10 @@ pub struct App {
     tab_slide: TabSlide,
     /// The tab under the pointer, and when it should be switched to.
     hover_tab: Option<(PanelId, u64)>,
+    /// The Alt+Tab card view, while it is open.
+    switcher: Option<crate::switcher::Switch>,
+    /// The low-level hook that watches for Alt+Tab when the switcher is on.
+    switch_hook: Option<crate::window::keyhook::KeyHook>,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -563,6 +567,8 @@ impl App {
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
             hover_tab: None,
+            switcher: None,
+            switch_hook: None,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -675,6 +681,17 @@ impl App {
         } else if self.preview.is_none() {
             self.preview = Some(Preview::start(self.tx.clone(), TIMER_PREVIEW));
         }
+        if self.cfg.current.switcher.enabled {
+            if self.switch_hook.is_none() {
+                self.switch_hook = crate::switcher::start_hook(self.tx.clone())
+                    .inspect_err(|e| log::debug(&format!("switcher hook: {e}")))
+                    .ok();
+            }
+        } else {
+            self.switch_hook = None;
+            self.switcher = None;
+            crate::switcher::reset();
+        }
     }
 
     /// Asks Windows for the keys in the settings.
@@ -742,6 +759,54 @@ impl App {
             self.collapse();
         } else {
             self.show_tab(PanelId::Apps);
+        }
+    }
+
+    /// One step of the Alt+Tab switcher: open it, move the highlight,
+    /// switch to the chosen window, or put it away.
+    fn on_switch(&mut self, sig: crate::switcher::Signal) {
+        use crate::switcher::Signal;
+        match sig {
+            Signal::Open { back } | Signal::Next { back } => {
+                if self.switcher.is_none() {
+                    self.open_switcher(back);
+                    return;
+                }
+                if let Some(s) = self.switcher.as_mut() {
+                    s.step(back);
+                }
+                if let Some(s) = self.switcher.as_ref() {
+                    let theme = self.cfg.current.active_theme().clone();
+                    s.draw(&self.dev, &self.text, &theme);
+                }
+            }
+            Signal::Commit => {
+                if let Some(s) = self.switcher.take() {
+                    let hwnd = s.selected_hwnd();
+                    drop(s);
+                    if let Some(h) = hwnd {
+                        crate::taskbar::winwatch::activate(h);
+                    }
+                }
+            }
+            Signal::Cancel => self.switcher = None,
+        }
+    }
+
+    fn open_switcher(&mut self, back: bool) {
+        let entries = crate::switcher::entries();
+        if entries.is_empty() {
+            return;
+        }
+        crate::ui::app_icons::start(self.tx.clone());
+        let theme = self.cfg.current.active_theme().clone();
+        match crate::switcher::Switch::open(&self.dev, &theme, self.monitor.rect, self.monitor.scale, entries, back) {
+            Ok(s) => {
+                s.draw(&self.dev, &self.text, &theme);
+                s.show();
+                self.switcher = Some(s);
+            }
+            Err(e) => log::debug(&format!("switcher: {e}")),
         }
     }
 
@@ -1752,6 +1817,7 @@ impl App {
             AppEvent::Run(cmd) => self.run_tray(cmd),
             AppEvent::OpenControls => self.open_controls(),
             AppEvent::CloseIsland => self.collapse(),
+            AppEvent::Switcher(sig) => self.on_switch(sig),
             AppEvent::Tool(n) => {
                 self.on_tool(&n);
                 self.route_to_panels(&AppEvent::Tool(n));

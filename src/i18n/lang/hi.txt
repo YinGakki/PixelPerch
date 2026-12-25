@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	प�
 No more apps found on this PC.	इस PC पर और ऐप नहीं मिले।
 Keep room for the island	आइलैंड के लिए जगह छोड़ें
 Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं
+Alt+Tab switcher	Alt+Tab स्विचर
+Replaces Windows' Alt+Tab with a card view of open windows	खुले विंडो के कार्ड दृश्य से Windows के Alt+Tab को बदलता है
+Release Alt to switch · Esc to cancel	बदलने के लिए Alt छोड़ें · रद्द करने के लिए Esc
+Click to copy · Esc closes	कॉपी करने के लिए क्लिक करें · Esc बंद करता है

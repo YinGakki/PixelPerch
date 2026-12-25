@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	На�
 No more apps found on this PC.	На этом ПК больше приложений не найдено.
 Keep room for the island	Оставлять место для острова
 Maximised and snapped windows stop below it	Развёрнутые и прикреплённые окна начинаются под ним
+Alt+Tab switcher	Переключатель Alt+Tab
+Replaces Windows' Alt+Tab with a card view of open windows	Заменяет Alt+Tab в Windows карточным представлением открытых окон
+Release Alt to switch · Esc to cancel	Отпустите Alt для переключения · Esc — отмена
+Click to copy · Esc closes	Нажмите, чтобы скопировать · Esc — закрыть

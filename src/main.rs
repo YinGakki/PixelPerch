@@ -25,6 +25,7 @@ mod music;
 mod net;
 mod panels;
 mod settings;
+mod switcher;
 mod shelf;
 mod setup;
 mod store;

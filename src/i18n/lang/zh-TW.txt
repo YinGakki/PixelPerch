@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	點�
 No more apps found on this PC.	這台電腦上沒有更多應用程式了。
 Keep room for the island	為靈動島預留空間
 Maximised and snapped windows stop below it	最大化和貼齊的視窗會停在它下方
+Alt+Tab switcher	Alt+Tab 切換器
+Replaces Windows' Alt+Tab with a card view of open windows	以卡片檢視顯示開啟中的視窗，取代 Windows 的 Alt+Tab
+Release Alt to switch · Esc to cancel	放開 Alt 切換 · Esc 取消
+Click to copy · Esc closes	點擊複製 · Esc 關閉

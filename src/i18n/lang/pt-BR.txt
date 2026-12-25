@@ -820,3 +820,7 @@ Click an app below to pin it, or copy a website link and press Paste link.	Cliqu
 No more apps found on this PC.	Nenhum outro app encontrado neste PC.
 Keep room for the island	Reservar espaço para a ilha
 Maximised and snapped windows stop below it	Janelas maximizadas e encaixadas ficam abaixo dela
+Alt+Tab switcher	Alternador de Alt+Tab
+Replaces Windows' Alt+Tab with a card view of open windows	Substitui o Alt+Tab do Windows por uma visão em cartões das janelas abertas
+Release Alt to switch · Esc to cancel	Solte Alt para trocar · Esc para cancelar
+Click to copy · Esc closes	Clique para copiar · Esc fecha
