@@ -446,7 +446,6 @@ Open {}
 Open-Meteo
 Opens Windows' search
 Opens or closes the island from any app
-Opens the Apps tab from any app; click to type a key, or off
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
 Other screen
@@ -823,3 +822,15 @@ wttr.in
 {}d
 {}h
 {}m
+Already pinned to Apps
+Daily wallpaper updates
+Enter a web link first to fetch its site icon.
+How many apps the Task Manager tab lists
+Opens the Apps tab from any app; click to press a key, or off
+Pinned {} to Apps
+Preview
+Quick file preview with Space
+Screenshot key and clipboard copy
+Screenshots
+Search key and web search engine
+Weather units and data source
