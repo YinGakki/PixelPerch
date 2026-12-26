@@ -702,20 +702,17 @@ pub fn pages() -> Vec<Page> {
             colour: Rgba(0xFF, 0x37, 0x5F, 0xFF),
             rows: vec![
                 row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)),
+                row(
+                    k!("Task Manager order"),
+                    "",
+                    Control::Choice {
+                        table: "taskmgr",
+                        key: "sort",
+                        options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
+                        get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
+                    },
+                ),
             ],
-        },
-                    row(
-                        k!("Task Manager order"),
-                        "",
-                        Control::Choice {
-                            table: "taskmgr",
-                            key: "sort",
-                            options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
-                            get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
-                        },
-                    ),
-                ])
-                .collect(),
         },
         Page {
             title: k!("Apps"),
