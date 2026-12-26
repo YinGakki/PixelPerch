@@ -585,79 +585,125 @@ pub fn pages() -> Vec<Page> {
                         k!("How long the pointer rests on a tab"),
                         slider("island", "hover_tabs_delay_ms", 50.0, 1000.0, 50.0, " ms", |c| c.island.hover_tabs_delay_ms as f32),
                     ),
-                    row(
-                        k!("Search key"),
-                        k!("Opens the Search tab from any app"),
-                        Control::Choice {
-                            table: "search",
-                            key: "key",
-                            options: SEARCH_KEYS,
-                            get: |c| chosen_key(SEARCH_KEYS, c.search.key),
-                        },
-                    ).apart(),
-                    row(
-                        k!("Search the web"),
-                        k!("Offers “Search the web for …” in the Search tab"),
-                        toggle("search", "web", |c| c.search.web),
-                    ),
-                    row(
-                        k!("Search engine"),
-                        k!("Pick one, or write your own page below"),
-                        Control::Choice {
-                            table: "search",
-                            key: "web_url",
-                            options: SEARCH_ENGINES,
-                            get: web_url,
-                        },
-                    ),
-                    row(
-                        k!("Web search page"),
-                        k!("The page it opens, with a pair of braces where the typed words go"),
-                        Control::WebUrl {
-                            table: "search",
-                            key: "web_url",
-                            get: web_url,
-                        },
-                    ),
-                    row(
-                        k!("Apps key"),
-                        k!("Opens the Apps tab from any app; click to type a key, or off"),
-                        Control::Hotkey { table: "apps", key: "key", get: |c| c.apps.key },
-                    ).apart(),
-                    row(
-                        k!("Screenshot key"),
-                        k!("Pick an area or a window, from any app"),
-                        Control::Choice {
-                            table: "screenshots",
-                            key: "key",
-                            options: SHOT_KEYS,
-                            get: |c| chosen_key(SHOT_KEYS, c.screenshots.key),
-                        },
-                    ),
-                    row(k!("Copy screenshots"), k!("Ready to paste; each one is saved in your Screenshots folder too"), toggle("screenshots", "copy", |c| c.screenshots.copy)),
-                    row(k!("Preview files with Space"), k!("In Explorer and on the desktop; arrow keys go on, Space or Esc closes"), toggle("preview", "enabled", |c| c.preview.enabled)).apart(),
-                    row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
-                    row(
-                        k!("Temperature"),
-                        k!("For the weather in the Widgets tab"),
-                        Control::Choice {
-                            table: "widgets",
-                            key: "units",
-                            options: &[("auto", k!("Auto")), ("celsius", "°C"), ("fahrenheit", "°F")],
-                            get: |c| c.widgets.units.name(),
-                        },
-                    ),
-                    row(
-                        k!("Weather source"),
-                        k!("Where the weather in the Widgets tab comes from"),
-                        Control::Choice {
-                            table: "widgets",
-                            key: "source",
-                            options: &[("open-meteo", k!("Open-Meteo")), ("wttr", k!("wttr.in")), ("met-no", k!("MET Norway"))],
-                            get: |c| c.widgets.source.name(),
-                        },
-                    ),
-                    row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
+                ])
+                .collect(),
+        },
+        Page {
+            title: k!("Search"),
+            glyph: '\u{E721}',
+            subtitle: k!("Search key and web search engine"),
+            colour: Rgba(0x0A, 0x84, 0xFF, 0xFF),
+            rows: vec![
+                row(
+                    k!("Search key"),
+                    k!("Opens the Search tab from any app"),
+                    Control::Choice {
+                        table: "search",
+                        key: "key",
+                        options: SEARCH_KEYS,
+                        get: |c| chosen_key(SEARCH_KEYS, c.search.key),
+                    },
+                ),
+                row(
+                    k!("Search the web"),
+                    k!("Offers “Search the web for …” in the Search tab"),
+                    toggle("search", "web", |c| c.search.web),
+                ),
+                row(
+                    k!("Search engine"),
+                    k!("Pick one, or write your own page below"),
+                    Control::Choice {
+                        table: "search",
+                        key: "web_url",
+                        options: SEARCH_ENGINES,
+                        get: web_url,
+                    },
+                ),
+                row(
+                    k!("Web search page"),
+                    k!("The page it opens, with a pair of braces where the typed words go"),
+                    Control::WebUrl {
+                        table: "search",
+                        key: "web_url",
+                        get: web_url,
+                    },
+                ),
+            ],
+        },
+        Page {
+            title: k!("Screenshots"),
+            glyph: '\u{E722}',
+            subtitle: k!("Screenshot key and clipboard copy"),
+            colour: Rgba(0xFF, 0x9F, 0x0A, 0xFF),
+            rows: vec![
+                row(
+                    k!("Screenshot key"),
+                    k!("Pick an area or a window, from any app"),
+                    Control::Choice {
+                        table: "screenshots",
+                        key: "key",
+                        options: SHOT_KEYS,
+                        get: |c| chosen_key(SHOT_KEYS, c.screenshots.key),
+                    },
+                ),
+                row(k!("Copy screenshots"), k!("Ready to paste; each one is saved in your Screenshots folder too"), toggle("screenshots", "copy", |c| c.screenshots.copy)),
+            ],
+        },
+        Page {
+            title: k!("Preview"),
+            glyph: '\u{E8A0}',
+            subtitle: k!("Quick file preview with Space"),
+            colour: Rgba(0x5E, 0x5C, 0xE6, 0xFF),
+            rows: vec![
+                row(k!("Preview files with Space"), k!("In Explorer and on the desktop; arrow keys go on, Space or Esc closes"), toggle("preview", "enabled", |c| c.preview.enabled)),
+            ],
+        },
+        Page {
+            title: k!("Wallpapers"),
+            glyph: '\u{E91B}',
+            subtitle: k!("Daily wallpaper updates"),
+            colour: Rgba(0xBF, 0x5A, 0xF2, 0xFF),
+            rows: vec![
+                row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
+            ],
+        },
+        Page {
+            title: k!("Widgets"),
+            glyph: '\u{E753}',
+            subtitle: k!("Weather units and data source"),
+            colour: Rgba(0x30, 0xB0, 0xC7, 0xFF),
+            rows: vec![
+                row(
+                    k!("Temperature"),
+                    k!("For the weather in the Widgets tab"),
+                    Control::Choice {
+                        table: "widgets",
+                        key: "units",
+                        options: &[("auto", k!("Auto")), ("celsius", "°C"), ("fahrenheit", "°F")],
+                        get: |c| c.widgets.units.name(),
+                    },
+                ),
+                row(
+                    k!("Weather source"),
+                    k!("Where the weather in the Widgets tab comes from"),
+                    Control::Choice {
+                        table: "widgets",
+                        key: "source",
+                        options: &[("open-meteo", k!("Open-Meteo")), ("wttr", k!("wttr.in")), ("met-no", k!("MET Norway"))],
+                        get: |c| c.widgets.source.name(),
+                    },
+                ),
+            ],
+        },
+        Page {
+            title: k!("Task Manager"),
+            glyph: '\u{E9D9}',
+            subtitle: k!("How many apps the Task Manager tab lists"),
+            colour: Rgba(0xFF, 0x37, 0x5F, 0xFF),
+            rows: vec![
+                row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)),
+            ],
+        },
                     row(
                         k!("Task Manager order"),
                         "",
@@ -682,6 +728,11 @@ pub fn pages() -> Vec<Page> {
                     k!("Click a pinned app to remove it; click one below to pin it"),
                     Control::AppPins,
                 ),
+                row(
+                    k!("Apps key"),
+                    k!("Opens the Apps tab from any app; click to press a key, or off"),
+                    Control::Hotkey { table: "apps", key: "key", get: |c| c.apps.key },
+                ).apart(),
             ],
         },
         Page {

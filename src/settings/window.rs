@@ -525,6 +525,14 @@ impl Win {
                             self.redraw();
                         }
                     }
+                } else if which == Some(Editing::Key) {
+                    if let Some(combo) = capture_hotkey(key) {
+                        self.view.key_field.text = combo;
+                        self.view.key_field.cursor = self.view.key_field.text.chars().count();
+                        self.view.key_problem = None;
+                        self.redraw();
+                        return LRESULT(0);
+                    }
                 } else if key == b'V' as u16 && unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) } < 0 {
                     if let Some(text) = crate::clipboard::watch::read_text(self.hwnd) {
                         match which {
@@ -975,17 +983,22 @@ impl Win {
                 }
             }
             AppsHit::IconLink => {
-                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
-                let text = text.trim().to_string();
-                let lower = text.to_ascii_lowercase();
+                let raw = self.view.target_field.text.trim().to_string();
+                let lower = raw.to_ascii_lowercase();
                 if lower.starts_with("http://") || lower.starts_with("https://") {
-                    self.set_ai_icon(Some(text.clone()));
+                    let host = raw.split("://").nth(1).unwrap_or("").split('/').next().unwrap_or("");
+                    let favicon = if host.is_empty() {
+                        raw.clone()
+                    } else {
+                        format!("https://icons.duckduckgo.com/ip3/{host}.ico")
+                    };
+                    self.set_ai_icon(Some(favicon.clone()));
                     self.view.icon_said = Some(tr("Checking the link…").to_string());
-                    self.view.icon_wait = Some(text.clone());
-                    crate::ai::icons::reload(&text);
+                    self.view.icon_wait = Some(favicon.clone());
+                    crate::ai::icons::reload(&favicon);
                     self.redraw();
                 } else {
-                    self.view.name_problem = Some(tr("The clipboard has no link or program path.").to_string());
+                    self.view.name_problem = Some(tr("Enter a web link first to fetch its site icon.").to_string());
                     self.redraw();
                 }
             }
@@ -1627,7 +1640,64 @@ impl View {
         }
     }
 
-    /// A hotkey field and Apply; click to type the key in Settings.
+    /// Turns a WM_KEYDOWN virtual key + held modifiers into a hotkey string.
+fn capture_hotkey(vk: u16) -> Option<String> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        VK_BACK, VK_DELETE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU, VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE,
+    };
+    if matches!(
+        vk,
+        x if x == VK_CONTROL.0
+            || x == VK_LCONTROL.0
+            || x == VK_RCONTROL.0
+            || x == VK_SHIFT.0
+            || x == VK_LSHIFT.0
+            || x == VK_RSHIFT.0
+            || x == VK_MENU.0
+            || x == VK_LMENU.0
+            || x == VK_RMENU.0
+            || x == VK_LWIN.0
+            || x == VK_RWIN.0
+    ) {
+        return None;
+    }
+    let held = |k: u16| unsafe { (GetAsyncKeyState(k as i32) as u16 & 0x8000) != 0 };
+    let ctrl = held(VK_CONTROL.0);
+    let alt = held(VK_MENU.0);
+    let shift = held(VK_SHIFT.0);
+    let win = held(VK_LWIN.0) || held(VK_RWIN.0);
+    if !ctrl && !alt && !shift && !win && (vk == VK_BACK.0 || vk == VK_DELETE.0) {
+        return Some("off".into());
+    }
+    let key_name = match vk {
+        x if x == VK_SPACE.0 => "Space".to_string(),
+        0x30..=0x39 => ((vk as u8) as char).to_string(),
+        0x41..=0x5A => ((vk as u8) as char).to_string(),
+        0x70..=0x7B => format!("F{}", vk - 0x6F),
+        0xC0 => "`".to_string(),
+        _ => return None,
+    };
+    let mut parts = Vec::new();
+    if ctrl {
+        parts.push("Ctrl");
+    }
+    if alt {
+        parts.push("Alt");
+    }
+    if shift {
+        parts.push("Shift");
+    }
+    if win {
+        parts.push("Win");
+    }
+    if parts.is_empty() && key_name.len() == 1 {
+        return None;
+    }
+    parts.push(&key_name);
+    Some(parts.join("+"))
+}
+
+/// A hotkey field and Apply; click to type the key in Settings.
     fn draw_hotkey(&self, p: &mut Painter, r: RectF, get: fn(&Config) -> crate::window::hotkeys::Hotkey, hits: &mut Vec<(RectF, Hit)>) {
         let apply_w = widgets::button_width(p, tr("Apply"));
         let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };

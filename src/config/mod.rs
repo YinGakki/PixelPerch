@@ -987,7 +987,7 @@ pub struct AppsCfg {
 
 impl Default for AppsCfg {
     fn default() -> Self {
-        Self { pins: Vec::new(), key: Hotkey::parse("ctrl+shift+a").unwrap_or_default() }
+        Self { pins: Vec::new(), key: Hotkey::parse("ctrl+space").unwrap_or_default() }
     }
 }
 

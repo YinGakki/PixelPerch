@@ -82,7 +82,7 @@ pub fn fahrenheit(unit: TempUnit, country: &str) -> bool {
     match unit {
         TempUnit::Celsius => false,
         TempUnit::Fahrenheit => true,
-        TempUnit::Auto => FAHRENHEIT.contains(&country),
+        TempUnit::Auto => !matches!(crate::i18n::current(), crate::i18n::Lang::ZhCn | crate::i18n::Lang::ZhTw) && FAHRENHEIT.contains(&country),
     }
 }
 

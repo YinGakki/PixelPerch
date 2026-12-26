@@ -90,6 +90,8 @@ pub struct SearchPanel {
     web_meant: bool,
     /// The rows that are apps and can be pinned with a right-click.
     pin_spots: Vec<(RectF, usize)>,
+    /// Short feedback shown after pinning an app with a right-click.
+    pin_notice: Option<(String, u64)>,
     /// The selected result couldn't be opened.
     failed: bool,
     /// How far the list is scrolled (DIP), the room it has, and the row that
@@ -457,11 +459,16 @@ impl SearchPanel {
     fn pin(&mut self, i: usize, ctx: &mut Ctx) {
         let Some(found) = self.found.get(i) else { return };
         let Some(new) = crate::apps::from_found(found) else { return };
-        let Some(list) = crate::apps::pins_after_adding(ctx.cfg, new) else { return };
+        let name = new.name.clone();
+        let Some(list) = crate::apps::pins_after_adding(ctx.cfg, new) else {
+            self.pin_notice = Some((tr("Already pinned to Apps").into(), now_ms() + 2000));
+            return;
+        };
         if let Err(e) = crate::settings::edit::save_key("apps", "pins", &crate::ai::apps_toml(&list)) {
             log::debug(&format!("pinning an app failed: {e}"));
             return;
         }
+        self.pin_notice = Some((trf("Pinned {} to Apps", &[&name]), now_ms() + 2000));
         ctx.tx.send(AppEvent::ConfigChanged);
     }
 }
@@ -548,6 +555,18 @@ impl Panel for SearchPanel {
             }
         }
         p.pop_clip();
+        if let Some((msg, until)) = &self.pin_notice {
+            if now_ms() < *until {
+                let theme = p.theme.clone();
+                let st = TextStyle { size: 11.5, color: theme.text, align: Align::Center, ..TextStyle::default() };
+                let w = (p.text_width(msg, &st) + 24.0).min(area.w - 20.0);
+                let pill = RectF { x: area.x + (area.w - w) / 2.0, y: area.y + area.h - 32.0, w, h: 24.0 };
+                p.round_rect(pill, 12.0, faint(theme.accent, 0xCC));
+                p.text(msg, pill, &st);
+            } else {
+                // Keep draw(&self) pure; stale notice simply stops showing.
+            }
+        }
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
