@@ -23,6 +23,7 @@ All
 All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
+Already pinned to Apps
 Alt+Space
 Alt+Tab switcher
 Alt+`
@@ -140,6 +141,7 @@ Ctrl+Shift+Space
 Ctrl+Space
 DISK
 Daily
+Daily wallpaper updates
 Data & about
 Data folder
 Data usage
@@ -170,6 +172,7 @@ Empty pill
 End
 End task
 Energy saver
+Enter a web link first to fetch its site icon.
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Environment variables
 Events from the calendars you use
@@ -235,6 +238,7 @@ How large the app icons are
 How long the pointer rests before it opens
 How long the pointer rests on a tab
 How long volume, caps lock… popups stay
+How many apps the Task Manager tab lists
 How quickly the island opens and closes
 How thick the dock is
 How thick the line is over maximised windows
@@ -446,6 +450,7 @@ Open {}
 Open-Meteo
 Opens Windows' search
 Opens or closes the island from any app
+Opens the Apps tab from any app; click to press a key, or off
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
 Other screen
@@ -465,6 +470,7 @@ Pin to taskbar
 Pinned
 Pinned apps
 Pinned items are always kept
+Pinned {} to Apps
 PixelPerch Settings
 PixelPerch Setup
 PixelPerch is removed
@@ -484,6 +490,7 @@ Popups
 Power and battery
 Power plans
 Press Enter to save
+Preview
 Preview files with Space
 Printers and scanners
 Privacy and security
@@ -493,6 +500,7 @@ Project page
 Push the pointer against the edge to bring the dock back
 Quick
 Quick Controls
+Quick file preview with Space
 Quick settings
 Quick settings button
 Quit
@@ -528,11 +536,14 @@ Screen {}
 Screens
 Screenshot
 Screenshot key
+Screenshot key and clipboard copy
 Screenshot taken
+Screenshots
 Scroll over the dock to turn the volume
 Search
 Search engine
 Search key
+Search key and web search engine
 Search on the dock
 Search the web
 Search the web for “{}”
@@ -715,6 +726,7 @@ Wallpaper
 Wallpapers
 Weather
 Weather source
+Weather units and data source
 Web link or program path
 Web search page
 Website
@@ -822,15 +834,3 @@ wttr.in
 {}d
 {}h
 {}m
-Already pinned to Apps
-Daily wallpaper updates
-Enter a web link first to fetch its site icon.
-How many apps the Task Manager tab lists
-Opens the Apps tab from any app; click to press a key, or off
-Pinned {} to Apps
-Preview
-Quick file preview with Space
-Screenshot key and clipboard copy
-Screenshots
-Search key and web search engine
-Weather units and data source

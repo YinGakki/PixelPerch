@@ -822,7 +822,6 @@ Replaces Windows' Alt+Tab with a card view of open windows	Windows Alt+Tab을 �
 Release Alt to switch · Esc to cancel	Alt를 놓으면 전환 · Esc로 취소
 Click to copy · Esc closes	클릭하여 복사 · Esc로 닫기
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	유효한 키가 아닙니다. 예: Ctrl+Shift+A, alt+space 또는 off. 문자에는 Ctrl, Alt, Shift 또는 Win이 필요합니다.
-Opens the Apps tab from any app; click to type a key, or off	어느 앱에서든 앱 탭을 엽니다. 클릭하여 키 또는 off를 입력하세요
 e.g. Ctrl+Shift+A or off	예: Ctrl+Shift+A 또는 off
 MET Norway	MET Norway
 No icon was read from that link.	이 링크에서 아이콘을 읽지 못했습니다.
@@ -830,3 +829,15 @@ Not a web address or a program path.	웹 주소나 프로그램 경로가 아닙
 The icon was read from the link.	링크에서 아이콘을 읽었습니다.
 Use my location	내 위치 사용
 Web link or program path	웹 링크 또는 프로그램 경로
+Already pinned to Apps	Already pinned to Apps
+Daily wallpaper updates	Daily wallpaper updates
+Enter a web link first to fetch its site icon.	Enter a web link first to fetch its site icon.
+How many apps the Task Manager tab lists	How many apps the Task Manager tab lists
+Opens the Apps tab from any app; click to press a key, or off	Opens the Apps tab from any app; click to press a key, or off
+Pinned {} to Apps	Pinned {} to Apps
+Preview	Preview
+Quick file preview with Space	Quick file preview with Space
+Screenshot key and clipboard copy	Screenshot key and clipboard copy
+Screenshots	Screenshots
+Search key and web search engine	Search key and web search engine
+Weather units and data source	Weather units and data source

@@ -823,7 +823,6 @@ Replaces Windows' Alt+Tab with a card view of open windows	מחליף את Alt+T
 Release Alt to switch · Esc to cancel	שחרר Alt כדי להחליף · Esc לביטול
 Click to copy · Esc closes	לחץ להעתקה · Esc לסגירה
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	מקש לא תקין: השתמש למשל ב-Ctrl+Shift+A, alt+space או off. אותיות דורשות Ctrl, Alt, Shift או Win.
-Opens the Apps tab from any app; click to type a key, or off	פותח את כרטיסיית האפליקציות מכל אפליקציה; לחץ כדי להקליד מקש או off
 e.g. Ctrl+Shift+A or off	למשל Ctrl+Shift+A או off
 MET Norway	MET Norway
 No icon was read from that link.	לא ניתן לקרוא סמל מהקישור הזה.
@@ -831,3 +830,15 @@ Not a web address or a program path.	זה לא כתובת אינטרנט או נ
 The icon was read from the link.	הסמל נקרא מהקישור.
 Use my location	השתמש במיקום שלי
 Web link or program path	קישור אינטרנט או נתיב תוכנית
+Already pinned to Apps	Already pinned to Apps
+Daily wallpaper updates	Daily wallpaper updates
+Enter a web link first to fetch its site icon.	Enter a web link first to fetch its site icon.
+How many apps the Task Manager tab lists	How many apps the Task Manager tab lists
+Opens the Apps tab from any app; click to press a key, or off	Opens the Apps tab from any app; click to press a key, or off
+Pinned {} to Apps	Pinned {} to Apps
+Preview	Preview
+Quick file preview with Space	Quick file preview with Space
+Screenshot key and clipboard copy	Screenshot key and clipboard copy
+Screenshots	Screenshots
+Search key and web search engine	Search key and web search engine
+Weather units and data source	Weather units and data source

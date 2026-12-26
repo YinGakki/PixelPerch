@@ -822,7 +822,6 @@ Replaces Windows' Alt+Tab with a card view of open windows	Remplace l’Alt+Tab 
 Release Alt to switch · Esc to cancel	Relâchez Alt pour changer · Échap pour annuler
 Click to copy · Esc closes	Cliquez pour copier · Échap ferme
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	Raccourci invalide : utilisez par ex. Ctrl+Shift+A, alt+space ou off. Les lettres exigent Ctrl, Alt, Shift ou Win.
-Opens the Apps tab from any app; click to type a key, or off	Ouvre l’onglet Apps depuis n’importe quelle application ; cliquez pour saisir une touche ou off
 e.g. Ctrl+Shift+A or off	p. ex. Ctrl+Shift+A ou off
 MET Norway	MET Norway
 No icon was read from that link.	Aucune icône n’a pu être lue depuis ce lien.
@@ -830,3 +829,15 @@ Not a web address or a program path.	Ce n’est ni une adresse web ni un chemin 
 The icon was read from the link.	L’icône a été lue depuis le lien.
 Use my location	Utiliser ma position
 Web link or program path	Lien web ou chemin de programme
+Already pinned to Apps	Already pinned to Apps
+Daily wallpaper updates	Daily wallpaper updates
+Enter a web link first to fetch its site icon.	Enter a web link first to fetch its site icon.
+How many apps the Task Manager tab lists	How many apps the Task Manager tab lists
+Opens the Apps tab from any app; click to press a key, or off	Opens the Apps tab from any app; click to press a key, or off
+Pinned {} to Apps	Pinned {} to Apps
+Preview	Preview
+Quick file preview with Space	Quick file preview with Space
+Screenshot key and clipboard copy	Screenshot key and clipboard copy
+Screenshots	Screenshots
+Search key and web search engine	Search key and web search engine
+Weather units and data source	Weather units and data source

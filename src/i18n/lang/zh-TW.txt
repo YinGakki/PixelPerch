@@ -822,7 +822,6 @@ Replaces Windows' Alt+Tab with a card view of open windows	以卡片檢視顯示
 Release Alt to switch · Esc to cancel	放開 Alt 切換 · Esc 取消
 Click to copy · Esc closes	點擊複製 · Esc 關閉
 Not a key: use e.g. Ctrl+Shift+A, alt+space or off. Letters need Ctrl, Alt, Shift or Win.	無效快速鍵：例如 Ctrl+Shift+A、alt+space 或 off。字母鍵需搭配 Ctrl、Alt、Shift 或 Win。
-Opens the Apps tab from any app; click to type a key, or off	從任何應用程式開啟應用程式分頁；點擊可輸入快速鍵或 off
 e.g. Ctrl+Shift+A or off	例如 Ctrl+Shift+A 或 off
 MET Norway	MET Norway
 No icon was read from that link.	無法從該連結讀取圖示。
@@ -830,3 +829,15 @@ Not a web address or a program path.	不是網頁連結或程式路徑。
 The icon was read from the link.	已從連結讀取圖示。
 Use my location	使用我的位置
 Web link or program path	網頁連結或程式路徑
+Already pinned to Apps	Already pinned to Apps
+Daily wallpaper updates	Daily wallpaper updates
+Enter a web link first to fetch its site icon.	Enter a web link first to fetch its site icon.
+How many apps the Task Manager tab lists	How many apps the Task Manager tab lists
+Opens the Apps tab from any app; click to press a key, or off	Opens the Apps tab from any app; click to press a key, or off
+Pinned {} to Apps	Pinned {} to Apps
+Preview	Preview
+Quick file preview with Space	Quick file preview with Space
+Screenshot key and clipboard copy	Screenshot key and clipboard copy
+Screenshots	Screenshots
+Search key and web search engine	Search key and web search engine
+Weather units and data source	Weather units and data source
