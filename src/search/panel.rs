@@ -468,7 +468,7 @@ impl SearchPanel {
             log::debug(&format!("pinning an app failed: {e}"));
             return;
         }
-        self.pin_notice = Some((trf("Pinned {} to Apps", &[&name]), crate::ui::glide::now_ms() + 2000));
+        self.pin_notice = Some((crate::i18n::trf("Pinned {} to Apps", &[&name]), crate::ui::glide::now_ms() + 2000));
         ctx.tx.send(AppEvent::ConfigChanged);
     }
 }
