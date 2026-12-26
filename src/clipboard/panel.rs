@@ -23,7 +23,7 @@ use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::device::RenderDevice;
 use crate::render::image::{decode_art, exe_icon};
-use crate::ui::field::Field;
+use crate::ui::field::{Field, Keyboard};
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
@@ -55,6 +55,7 @@ const GLYPH_PAUSE: char = '\u{E769}';
 const GLYPH_RECORD: char = '\u{E768}';
 const GLYPH_EMPTY: char = '\u{E77F}';
 const GLYPH_LOCK: char = '\u{E72E}';
+const GLYPH_CLOSE: char = '\u{E711}';
 
 const TABS: [(&str, Option<ClipKind>); 5] = [
     (k!("All"), None),
@@ -154,6 +155,7 @@ pub struct ClipPanel {
     clear_armed: Option<u64>,
     /// The picture shown large from a card, if one is open.
     viewing: Option<Viewing>,
+    viewer_keys: Keyboard,
 }
 
 impl ClipPanel {
@@ -174,6 +176,7 @@ impl ClipPanel {
             max_items: max,
             clear_armed: None,
             viewing: None,
+            viewer_keys: Keyboard::new(),
         }
     }
 
@@ -277,8 +280,13 @@ impl ClipPanel {
         }
     }
 
+    fn close_view(&mut self) {
+        self.viewing = None;
+        self.viewer_keys.release();
+    }
+
     /// Opens the picture of item `id` large on the panel.
-    fn view_image(&mut self, id: u64, dev: &RenderDevice) {
+    fn view_image(&mut self, id: u64, dev: &RenderDevice, hwnd: HWND) {
         let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
         let Some(file) = item.image_file.as_deref() else { return };
         let bytes = match std::fs::read(dir().join("images").join(file)) {
@@ -289,7 +297,10 @@ impl ClipPanel {
             }
         };
         match decode_art(dev, &bytes, 1200) {
-            Ok(art) => self.viewing = Some(Viewing { id, bitmap: art.bitmap }),
+            Ok(art) => {
+                self.viewing = Some(Viewing { id, bitmap: art.bitmap });
+                self.viewer_keys.grab(hwnd);
+            }
             Err(e) => log::debug(&format!("clipboard image decode failed: {e}")),
         }
     }
@@ -481,7 +492,7 @@ impl ClipPanel {
         p.scaled_image(&v.bitmap, r);
         hits.push(HitRegion { rect: r, action: Action::Clip(ClipAction::Copy(v.id)), drag: false });
         let close = RectF { x: area.x + area.w - 34.0, y: area.y + 8.0, w: 26.0, h: 26.0 };
-        p.icon(GLYPH_DELETE, close, 12.0, theme.subtext);
+        p.icon(GLYPH_CLOSE, close, 12.0, theme.subtext);
         hits.push(HitRegion { rect: close, action: Action::Clip(ClipAction::CloseView), drag: false });
         let hint = TextStyle { size: 11.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
         p.text(tr("Click to copy · Esc closes"), RectF { x: area.x + 8.0, y: area.y + area.h - 22.0, w: area.w - 16.0, h: 16.0 }, &hint);
@@ -517,8 +528,13 @@ impl Panel for ClipPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.search.release();
+        self.close_view();
         self.clear_armed = None;
         self.save(true);
+    }
+
+    fn holds_open(&self) -> bool {
+        self.search.active() || self.viewing.is_some()
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
@@ -556,7 +572,7 @@ impl Panel for ClipPanel {
             ClipAction::Tab(k) => {
                 self.tab = *k;
                 self.scroll = 0.0;
-                self.viewing = None;
+                self.close_view();
             }
             ClipAction::FocusSearch => self.search.focus(ctx.hwnd),
             ClipAction::Copy(id) => {
@@ -593,7 +609,7 @@ impl Panel for ClipPanel {
                 self.save(false);
             }
             ClipAction::Delete(id) => {
-                if self.viewing.as_ref().is_some_and(|v| v.id == *id) { self.viewing = None; }
+                if self.viewing.as_ref().is_some_and(|v| v.id == *id) { self.close_view(); }
                 let f = self.store.remove(*id);
                 self.delete_files(f.into_iter().collect());
                 self.thumbs.remove(id);
@@ -606,7 +622,7 @@ impl Panel for ClipPanel {
                     return true;
                 }
                 self.clear_armed = None;
-                self.viewing = None;
+                self.close_view();
                 let files = self.store.clear_unpinned();
                 self.delete_files(files);
                 self.thumbs.retain(|_, _| false);
@@ -615,8 +631,8 @@ impl Panel for ClipPanel {
             }
             ClipAction::TogglePause => self.paused = !self.paused,
             ClipAction::DragStart(id) => self.drag_out(*id),
-            ClipAction::ViewImage(id) => self.view_image(*id, ctx.dev),
-            ClipAction::CloseView => self.viewing = None,
+            ClipAction::ViewImage(id) => self.view_image(*id, ctx.dev, ctx.hwnd),
+            ClipAction::CloseView => self.close_view(),
         }
         true
     }
@@ -656,7 +672,7 @@ impl Panel for ClipPanel {
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
         if self.viewing.is_some() && key == VK_ESCAPE {
-            self.viewing = None;
+            self.close_view();
             return true;
         }
         false

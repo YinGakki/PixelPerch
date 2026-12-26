@@ -541,7 +541,10 @@ impl Panel for SearchPanel {
                 h.rect = RectF { y: top, h: (bottom - top).max(0.0), ..h.rect };
             }
             if matches!(self.found[i].target, Target::App(_)) {
-                self.pin_spots.push((at, i));
+                let (top, bottom) = (at.y.max(list.y), (at.y + at.h).min(list.y + list.h));
+                if bottom > top {
+                    self.pin_spots.push((RectF { y: top, h: bottom - top, ..at }, i));
+                }
             }
         }
         p.pop_clip();

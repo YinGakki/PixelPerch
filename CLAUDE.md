@@ -548,8 +548,7 @@ New in 1.4.0 (2026-12-22):
 - **Windows 10 and ARM64** (#295, #289): see their chapter above.
 - **Smaller and lighter:** the packed translations, the memory handed back, and
   the dock's regular look for icons at a tenth of its cost.
-- **Island:** what stands beside the time (`[island] clock_date`, #163, and a
-  Windows date picture of the user's own in `clock_date_format`), a bigger
+- **Island:** what stands beside the time (`[island] clock_date`, #163), a bigger
   closed clock (`clock_size`, 100 to 150, #239, #62), the other screen
   (`[general] follow = "other"`, #184), gliding lists (`ui/glide.rs`, #157), folders
   listed with Space (#178), Hebrew (#188, #192). Opening with a click
@@ -582,7 +581,10 @@ New in 1.4.0 (2026-12-22):
   `[apps] pins`, `[apps] key`) shows pinned apps and websites, pinned by a
   Search result's right-click or in Settings; the open island can switch tabs
   when the pointer rests on one (`[island] hover_tabs`, `hover_tabs_delay_ms`).
-  Weather has a source choice (`[widgets] source`: open-meteo or wttr.in). The
+  Weather has a source choice (`[widgets] source`: open-meteo, wttr.in or
+  met-no) and can locate the current city via `ipwho.is`. The AI settings
+  editor lets each assistant's name, link or launch path and custom icon (file
+  or URL) be edited. The
   island's optional top strip (`[island] reserve`) is kept. An independent
   Alt+Tab card switcher lives in `src/switcher.rs`, off by default
   (`[switcher] enabled`): its own low-level hook and window replace Windows'

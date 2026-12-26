@@ -149,7 +149,7 @@ fn draw_assistant_icon(p: &mut Painter, r: RectF, cfg: &Config, entry: &ai::Entr
 /// The built-in ones lit when shown, then the user's own with ×; each has a
 /// pencil for its name. With `edit` open, the name field and its buttons sit
 /// under the chips.
-pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, edit: Option<&Rename>, field: Option<&Field>, target: Option<&Field>, problem: Option<&str>, icon_said: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
+pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, edit: Option<&Rename>, field: Option<&Field>, target: Option<&Field>, name_bad: bool, target_bad: bool, problem: Option<&str>, icon_said: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
     let top = r.y + TOP;
     for (i, entry) in ai::ordered_entries(&cfg.ai).into_iter().enumerate() {
         let chip = chip_at(r, top, i);
@@ -189,13 +189,13 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, e
             draw_assistant_icon(p, big, cfg, &entry);
         }
         let field_r = RectF { x: preview.x + PREVIEW_BIG + 10.0, y: y + 8.0, w: RENAME_FIELD_W, h: RENAME_FIELD_H };
-        widgets::date_field_box(p, field_r, ptr.look(field_r), problem.is_some());
+        widgets::date_field_box(p, field_r, ptr.look(field_r), name_bad);
         let text_r = RectF { x: field_r.x + 10.0, y: field_r.y, w: field_r.w - 20.0, h: field_r.h };
         match field {
             Some(f) if f.active() => f.draw(p, text_r, tr("Assistant name"), 13.0),
             Some(f) => {
                 let hint = f.text.is_empty();
-                let st = TextStyle { size: 13.0, color: if hint { faint(0x80) } else { widgets::ink() }, ..TextStyle::default() };
+                let st = TextStyle { size: 13.0, color: if hint { faint(0x80) } else { widgets::ink() }, ellipsis: true, ..TextStyle::default() };
                 p.text(if hint { tr("Assistant name") } else { f.text.as_str() }, text_r, &st);
             }
             None => {}
@@ -209,14 +209,14 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, e
         // The page it opens, or the program it starts.
         let target_y = y + PREVIEW_BIG + PREVIEW_GAP;
         let target_r = RectF { x: r.x + INSET, y: target_y, w: RENAME_TARGET_W, h: RENAME_FIELD_H };
-        widgets::date_field_box(p, target_r, ptr.look(target_r), false);
+        widgets::date_field_box(p, target_r, ptr.look(target_r), target_bad);
         let target_text = RectF { x: target_r.x + 10.0, y: target_r.y, w: target_r.w - 20.0, h: target_r.h };
         if let Some(f) = target {
             if f.active() {
                 f.draw(p, target_text, tr("Web link or program path"), 13.0);
             } else {
                 let hint = f.text.is_empty();
-                let st = TextStyle { size: 13.0, color: if hint { faint(0x80) } else { widgets::ink() }, ..TextStyle::default() };
+                let st = TextStyle { size: 13.0, color: if hint { faint(0x80) } else { widgets::ink() }, ellipsis: true, ..TextStyle::default() };
                 p.text(if hint { tr("Web link or program path") } else { f.text.as_str() }, target_text, &st);
             }
         }
@@ -395,12 +395,10 @@ pub fn draw_pins(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: O
     } else {
         for (i, pin) in cfg.apps.pins.iter().enumerate() {
             let chip = chip_at(r, y, i);
-            widgets::rename_chip(p, ptr, chip, &pin.name, Some(tr(crate::apps::kind(&pin.target))), false, false);
+            widgets::pin_chip(p, ptr, chip, &pin.name, Some(tr(crate::apps::kind(&pin.target))));
             let x = RectF { x: chip.x + chip.w - 24.0, w: 22.0, ..chip };
             widgets::cross(p, ptr, x, 9.0);
             hits.push((x, AppsHit::PinRemove(i)));
-            let click = RectF { x: chip.x, w: chip.w - 24.0, ..chip };
-            hits.push((click, AppsHit::PinRemove(i)));
         }
         y += grid_h(cfg.apps.pins.len(), r.w);
     }
@@ -463,15 +461,69 @@ pub fn draw_player(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits:
     }
 }
 
-/// Asks Windows for an image file to use as an assistant's icon.
-pub fn pick_image() -> Option<String> {
+#[derive(Default)]
+enum ImagePick {
+    #[default]
+    Idle,
+    Choosing,
+    Done(Option<String>),
+}
+
+static IMAGE_PICK: Mutex<ImagePick> = Mutex::new(ImagePick::Idle);
+
+pub fn picking_image() -> bool {
+    matches!(*IMAGE_PICK.lock().unwrap_or_else(|e| e.into_inner()), ImagePick::Choosing)
+}
+
+pub fn take_image_pick() -> Option<Option<String>> {
+    let mut g = IMAGE_PICK.lock().unwrap_or_else(|e| e.into_inner());
+    match std::mem::take(&mut *g) {
+        ImagePick::Done(p) => Some(p),
+        other => {
+            *g = other;
+            None
+        }
+    }
+}
+
+pub fn forget_image_pick() {
+    let mut g = IMAGE_PICK.lock().unwrap_or_else(|e| e.into_inner());
+    if matches!(*g, ImagePick::Done(_)) {
+        *g = ImagePick::Idle;
+    }
+}
+
+/// Starts Windows' image file picker on a dedicated STA thread so the settings
+/// window stays responsive while the dialog is open.
+pub fn start_pick_image() -> bool {
+    {
+        let mut g = IMAGE_PICK.lock().unwrap_or_else(|e| e.into_inner());
+        if matches!(*g, ImagePick::Choosing) {
+            return false;
+        }
+        *g = ImagePick::Choosing;
+    }
+    let spawned = std::thread::Builder::new().name("pick-image".into()).spawn(|| {
+        let picked = pick_image_dialog();
+        *IMAGE_PICK.lock().unwrap_or_else(|e| e.into_inner()) = ImagePick::Done(picked);
+    });
+    if spawned.is_err() {
+        *IMAGE_PICK.lock().unwrap_or_else(|e| e.into_inner()) = ImagePick::Idle;
+        return false;
+    }
+    true
+}
+
+fn pick_image_dialog() -> Option<String> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let _ = dialog.SetOptions(dialog.GetOptions().ok()? | FOS_FORCEFILESYSTEM);
-        let _ = dialog.SetTitle(w!("Choose an image"));
+        let title = HSTRING::from(tr("Upload image…"));
+        let _ = dialog.SetTitle(PCWSTR(title.as_ptr()));
+        let label = HSTRING::from(tr("Images"));
         let filter = HSTRING::from("*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.webp");
-        dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("Images"), pszSpec: PCWSTR(filter.as_ptr()) }]).ok()?;
+        dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(label.as_ptr()), pszSpec: PCWSTR(filter.as_ptr()) }]).ok()?;
         dialog.Show(None).ok()?;
         let item = dialog.GetResult().ok()?;
         let p = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;

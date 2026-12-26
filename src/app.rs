@@ -797,6 +797,7 @@ impl App {
     fn open_switcher(&mut self, back: bool) {
         let entries = crate::switcher::entries();
         if entries.is_empty() {
+            crate::switcher::reset();
             return;
         }
         crate::ui::app_icons::start(self.tx.clone());
@@ -807,7 +808,10 @@ impl App {
                 s.show();
                 self.switcher = Some(s);
             }
-            Err(e) => log::debug(&format!("switcher: {e}")),
+            Err(e) => {
+                crate::switcher::reset();
+                log::debug(&format!("switcher: {e}"));
+            }
         }
     }
 
@@ -1842,6 +1846,10 @@ impl App {
             AppEvent::WallpaperColours => self.on_wallpaper_colours(),
             AppEvent::AppIcon { aumid, size, pixels } => {
                 crate::ui::app_icons::add(&self.dev, aumid, size, &pixels);
+                if let Some(s) = self.switcher.as_ref() {
+                    let theme = self.cfg.current.active_theme().clone();
+                    s.draw(&self.dev, &self.text, &theme);
+                }
                 crate::settings::window::refresh();
                 self.redraw();
             }
@@ -2346,7 +2354,8 @@ impl App {
         if self.size == SizeClass::Expanded {
             hover_zone(self.target_rect, self.area.top)
         } else if self.cfg.current.island.open_on == OpenOn::Through {
-            edge_zone(self.target_rect, px(THROUGH_EDGE_DIP))
+            let rect = if self.hover_slim { self.slim_guard.unwrap_or(self.target_rect) } else { self.target_rect };
+            edge_zone(rect, px(THROUGH_EDGE_DIP))
         } else {
             catch_zone(self.target_rect, self.area.top, self.monitor.rect.top, px(BAR_CLEAR_DIP), px(BAR_CATCH_DIP))
         }

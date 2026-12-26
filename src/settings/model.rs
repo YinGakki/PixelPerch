@@ -47,7 +47,7 @@ pub enum Control {
     /// The page the Search tab's web row opens: a URL with `{}` for the words.
     WebUrl { table: &'static str, key: &'static str, get: fn(&Config) -> &str },
     /// A single key or hotkey typed as text (e.g. "Ctrl+Shift+A", "off").
-    Hotkey { table: &'static str, key: &'static str },
+    Hotkey { table: &'static str, key: &'static str, get: fn(&Config) -> Hotkey },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -622,7 +622,7 @@ pub fn pages() -> Vec<Page> {
                     row(
                         k!("Apps key"),
                         k!("Opens the Apps tab from any app; click to type a key, or off"),
-                        Control::Hotkey { table: "apps", key: "key" },
+                        Control::Hotkey { table: "apps", key: "key", get: |c| c.apps.key },
                     ).apart(),
                     row(
                         k!("Screenshot key"),

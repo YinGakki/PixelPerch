@@ -70,7 +70,13 @@ unsafe extern "system" fn hook_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LRESUL
         let k = unsafe { &*(lp.0 as *const KBDLLHOOKSTRUCT) };
         let up = k.flags.0 & LLKHF_UP.0 != 0;
         let alt = unsafe { GetAsyncKeyState(i32::from(VK_MENU.0)) < 0 };
-        if k.vkCode == u32::from(VK_TAB.0) && (alt || ACTIVE.load(Ordering::SeqCst)) {
+        let active = ACTIVE.load(Ordering::SeqCst);
+        if active && !alt && !(up && is_alt(k.vkCode)) {
+            ACTIVE.store(false, Ordering::SeqCst);
+            send(Signal::Cancel);
+            return unsafe { CallNextHookEx(None, code, wp, lp) };
+        }
+        if k.vkCode == u32::from(VK_TAB.0) && (alt || active) {
             if !up {
                 let back = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) < 0 };
                 if ACTIVE.swap(true, Ordering::SeqCst) {
@@ -81,11 +87,11 @@ unsafe extern "system" fn hook_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LRESUL
             }
             return LRESULT(1);
         }
-        if ACTIVE.load(Ordering::SeqCst) {
+        if active {
             if up && is_alt(k.vkCode) {
                 ACTIVE.store(false, Ordering::SeqCst);
                 send(Signal::Commit);
-                return LRESULT(1);
+                return unsafe { CallNextHookEx(None, code, wp, lp) };
             }
             if !up && k.vkCode == u32::from(VK_ESCAPE.0) {
                 ACTIVE.store(false, Ordering::SeqCst);
@@ -106,13 +112,18 @@ pub struct Entry {
     pub icon: String,
 }
 
+fn prioritize_foreground<T>(list: &mut Vec<T>, is_fg: impl Fn(&T) -> bool) {
+    if let Some(i) = list.iter().position(is_fg) {
+        let front = list.remove(i);
+        list.insert(0, front);
+    }
+}
+
 /// The windows to show, foreground first (so Tab means "the next one").
 pub fn entries() -> Vec<Entry> {
     let fg = unsafe { GetForegroundWindow() };
     let mut list = crate::taskbar::winwatch::enum_tasks();
-    if let Some(i) = list.iter().position(|w| w.hwnd == fg.0 as isize) {
-        list.rotate_left(i);
-    }
+    prioritize_foreground(&mut list, |w| w.hwnd == fg.0 as isize);
     list.retain(|w| !crate::taskbar::winwatch::is_this_program(w.hwnd));
     list.truncate(MAX_ENTRIES);
     list.into_iter()
@@ -141,7 +152,7 @@ pub fn grid(n: usize) -> (Vec<RectF>, (f32, f32)) {
     let cols = n.min(COLS);
     let rows = n.div_ceil(cols);
     let w = 2.0 * PAD + cols as f32 * CARD_W + (cols - 1) as f32 * GAP;
-    let h = 2.0 * PAD + rows as f32 * CARD_H + (rows - 1) as f32 * GAP;
+    let h = 2.0 * PAD + rows as f32 * CARD_H + (rows - 1) as f32 * GAP + HINT_H;
     let cards = (0..n)
         .map(|i| RectF {
             x: PAD + (i % cols) as f32 * (CARD_W + GAP),
@@ -232,6 +243,7 @@ pub struct Switch {
     hwnd: HWND,
     visual: IslandVisual,
     scale: f32,
+    width: f32,
     cards: Vec<RectF>,
     entries: Vec<Entry>,
     selected: usize,
@@ -289,7 +301,7 @@ impl Switch {
         };
         let n = entries.len();
         let selected = if n > 1 && !back { 1 } else if n > 1 { n - 1 } else { 0 };
-        let mut s = Switch { hwnd, visual, scale, cards, entries, selected, thumbs: Vec::new() };
+        let mut s = Switch { hwnd, visual, scale, width: w, cards, entries, selected, thumbs: Vec::new() };
         s.add_thumbs();
         Ok(s)
     }
@@ -353,8 +365,12 @@ impl Switch {
             p.text(words, RectF { x: ic.x + 26.0, y: at.y + 5.0, w: at.w - 26.0, h: 20.0 }, &st);
         }
         let last = self.cards.iter().map(|c| c.y + c.h).fold(0.0, f32::max);
-        let hint = TextStyle { size: 11.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
-        p.text(crate::i18n::tr("Release Alt to switch · Esc to cancel"), RectF { x: PAD, y: last + 6.0, w: 2.0 * PAD + COLS as f32 * CARD_W, h: 16.0 }, &hint);
+        let hint = TextStyle { size: 11.0, color: theme.subtext, align: Align::Center, ellipsis: true, ..TextStyle::default() };
+        p.text(
+            crate::i18n::tr("Release Alt to switch · Esc to cancel"),
+            RectF { x: PAD, y: last + 6.0, w: (self.width - 2.0 * PAD).max(0.0), h: 16.0 },
+            &hint,
+        );
     }
 
     pub fn show(&self) {
@@ -384,11 +400,18 @@ mod tests {
     #[test]
     fn cards_fill_rows_of_no_more_than_three() {
         let (one, (w, h)) = grid(1);
-        assert_eq!((one.len(), w, h), (1, 2.0 * PAD + CARD_W, 2.0 * PAD + CARD_H));
+        assert_eq!((one.len(), w, h), (1, 2.0 * PAD + CARD_W, 2.0 * PAD + CARD_H + HINT_H));
         let (four, (_, h4)) = grid(4);
         assert_eq!(four.len(), 4);
-        assert_eq!(h4, 2.0 * PAD + 2.0 * CARD_H + GAP);
+        assert_eq!(h4, 2.0 * PAD + 2.0 * CARD_H + GAP + HINT_H);
         assert_eq!(four[3].y, PAD + CARD_H + GAP);
+    }
+
+    #[test]
+    fn foreground_moves_to_front_without_rotating_other_windows() {
+        let mut list = vec![10, 20, 30, 40];
+        prioritize_foreground(&mut list, |&w| w == 30);
+        assert_eq!(list, vec![30, 10, 20, 40]);
     }
 
     #[test]

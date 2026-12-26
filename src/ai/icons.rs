@@ -4,6 +4,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 
@@ -66,6 +67,14 @@ pub fn get(target: &str) -> Option<ID2D1Bitmap1> {
     })
 }
 
+/// Drops any cached icon for `target` and asks the worker to load it again.
+pub fn reload(target: &str) {
+    ICONS.with_borrow_mut(|icons| {
+        icons.remove(target);
+    });
+    ASK.with_borrow(|a| a.as_ref().map(|a| a.send(target.to_string())));
+}
+
 /// A picture read on the thread, made ready to draw.
 pub fn add(dev: &RenderDevice, target: String, size: (u32, u32), pixels: &[u8]) {
     match upload_pbgra(dev, size.0, size.1, pixels) {
@@ -78,23 +87,47 @@ pub fn add(dev: &RenderDevice, target: String, size: (u32, u32), pixels: &[u8]) 
 }
 
 /// Reads the icon: from the cache beside the settings first, else from the
+fn is_http_url(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://")
+}
+
+fn is_svg_url(url: &str) -> bool {
+    let path = url.split(['?', '#']).next().unwrap_or(url);
+    path.to_ascii_lowercase().ends_with(".svg")
+}
+
+fn read_capped_file(path: &std::path::Path, max: u32) -> Option<Vec<u8>> {
+    let f = std::fs::File::open(path).ok()?;
+    let mut buf = Vec::new();
+    let mut limited = f.take(u64::from(max) + 1);
+    limited.read_to_end(&mut buf).ok()?;
+    if buf.is_empty() || buf.len() > max as usize {
+        return None;
+    }
+    Some(buf)
+}
+
 /// page. A good icon is kept there for the next start.
 fn load(target: &str) -> Option<(u32, u32, Vec<u8>)> {
     let key = target.to_ascii_lowercase();
     let file = cache_file(&key);
 
-    if let Some(bytes) = std::fs::read(&file).ok().filter(|b| !b.is_empty() && b.len() <= ICON_MAX as usize)
+    if let Some(bytes) = read_capped_file(&file, ICON_MAX)
         && let Ok(px) = decode(&bytes)
     {
         return Some(px);
     }
-    let bytes = if target.starts_with("http://") || target.starts_with("https://") {
+    let bytes = if is_http_url(target) {
         // A picture URL first (an image link the user chose), then a page's
         // own icon link, favicon and touch icon.
-        let direct = crate::net::Net::new().ok().and_then(|net| net.bytes_up_to(target, ICON_MAX).ok().flatten()).filter(|b| decode(b).is_ok());
+        let direct = (!is_svg_url(target))
+            .then(|| crate::net::Net::new().ok().and_then(|net| net.bytes_up_to(target, ICON_MAX).ok().flatten()))
+            .flatten()
+            .filter(|b| decode(b).is_ok());
         direct.or_else(|| fetch(target))?
     } else {
-        std::fs::read(target).ok().filter(|b| !b.is_empty() && b.len() <= ICON_MAX as usize)?
+        read_capped_file(std::path::Path::new(target), ICON_MAX)?
     };
     if let Ok(px) = decode(&bytes) {
         if let Some(dir) = file.parent() {
@@ -140,7 +173,7 @@ fn fetch(target: &str) -> Option<Vec<u8>> {
     }
     // `icon_links` order is the page's own; the fallbacks come last.
     for url in urls {
-        if url.to_ascii_lowercase().ends_with(".svg") {
+        if is_svg_url(&url) {
             // WIC has no SVG decoder; a PNG/ICO link or fallback is next.
             continue;
         }
@@ -259,9 +292,10 @@ fn resolve_url(base: &str, href: &str) -> Option<String> {
         return None;
     }
     let (scheme, rest) = base.split_once("://")?;
-    let (host, path) = match rest.split_once('/') {
+    let rest_no_q = rest.split(['?', '#']).next().unwrap_or(rest);
+    let (host, path) = match rest_no_q.split_once('/') {
         Some((h, p)) => (h, format!("/{p}")),
-        None => (rest, "/".to_string()),
+        None => (rest_no_q, "/".to_string()),
     };
     if href.starts_with("//") {
         return Some(format!("{scheme}:{href}"));
@@ -329,5 +363,37 @@ mod tests {
         assert_eq!(a, b);
         assert!(a.starts_with(crate::config::data_dir().join("ai-icons")));
         assert_eq!(a.extension().and_then(|e| e.to_str()), Some("img"));
+    }
+
+    #[test]
+    fn resolves_relative_url_ignoring_base_query_and_fragment() {
+        assert_eq!(
+            resolve_url("https://a.test/chat?room=1#top", "icon.png").as_deref(),
+            Some("https://a.test/icon.png")
+        );
+    }
+
+    #[test]
+    fn detects_http_and_svg_urls_with_query_or_case() {
+        assert!(is_http_url("HTTPS://Example.com/icon.png"));
+        assert!(!is_http_url("C:\\icons\\a.png"));
+        assert!(is_svg_url("https://a.test/logo.SVG?v=2#main"));
+        assert!(!is_svg_url("https://a.test/logo.png?ext=.svg"));
+    }
+
+    #[test]
+    fn read_capped_file_rejects_empty_and_oversized() {
+        let dir = std::env::temp_dir().join(format!("pixelperch-icon-test-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let ok = dir.join("ok.bin");
+        let empty = dir.join("empty.bin");
+        let big = dir.join("big.bin");
+        std::fs::write(&ok, b"abc").unwrap();
+        std::fs::write(&empty, b"").unwrap();
+        std::fs::write(&big, vec![1u8; 16]).unwrap();
+        assert_eq!(read_capped_file(&ok, 10).as_deref(), Some(b"abc".as_slice()));
+        assert_eq!(read_capped_file(&empty, 10), None);
+        assert_eq!(read_capped_file(&big, 10), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

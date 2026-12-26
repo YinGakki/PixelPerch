@@ -230,17 +230,94 @@ fn wttr_place(v: &Value) -> Option<Place> {
     let name = text("areaName")?;
     let country = text("country").unwrap_or_default();
     let country = match country.as_str() {
-        "United States" => "US",
+        "United States of America" | "United States" => "US",
         "United Kingdom" => "GB",
         "China" => "CN",
+        "Canada" => "CA",
+        "Australia" => "AU",
+        "Japan" => "JP",
+        "Germany" => "DE",
+        "France" => "FR",
+        "South Korea" => "KR",
+        "Taiwan" => "TW",
+        "Hong Kong" => "HK",
+        "Bahamas" => "BS",
+        "Cayman Islands" => "KY",
         _ => "",
     }
     .to_string();
     Some(Place { name, country, at: (0.0, 0.0) })
 }
 
-fn wttr_report(v: &Value) -> Option<Report> {
-    let place = wttr_place(v)?;
+/// Parses the trailing `"HH:MM AM/PM"` time into minutes since midnight.
+fn parse_ampm_minutes(s: &str) -> Option<u32> {
+    let mut parts = s.split_whitespace().rev();
+    let period = parts.next()?.to_ascii_uppercase();
+    let clock = parts.next()?;
+    let (h, m) = clock.split_once(':')?;
+    let mut hour: u32 = h.parse().ok()?;
+    let minute: u32 = m.parse().ok()?;
+    if !(1..=12).contains(&hour) || minute >= 60 {
+        return None;
+    }
+    match period.as_str() {
+        "AM" => {
+            if hour == 12 {
+                hour = 0;
+            }
+        }
+        "PM" => {
+            if hour != 12 {
+                hour += 12;
+            }
+        }
+        _ => return None,
+    }
+    Some(hour * 60 + minute)
+}
+
+fn wttr_is_day(v: &Value) -> bool {
+    let Some(obs_str) = v
+        .get("current_condition")
+        .and_then(Value::as_array)
+        .and_then(|a| a.first())
+        .and_then(|c| c.get("localObsDateTime"))
+        .and_then(Value::as_str)
+    else {
+        return true;
+    };
+    let Some(obs) = parse_ampm_minutes(obs_str) else {
+        return true;
+    };
+    let astro = v
+        .get("weather")
+        .and_then(Value::as_array)
+        .and_then(|a| a.first())
+        .and_then(|d| d.get("astronomy"))
+        .and_then(Value::as_array)
+        .and_then(|a| a.first());
+    if let Some(astro) = astro
+        && let Some(sunrise) = astro.get("sunrise").and_then(Value::as_str).and_then(parse_ampm_minutes)
+        && let Some(sunset) = astro.get("sunset").and_then(Value::as_str).and_then(parse_ampm_minutes)
+        && sunrise < sunset
+    {
+        return obs >= sunrise && obs < sunset;
+    }
+    (6 * 60..18 * 60).contains(&obs)
+}
+
+fn wttr_report_for(place: Option<Place>, v: &Value) -> Option<Report> {
+    let parsed = wttr_place(v);
+    let place = match (place, parsed) {
+        (Some(p), Some(wp)) => Place {
+            name: if p.name.is_empty() { wp.name } else { p.name },
+            country: if p.country.is_empty() { wp.country } else { p.country },
+            at: p.at,
+        },
+        (Some(p), None) => p,
+        (None, Some(wp)) => wp,
+        (None, None) => return None,
+    };
     let now = v.get("current_condition")?.as_array()?.first()?;
     let n = |v: &Value, key: &str| -> Option<f32> { v.get(key)?.as_str()?.parse::<f32>().ok() };
     let code = now.get("weatherCode")?.as_str()?.parse::<i64>().ok()?;
@@ -264,9 +341,13 @@ fn wttr_report(v: &Value) -> Option<Report> {
         feels: n(now, "FeelsLikeC")?,
         sky,
         words,
-        is_day: true,
+        is_day: wttr_is_day(v),
         days,
     })
+}
+
+fn wttr_report(v: &Value) -> Option<Report> {
+    wttr_report_for(None, v)
 }
 
 /// WorldWeatherOnline codes as wttr.in gives them.
@@ -285,18 +366,77 @@ fn wttr_code(code: i64) -> i64 {
     }
 }
 
-/// wttr.in's place search (it accepts a name in the path).
+/// wttr.in lookup: resolves coordinates through geocoding first so names with
+/// region/country suffixes stay disambiguated, then falls back to the full text.
 fn wttr_look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
-    let city = asked.split(',').next().unwrap_or(asked).trim();
-    let url = format!("https://wttr.in/{}?format=j1", url_encode(city));
+    if let Ok(Ok(place)) = locate(&net, asked) {
+        let url = format!("https://wttr.in/{:.3},{:.3}?format=j1", place.at.0, place.at.1);
+        let v = net.json(&url)?;
+        return Ok(v.and_then(|v| wttr_report_for(Some(place), &v)).ok_or(Trouble::Offline));
+    }
+    let url = format!("https://wttr.in/{}?format=j1", url_encode(asked.trim()));
     let v = net.json(&url)?;
-    Ok(v.and_then(|v| wttr_report(&v)).ok_or(Trouble::NoSuchPlace))
+    Ok(v.and_then(|v| wttr_report_for(None, &v)).ok_or(Trouble::NoSuchPlace))
+}
+
+/// Rough whole-hour UTC offset in minutes from longitude.
+fn lon_offset_minutes(lon: f64) -> i32 {
+    ((lon / 15.0).round() as i32).clamp(-12, 14) * 60
+}
+
+/// Howard Hinnant's civil-to-days conversion (days since 1970-01-01).
+fn days_from_civil(year: i32, month: u8, day: u8) -> i64 {
+    let y = i64::from(year) - i64::from(month <= 2);
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let m = i64::from(month);
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + i64::from(day) - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Howard Hinnant's days-to-civil conversion (days since 1970-01-01).
+fn civil_from_days(days: i64) -> Day {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    Day { year: (y + i64::from(m <= 2)) as i32, month: m as u8, day: d as u8 }
+}
+
+/// Converts a UTC timestamp `"YYYY-MM-DDTHH:MM..."` to local `(Day, hour)`.
+fn utc_to_offset(iso: &str, offset_minutes: i32) -> Option<(Day, u32)> {
+    let day = parse_day(iso.get(0..10)?)?;
+    if iso.as_bytes().get(10).copied() != Some(b'T') {
+        return None;
+    }
+    let hour: u32 = iso.get(11..13)?.parse().ok()?;
+    let minute: u32 = iso.get(14..16)?.parse().ok()?;
+    if hour >= 24 || minute >= 60 {
+        return None;
+    }
+    let total = days_from_civil(day.year, day.month, day.day) * 1_440
+        + i64::from(hour) * 60
+        + i64::from(minute)
+        + i64::from(offset_minutes);
+    let local_days = total.div_euclid(1_440);
+    let local_mins = total.rem_euclid(1_440);
+    Some((civil_from_days(local_days), (local_mins / 60) as u32))
 }
 
 /// MET Norway's symbol code, as the weather family we draw.
 fn metno_code(symbol: &str) -> i64 {
-    match symbol.split('_').next().unwrap_or(symbol) {
+    let base = symbol.split('_').next().unwrap_or(symbol);
+    if base.contains("thunder") {
+        return 95;
+    }
+    match base {
         "clearsky" => 0,
         "fair" => 1,
         "partlycloudy" => 2,
@@ -308,11 +448,11 @@ fn metno_code(symbol: &str) -> i64 {
         "lightrainshowers" => 80,
         "rainshowers" => 80,
         "heavyrainshowers" => 82,
-        "lightsleet" | "sleet" => 66,
+        "lightsleet" | "sleet" | "heavysleet" | "lightsleetshowers" | "sleetshowers" | "heavysleetshowers" => 66,
         "lightsnow" => 71,
         "snow" => 73,
-        "snowshowers" => 85,
-        "thunderstorm" => 95,
+        "heavysnow" => 75,
+        "lightsnowshowers" | "snowshowers" | "heavysnowshowers" => 85,
         _ => 3,
     }
 }
@@ -326,33 +466,53 @@ fn metno_symbol(entry: &Value) -> Option<&str> {
 
 /// MET Norway's compact forecast: one current reading and some days of it.
 fn parse_metno(place: Place, v: &Value) -> Option<Report> {
+    let offset = lon_offset_minutes(place.at.1);
+    parse_metno_with_offset(place, v, offset)
+}
+
+fn parse_metno_with_offset(place: Place, v: &Value, offset_minutes: i32) -> Option<Report> {
     let series = v.get("properties")?.get("timeseries")?.as_array()?;
     let first = series.first()?;
     let details = first.get("data")?.get("instant")?.get("details")?;
     let now = details.get("air_temperature")?.as_f64()? as f32;
     let symbol = metno_symbol(first).unwrap_or_default();
     let (sky, words) = describe(metno_code(symbol));
-    let is_day = symbol.ends_with("_day") || symbol.ends_with("_polartwilight");
-    let mut days: Vec<(String, f32, f32, &str)> = Vec::new();
+    let first_hour = first
+        .get("time")
+        .and_then(Value::as_str)
+        .and_then(|t| utc_to_offset(t, offset_minutes))
+        .map_or(12, |(_, h)| h);
+    let is_day = if symbol.ends_with("_day") || symbol.ends_with("_polartwilight") {
+        true
+    } else if symbol.ends_with("_night") {
+        false
+    } else {
+        (6..18).contains(&first_hour)
+    };
+    let mut days: Vec<(Day, f32, f32, u32, &str)> = Vec::new();
     for entry in series {
         let time = entry.get("time")?.as_str()?;
-        let day = time.get(0..10)?;
+        let (day, hour) = utc_to_offset(time, offset_minutes)?;
         let t = entry.get("data")?.get("instant")?.get("details")?.get("air_temperature")?.as_f64()? as f32;
         let sym = metno_symbol(entry).unwrap_or_default();
-        let hour: u32 = time.get(11..13).and_then(|h| h.parse().ok()).unwrap_or(0);
-        match days.iter_mut().find(|(d, ..)| d == day) {
-            Some((_, low, high, pick)) => {
+        let diff = hour.abs_diff(12);
+        match days.iter_mut().find(|(d, ..)| *d == day) {
+            Some((_, low, high, best_diff, pick)) => {
                 *low = low.min(t);
                 *high = high.max(t);
-                if (11..=15).contains(&hour) {
+                if !sym.is_empty() && diff < *best_diff {
                     *pick = sym;
+                    *best_diff = diff;
                 }
             }
-            None => days.push((day.to_string(), t, t, sym)),
+            None => {
+                let best_diff = if sym.is_empty() { u32::MAX } else { diff };
+                days.push((day, t, t, best_diff, sym));
+            }
         }
     }
-    let days = days.into_iter().filter_map(|(d, low, high, sym)| {
-        Some(DayAhead { day: parse_day(&d)?, sky: describe(metno_code(sym)).0, high, low })
+    let days = days.into_iter().map(|(day, low, high, _, sym)| {
+        DayAhead { day, sky: describe(metno_code(sym)).0, high, low }
     }).collect();
     Some(Report { place: place.name, country: place.country, now, feels: now, sky, words, is_day, days })
 }
@@ -413,13 +573,17 @@ pub fn fetch(place: String, source: WeatherSource, tx: EventSender) {
     });
 }
 
+fn ipwho_url(lang: &str) -> &'static str {
+    if lang == "zh" { "https://ipwho.is/?lang=zh-CN" } else { "https://ipwho.is/" }
+}
+
 /// Asks the network where this computer is, then looks that city up.
 /// `AppEvent::Located` brings what to call the place.
 pub fn locate_here(tx: EventSender) {
     crate::net::spawn("my location", move || {
         let found = (|| -> windows::core::Result<Option<String>> {
             let net = Net::new()?;
-            let Some(v) = net.json("https://ipwho.is/?lang=zh-CN")? else { return Ok(None) };
+            let Some(v) = net.json(ipwho_url(geo_lang()))? else { return Ok(None) };
             if v.get("success").and_then(Value::as_bool) != Some(true) {
                 return Ok(None);
             }
@@ -427,16 +591,21 @@ pub fn locate_here(tx: EventSender) {
             if city.is_empty() {
                 return Ok(None);
             }
-            let (lat, lon) = (
-                v.get("latitude").and_then(Value::as_f64).unwrap_or(0.0),
-                v.get("longitude").and_then(Value::as_f64).unwrap_or(0.0),
-            );
+            let coords = v.get("latitude").and_then(Value::as_f64).zip(v.get("longitude").and_then(Value::as_f64));
+            let cc = v.get("country_code").and_then(Value::as_str).unwrap_or_default();
             let Some(hits) = search(&net, &city, MOST_PLACES)? else { return Ok(None) };
-            let near = hits.into_iter().min_by(|a, b| {
-                let da = (a.place.at.0 - lat).powi(2) + (a.place.at.1 - lon).powi(2);
-                let db = (b.place.at.0 - lat).powi(2) + (b.place.at.1 - lon).powi(2);
-                da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
-            });
+            let near = match coords {
+                Some((lat, lon)) => hits.into_iter().min_by(|a, b| {
+                    let da = (a.place.at.0 - lat).powi(2) + (a.place.at.1 - lon).powi(2);
+                    let db = (b.place.at.0 - lat).powi(2) + (b.place.at.1 - lon).powi(2);
+                    da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+                }),
+                None => hits
+                    .iter()
+                    .find(|h| !cc.is_empty() && h.place.country.eq_ignore_ascii_case(cc))
+                    .cloned()
+                    .or_else(|| hits.into_iter().next()),
+            };
             Ok(near.map(|h| labels(&city, std::slice::from_ref(&h)).into_iter().next().unwrap_or(city)))
         })()
         .unwrap_or_else(|e| {
@@ -531,6 +700,81 @@ mod tests {
     fn unknown_codes_still_have_a_picture() {
         assert_eq!(describe(95).0, Sky::Storm);
         assert_eq!(describe(1234).0, Sky::Cloudy);
+    }
+
+    #[test]
+    fn utc_timestamps_shift_across_days_months_and_leap_years() {
+        assert_eq!(utc_to_offset("2024-02-28T20:00:00Z", 480), Some((Day { year: 2024, month: 2, day: 29 }, 4)));
+        assert_eq!(utc_to_offset("2026-12-31T20:00:00Z", 480), Some((Day { year: 2027, month: 1, day: 1 }, 4)));
+        assert_eq!(utc_to_offset("2026-01-01T02:00:00Z", -300), Some((Day { year: 2025, month: 12, day: 31 }, 21)));
+    }
+
+    #[test]
+    fn metno_aggregates_in_local_time_picks_midday_icon_and_infers_is_day() {
+        let day_json: Value = serde_json::from_str(
+            r#"{"properties":{"timeseries":[
+                {"time":"2026-12-25T02:00:00Z","data":{"instant":{"details":{"air_temperature":5.0}},"next_1_hours":{"summary":{"symbol_code":"cloudy"}}}},
+                {"time":"2026-12-25T04:00:00Z","data":{"instant":{"details":{"air_temperature":12.0}},"next_1_hours":{"summary":{"symbol_code":"clearsky_day"}}}},
+                {"time":"2026-12-25T16:00:00Z","data":{"instant":{"details":{"air_temperature":2.0}},"next_1_hours":{"summary":{"symbol_code":"rain"}}}}
+            ]}}"#,
+        )
+        .unwrap();
+        let bj = Place { name: "Beijing".into(), country: "CN".into(), at: (39.9, 116.4) };
+        let r = parse_metno_with_offset(bj.clone(), &day_json, 480).unwrap();
+        assert!(r.is_day, "10:00 local time with neutral symbol is day");
+        assert_eq!(r.days.len(), 2, "16:00Z is next day in UTC+8");
+        assert_eq!(r.days[0], DayAhead { day: Day { year: 2026, month: 12, day: 25 }, sky: Sky::Clear, high: 12.0, low: 5.0 });
+        assert_eq!(r.days[1], DayAhead { day: Day { year: 2026, month: 12, day: 26 }, sky: Sky::Rain, high: 2.0, low: 2.0 });
+
+        let night_json: Value = serde_json::from_str(
+            r#"{"properties":{"timeseries":[
+                {"time":"2026-12-25T15:00:00Z","data":{"instant":{"details":{"air_temperature":1.0}},"next_1_hours":{"summary":{"symbol_code":"cloudy"}}}}
+            ]}}"#,
+        )
+        .unwrap();
+        let night = parse_metno_with_offset(bj, &night_json, 480).unwrap();
+        assert!(!night.is_day, "23:00 local time with neutral symbol is night");
+    }
+
+    #[test]
+    fn metno_symbol_variants_map_properly() {
+        assert_eq!(metno_code("heavyrainshowersandthunder_day"), 95);
+        assert_eq!(metno_code("heavysnow"), 75);
+        assert_eq!(metno_code("sleetshowers_day"), 66);
+        assert_eq!(metno_code("lightsnowshowers_night"), 85);
+    }
+
+    #[test]
+    fn wttr_country_and_daylight_are_parsed() {
+        let us: Value = serde_json::from_str(
+            r#"{"nearest_area":[{"areaName":[{"value":"Seattle"}],"country":[{"value":"United States of America"}]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(wttr_place(&us).unwrap().country, "US");
+
+        let day: Value = serde_json::from_str(
+            r#"{"current_condition":[{"localObsDateTime":"2026-12-25 10:15 AM"}],"weather":[{"astronomy":[{"sunrise":"07:30 AM","sunset":"04:45 PM"}]}]}"#,
+        )
+        .unwrap();
+        assert!(wttr_is_day(&day));
+
+        let night: Value = serde_json::from_str(
+            r#"{"current_condition":[{"localObsDateTime":"2026-12-25 08:15 PM"}],"weather":[{"astronomy":[{"sunrise":"07:30 AM","sunset":"04:45 PM"}]}]}"#,
+        )
+        .unwrap();
+        assert!(!wttr_is_day(&night));
+
+        let no_astro_day: Value = serde_json::from_str(r#"{"current_condition":[{"localObsDateTime":"2026-12-25 02:00 PM"}]}"#).unwrap();
+        let no_astro_night: Value = serde_json::from_str(r#"{"current_condition":[{"localObsDateTime":"2026-12-25 03:00 AM"}]}"#).unwrap();
+        assert!(wttr_is_day(&no_astro_day));
+        assert!(!wttr_is_day(&no_astro_night));
+        assert!(wttr_is_day(&serde_json::json!({})));
+    }
+
+    #[test]
+    fn ipwho_url_follows_language() {
+        assert_eq!(ipwho_url("zh"), "https://ipwho.is/?lang=zh-CN");
+        assert_eq!(ipwho_url("en"), "https://ipwho.is/");
     }
 
     /// Network check, run by hand: `cargo test weather_for_a_big_city -- --ignored`.

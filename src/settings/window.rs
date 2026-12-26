@@ -148,6 +148,7 @@ const CHECK_MS: u32 = 250;
 const TIMER_SLIDE: usize = 3;
 /// Looks again while Windows' dialog for a backup is up.
 const TIMER_BACKUP: usize = 4;
+const TIMER_IMAGE: usize = 5;
 const SLIDE_FRAME_MS: u32 = 15;
 
 struct Win {
@@ -205,6 +206,10 @@ struct View {
     /// The Apps hotkey typed as text, and why it wasn't taken.
     key_field: Field,
     key_problem: Option<String>,
+    name_bad: bool,
+    target_bad: bool,
+    icon_pick_key: Option<String>,
+    key_row: Option<usize>,
     /// The first half of a character Windows sends as two.
     half_char: Option<u16>,
 }
@@ -255,6 +260,7 @@ pub fn reread() {
         w.view.cfg = read_config();
         w.sync_web_field();
         w.sync_name_field();
+        w.sync_key_field();
         w.retitle();
         w.redraw();
     }
@@ -381,9 +387,15 @@ impl Win {
     fn new(hwnd: HWND, dev: RenderDevice, scale: f32) -> Result<Win> {
         // What an earlier window was told is no news; a dialog still up is.
         backup::forget();
+        apps::forget_image_pick();
         if backup::state() == backup::State::Choosing {
             unsafe {
                 SetTimer(Some(hwnd), TIMER_BACKUP, CHECK_MS, None);
+            }
+        }
+        if apps::picking_image() {
+            unsafe {
+                SetTimer(Some(hwnd), TIMER_IMAGE, CHECK_MS, None);
             }
         }
         let c = &dev.compositor;
@@ -407,7 +419,9 @@ impl Win {
                 let mut web_field = Field::with_room(512);
                 web_field.text = cfg.search.web_url.clone();
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, half_char: None }
+                let mut key_field = Field::with_room(40);
+                key_field.text = cfg.apps.key.label().unwrap_or_default();
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field, key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None }
             },
             hits: Vec::new(),
             finger: None,
@@ -433,10 +447,17 @@ impl Win {
                     self.view.web_field.let_go();
                     self.view.web_problem = None;
                     self.view.name_field.let_go();
+                    self.view.target_field.let_go();
                     self.view.name_edit = None;
                     self.view.name_problem = None;
+                    self.view.name_bad = false;
+                    self.view.target_bad = false;
+                    self.view.icon_said = None;
+                    self.view.icon_wait = None;
+                    self.view.icon_pick_key = None;
                     self.view.key_field.let_go();
                     self.view.key_problem = None;
+                    self.view.key_row = None;
                 }
                 // Pick up edits made in the file or the island meanwhile.
                 self.view.cfg = read_config();
@@ -616,6 +637,17 @@ impl Win {
                 }
                 self.redraw();
             }
+            WM_TIMER if wparam.0 == TIMER_IMAGE => {
+                if let Some(picked) = apps::take_image_pick() {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd), TIMER_IMAGE);
+                    }
+                    if let Some(path) = picked {
+                        self.apply_picked_icon(path);
+                    }
+                    self.redraw();
+                }
+            }
             WM_CLOSE => unsafe {
                 let _ = DestroyWindow(self.hwnd);
             },
@@ -748,6 +780,9 @@ impl Win {
                         | AppsHit::CancelName
                         | AppsHit::RenameBuiltIn(_)
                         | AppsHit::RenameOwn(_)
+                        | AppsHit::IconUpload
+                        | AppsHit::IconLink
+                        | AppsHit::IconClear
                 )
             ),
             Editing::Key => matches!(&hit, Hit::KeyField | Hit::KeyApply),
@@ -791,7 +826,7 @@ impl Win {
             Hit::WebApply => self.apply_web_url(),
             Hit::KeyField => {
                 if !self.view.key_field.active() {
-                    self.view.key_field.text = self.view.cfg.apps.key.to_string().to_ascii_lowercase();
+                    self.view.key_field.text = self.view.cfg.apps.key.label().unwrap_or_default();
                 }
                 self.view.key_problem = None;
                 self.leave_other_fields(&[Editing::Key]);
@@ -890,8 +925,11 @@ impl Win {
                     self.view.name_field.text = name;
                     self.view.target_field.text = target;
                     self.view.name_problem = None;
+                    self.view.name_bad = false;
+                    self.view.target_bad = false;
                     self.view.icon_said = None;
                     self.view.icon_wait = None;
+                    self.view.icon_pick_key = None;
                     self.view.name_field.focus(self.hwnd);
                 }
             }
@@ -904,8 +942,11 @@ impl Win {
                     self.view.name_field.text = name;
                     self.view.target_field.text = target;
                     self.view.name_problem = None;
+                    self.view.name_bad = false;
+                    self.view.target_bad = false;
                     self.view.icon_said = None;
                     self.view.icon_wait = None;
+                    self.view.icon_pick_key = None;
                     self.view.name_field.focus(self.hwnd);
                 }
             }
@@ -926,25 +967,25 @@ impl Win {
                 return;
             }
             AppsHit::IconUpload => {
-                if let Some(path) = apps::pick_image() {
-                    self.set_ai_icon(Some(path.clone()));
-                    self.view.icon_said = Some(tr("Checking the link…").to_string());
-                    self.view.icon_wait = Some(path.clone());
-                    let _ = crate::ai::icons::get(&path);
-                    self.redraw();
+                self.view.icon_pick_key = self.current_icon_key();
+                if apps::start_pick_image() {
+                    unsafe {
+                        SetTimer(Some(self.hwnd), TIMER_IMAGE, CHECK_MS, None);
+                    }
                 }
             }
             AppsHit::IconLink => {
                 let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
                 let text = text.trim().to_string();
-                if text.starts_with("http://") || text.starts_with("https://") {
+                let lower = text.to_ascii_lowercase();
+                if lower.starts_with("http://") || lower.starts_with("https://") {
                     self.set_ai_icon(Some(text.clone()));
                     self.view.icon_said = Some(tr("Checking the link…").to_string());
                     self.view.icon_wait = Some(text.clone());
-                    let _ = crate::ai::icons::get(&text);
+                    crate::ai::icons::reload(&text);
                     self.redraw();
                 } else {
-                    self.view.name_problem = Some(k!("The clipboard has no link or program path.").to_string());
+                    self.view.name_problem = Some(tr("The clipboard has no link or program path.").to_string());
                     self.redraw();
                 }
             }
@@ -1027,9 +1068,12 @@ impl Win {
         if !editing_name {
             self.view.name_field.let_go();
             self.view.name_problem = None;
+            self.view.name_bad = false;
+            self.view.target_bad = false;
             self.view.name_edit = None;
             self.view.icon_said = None;
             self.view.icon_wait = None;
+            self.view.icon_pick_key = None;
         }
         if !keep.contains(&Editing::Target) {
             self.view.target_field.let_go();
@@ -1037,6 +1081,7 @@ impl Win {
         if !keep.contains(&Editing::Key) {
             self.view.key_field.let_go();
             self.view.key_problem = None;
+            self.view.key_row = None;
         }
     }
 
@@ -1050,16 +1095,22 @@ impl Win {
         };
         let text = self.view.name_field.text.trim().to_string();
         if !crate::ai::rename_ok(&text) {
+            self.view.name_bad = true;
+            self.view.target_bad = false;
             self.view.name_problem = Some(tr("A name must have 1 to 24 characters.").to_string());
             self.redraw();
             return;
         }
         let target = self.view.target_field.text.trim().to_string();
         if !crate::ai::opens(&target) {
+            self.view.name_bad = false;
+            self.view.target_bad = true;
             self.view.name_problem = Some(tr("Not a web address or a program path.").to_string());
             self.redraw();
             return;
         }
+        self.view.name_bad = false;
+        self.view.target_bad = false;
         match edit {
             apps::Rename::BuiltIn(id) => {
                 let link = crate::ai::LINKS.iter().find(|l| l.id == id);
@@ -1206,9 +1257,29 @@ impl Win {
     /// Keeps the Apps hotkey field in step with the settings.
     fn sync_key_field(&mut self) {
         if !self.view.key_field.active() {
-            self.view.key_field.text = self.view.cfg.apps.key.to_string().to_ascii_lowercase();
+            self.view.key_field.text = self.view.cfg.apps.key.label().unwrap_or_default();
             self.view.key_problem = None;
         }
+    }
+
+    fn current_icon_key(&self) -> Option<String> {
+        match self.view.name_edit.as_ref()? {
+            apps::Rename::BuiltIn(id) => Some((*id).to_string()),
+            apps::Rename::Own(j) => self.view.cfg.ai.apps.get(*j).map(|a| crate::ai::app_order_key(&a.target)),
+        }
+    }
+
+    fn apply_picked_icon(&mut self, path: String) {
+        let Some(expected) = self.view.icon_pick_key.take() else {
+            return;
+        };
+        if self.current_icon_key().as_deref() != Some(expected.as_str()) {
+            return;
+        }
+        self.set_ai_icon(Some(path.clone()));
+        self.view.icon_said = Some(tr("Checking the link…").to_string());
+        self.view.icon_wait = Some(path.clone());
+        crate::ai::icons::reload(&path);
     }
 
     /// Writes a typed hotkey if it is one ("ctrl+shift+a", "alt+space" or
@@ -1473,7 +1544,7 @@ impl View {
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::WebUrl { get, .. } => self.draw_web_url(p, r, *get, hits),
-            Control::Hotkey { .. } => self.draw_hotkey(p, r, hits),
+            Control::Hotkey { get, .. } => self.draw_hotkey(p, r, *get, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -1503,6 +1574,8 @@ impl View {
                         self.name_edit.as_ref(),
                         Some(&self.name_field),
                         Some(&self.target_field),
+                        self.name_bad,
+                        self.target_bad,
                         self.name_problem.as_deref(),
                         self.icon_said.as_deref(),
                         &mut got,
@@ -1555,7 +1628,7 @@ impl View {
     }
 
     /// A hotkey field and Apply; click to type the key in Settings.
-    fn draw_hotkey(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_hotkey(&self, p: &mut Painter, r: RectF, get: fn(&Config) -> crate::window::hotkeys::Hotkey, hits: &mut Vec<(RectF, Hit)>) {
         let apply_w = widgets::button_width(p, tr("Apply"));
         let field = RectF { x: r.x + INSET, y: r.y + 58.0, w: DATE_FIELD_W, h: 32.0 };
         let button = RectF { x: field.x + field.w + 10.0, y: field.y + 1.0, w: apply_w, h: 30.0 };
@@ -1564,9 +1637,9 @@ impl View {
         if self.key_field.active() {
             self.key_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. Ctrl+Shift+A or off"), 13.0);
         } else {
-            let shown = self.cfg.apps.key.to_string().to_ascii_lowercase();
-            let st = TextStyle { size: 13.0, color: ink(), ..TextStyle::default() };
-            p.text(if shown.is_empty() { "off" } else { shown.as_str() }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
+            let shown = get(&self.cfg).label().unwrap_or_else(|| "off".to_string());
+            let st = TextStyle { size: 13.0, color: ink(), ellipsis: true, ..TextStyle::default() };
+            p.text(shown.as_str(), RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
         }
         hits.push((field, Hit::KeyField));
         widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));
@@ -2007,7 +2080,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, half_char: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None };
         v.clamp_scroll();
         v
     }

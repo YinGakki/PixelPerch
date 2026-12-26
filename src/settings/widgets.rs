@@ -378,6 +378,11 @@ pub fn own_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Optio
     chip_as(p, ptr, r, name, sub, Some(OWN), false, 0.0, 0.0)
 }
 
+/// A pinned app chip: flush on the left, with room on the right for its ×.
+pub fn pin_chip(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>) {
+    chip_as(p, ptr, r, name, sub, None, false, 0.0, 26.0)
+}
+
 fn chip_as(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&str>, tone: Option<Rgba>, tick: bool, lead: f32, tail: f32) {
     let look = ptr.look(r);
     let marked = tone.is_some();
