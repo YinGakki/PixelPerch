@@ -526,12 +526,11 @@ impl Win {
                         }
                     }
                 } else if which == Some(Editing::Key) {
-                    if let Some(combo) = capture_hotkey(key) {
+                    if let Some(combo) = View::capture_hotkey(key) {
                         self.view.key_field.text = combo;
-                        self.view.key_field.cursor = self.view.key_field.text.chars().count();
                         self.view.key_problem = None;
                         self.redraw();
-                        return LRESULT(0);
+                        return Some(LRESULT(0));
                     }
                 } else if key == b'V' as u16 && unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) } < 0 {
                     if let Some(text) = crate::clipboard::watch::read_text(self.hwnd) {
@@ -1641,7 +1640,7 @@ impl View {
     }
 
     /// Turns a WM_KEYDOWN virtual key + held modifiers into a hotkey string.
-fn capture_hotkey(vk: u16) -> Option<String> {
+    fn capture_hotkey(vk: u16) -> Option<String> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         VK_BACK, VK_DELETE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU, VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE,
     };

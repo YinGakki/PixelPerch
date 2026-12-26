@@ -461,14 +461,14 @@ impl SearchPanel {
         let Some(new) = crate::apps::from_found(found) else { return };
         let name = new.name.clone();
         let Some(list) = crate::apps::pins_after_adding(ctx.cfg, new) else {
-            self.pin_notice = Some((tr("Already pinned to Apps").into(), now_ms() + 2000));
+            self.pin_notice = Some((tr("Already pinned to Apps").into(), crate::ui::glide::now_ms() + 2000));
             return;
         };
         if let Err(e) = crate::settings::edit::save_key("apps", "pins", &crate::ai::apps_toml(&list)) {
             log::debug(&format!("pinning an app failed: {e}"));
             return;
         }
-        self.pin_notice = Some((trf("Pinned {} to Apps", &[&name]), now_ms() + 2000));
+        self.pin_notice = Some((trf("Pinned {} to Apps", &[&name]), crate::ui::glide::now_ms() + 2000));
         ctx.tx.send(AppEvent::ConfigChanged);
     }
 }
@@ -556,7 +556,7 @@ impl Panel for SearchPanel {
         }
         p.pop_clip();
         if let Some((msg, until)) = &self.pin_notice {
-            if now_ms() < *until {
+            if crate::ui::glide::now_ms() < *until {
                 let theme = p.theme.clone();
                 let st = TextStyle { size: 11.5, color: theme.text, align: Align::Center, ..TextStyle::default() };
                 let w = (p.text_width(msg, &st) + 24.0).min(area.w - 20.0);
