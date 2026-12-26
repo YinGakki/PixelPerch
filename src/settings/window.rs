@@ -420,7 +420,7 @@ impl Win {
                 web_field.text = cfg.search.web_url.clone();
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
                 let mut key_field = Field::with_room(40);
-                key_field.text = cfg.apps.key.label().unwrap_or_default();
+                key_field.text = cfg.apps.key.to_string().to_ascii_lowercase();
                 View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field, key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None }
             },
             hits: Vec::new(),
@@ -826,7 +826,7 @@ impl Win {
             Hit::WebApply => self.apply_web_url(),
             Hit::KeyField => {
                 if !self.view.key_field.active() {
-                    self.view.key_field.text = self.view.cfg.apps.key.label().unwrap_or_default();
+                    self.view.key_field.text = self.view.cfg.apps.key.to_string().to_ascii_lowercase();
                 }
                 self.view.key_problem = None;
                 self.leave_other_fields(&[Editing::Key]);
@@ -1257,7 +1257,7 @@ impl Win {
     /// Keeps the Apps hotkey field in step with the settings.
     fn sync_key_field(&mut self) {
         if !self.view.key_field.active() {
-            self.view.key_field.text = self.view.cfg.apps.key.label().unwrap_or_default();
+            self.view.key_field.text = self.view.cfg.apps.key.to_string().to_ascii_lowercase();
             self.view.key_problem = None;
         }
     }
@@ -1637,9 +1637,9 @@ impl View {
         if self.key_field.active() {
             self.key_field.draw(p, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, tr("e.g. Ctrl+Shift+A or off"), 13.0);
         } else {
-            let shown = get(&self.cfg).label().unwrap_or_else(|| "off".to_string());
+            let shown = get(&self.cfg).to_string().to_ascii_lowercase();
             let st = TextStyle { size: 13.0, color: ink(), ellipsis: true, ..TextStyle::default() };
-            p.text(shown.as_str(), RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
+            p.text(if shown.is_empty() { "off" } else { shown.as_str() }, RectF { x: field.x + 10.0, y: field.y, w: field.w - 20.0, h: field.h }, &st);
         }
         hits.push((field, Hit::KeyField));
         widgets::button(p, &self.ptr, button.x, button.y, tr("Apply"));

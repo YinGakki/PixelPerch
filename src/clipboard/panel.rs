@@ -176,7 +176,7 @@ impl ClipPanel {
             max_items: max,
             clear_armed: None,
             viewing: None,
-            viewer_keys: Keyboard::new(),
+            viewer_keys: Keyboard::default(),
         }
     }
 
@@ -299,7 +299,7 @@ impl ClipPanel {
         match decode_art(dev, &bytes, 1200) {
             Ok(art) => {
                 self.viewing = Some(Viewing { id, bitmap: art.bitmap });
-                self.viewer_keys.grab(hwnd);
+                self.viewer_keys.focus(hwnd);
             }
             Err(e) => log::debug(&format!("clipboard image decode failed: {e}")),
         }
