@@ -138,6 +138,7 @@ fn file_name(path: &str) -> &str {
 struct Viewing {
     id: u64,
     bitmap: ID2D1Bitmap1,
+    opened_at_ms: u64,
 }
 
 pub struct ClipPanel {
@@ -280,6 +281,36 @@ impl ClipPanel {
         }
     }
 
+    fn load_visible_thumbs(&mut self, dev: &RenderDevice) {
+        let step = CARD_W + CARD_GAP;
+        let center = (self.scroll.max(0.0) / step) as usize;
+        let shown: Vec<u64> = self
+            .store
+            .items
+            .iter()
+            .filter(|i| self.tab.is_none_or(|k| i.kind == k))
+            .map(|i| i.id)
+            .collect();
+        let half = MAX_THUMBS / 2;
+        let start = center.saturating_sub(half);
+        let end = (start + MAX_THUMBS).min(shown.len());
+        let start = end.saturating_sub(MAX_THUMBS);
+        let ids: Vec<u64> = shown[start..end]
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.store
+                    .items
+                    .iter()
+                    .find(|i| i.id == *id)
+                    .is_some_and(|i| matches!(i.kind, ClipKind::Image | ClipKind::Files))
+            })
+            .collect();
+        for id in ids {
+            self.load_thumb(id, dev);
+        }
+    }
+
     fn close_view(&mut self) {
         self.viewing = None;
         self.viewer_keys.release();
@@ -298,7 +329,7 @@ impl ClipPanel {
         };
         match decode_art(dev, &bytes, 1200) {
             Ok(art) => {
-                self.viewing = Some(Viewing { id, bitmap: art.bitmap });
+                self.viewing = Some(Viewing { id, bitmap: art.bitmap, opened_at_ms: tick_ms() });
                 self.viewer_keys.focus(hwnd);
             }
             Err(e) => log::debug(&format!("clipboard image decode failed: {e}")),
@@ -520,10 +551,7 @@ impl Panel for ClipPanel {
     }
 
     fn on_open(&mut self, ctx: &mut Ctx) {
-        let ids: Vec<u64> = self.store.items.iter().take(MAX_THUMBS).map(|i| i.id).collect();
-        for id in ids {
-            self.load_thumb(id, ctx.dev);
-        }
+        self.load_visible_thumbs(ctx.dev);
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
@@ -573,9 +601,13 @@ impl Panel for ClipPanel {
                 self.tab = *k;
                 self.scroll = 0.0;
                 self.close_view();
+                self.load_visible_thumbs(ctx.dev);
             }
             ClipAction::FocusSearch => self.search.focus(ctx.hwnd),
             ClipAction::Copy(id) => {
+                if self.viewing.as_ref().is_some_and(|v| v.id == *id && tick_ms().saturating_sub(v.opened_at_ms) < 450) {
+                    return true;
+                }
                 self.search.release();
                 if self.copy_back(*id, ctx.hwnd) {
                     let (fg, class) = watch::foreground();

@@ -252,6 +252,8 @@ pub struct Live {
     pub lyric: Option<String>,
     /// Delay until the next lyric timestamp (ms), for a one-shot redraw.
     pub next_lyric_ms: Option<u32>,
+    /// Playback progress in `0.0..=1.0`, when track duration is known.
+    pub progress: Option<f32>,
 }
 
 #[cfg(test)]

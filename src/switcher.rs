@@ -147,17 +147,25 @@ const GLYPH_APP: char = '\u{ECAA}';
 
 /// Card rectangles (DIP, relative to the window) and the card area's size.
 pub fn grid(n: usize) -> (Vec<RectF>, (f32, f32)) {
+    grid_with(n, COLS, 1.0, false)
+}
+
+/// Card rectangles with configurable columns, card scale, and horizontal-row mode.
+pub fn grid_with(n: usize, max_cols: usize, card_scale: f32, horizontal: bool) -> (Vec<RectF>, (f32, f32)) {
     let n = n.clamp(1, MAX_ENTRIES);
-    let cols = n.min(COLS);
+    let scale = card_scale.clamp(0.7, 1.5);
+    let cw = CARD_W * scale;
+    let ch = CARD_H * scale;
+    let cols = if horizontal { n } else { n.min(max_cols.clamp(1, 6)) };
     let rows = n.div_ceil(cols);
-    let w = 2.0 * PAD + cols as f32 * CARD_W + (cols - 1) as f32 * GAP;
-    let h = 2.0 * PAD + rows as f32 * CARD_H + (rows - 1) as f32 * GAP + HINT_H;
+    let w = 2.0 * PAD + cols as f32 * cw + (cols - 1) as f32 * GAP;
+    let h = 2.0 * PAD + rows as f32 * ch + (rows - 1) as f32 * GAP + HINT_H;
     let cards = (0..n)
         .map(|i| RectF {
-            x: PAD + (i % cols) as f32 * (CARD_W + GAP),
-            y: PAD + (i / cols) as f32 * (CARD_H + GAP),
-            w: CARD_W,
-            h: CARD_H,
+            x: PAD + (i % cols) as f32 * (cw + GAP),
+            y: PAD + (i / cols) as f32 * (ch + GAP),
+            w: cw,
+            h: ch,
         })
         .collect();
     (cards, (w, h))
@@ -230,9 +238,26 @@ fn register_class() {
     });
 }
 
+static CLICK_STATE: Mutex<Option<(f32, Vec<RectF>)>> = Mutex::new(None);
+static CLICKED_CARD: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(-1);
+
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if msg == WM_MOUSEACTIVATE {
         return LRESULT(MA_NOACTIVATE as isize);
+    }
+    if msg == windows::Win32::UI::WindowsAndMessaging::WM_LBUTTONUP {
+        let x = (lp.0 & 0xFFFF) as i16 as f32;
+        let y = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
+        if let Ok(guard) = CLICK_STATE.lock()
+            && let Some((scale, cards)) = guard.as_ref()
+        {
+            let (dx, dy) = (x / *scale, y / *scale);
+            if let Some(idx) = cards.iter().position(|r| r.contains(dx, dy)) {
+                CLICKED_CARD.store(idx as isize, std::sync::atomic::Ordering::Relaxed);
+                send(Signal::Commit);
+            }
+        }
+        return LRESULT(0);
     }
     unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
 }
@@ -250,11 +275,11 @@ pub struct Switch {
 }
 
 impl Switch {
-    pub fn open(dev: &RenderDevice, theme: &Theme, screen: RectI, scale: f32, entries: Vec<Entry>, back: bool) -> Result<Switch, String> {
+    pub fn open(dev: &RenderDevice, theme: &Theme, screen: RectI, scale: f32, entries: Vec<Entry>, back: bool, cfg: &crate::config::SwitcherCfg) -> Result<Switch, String> {
         if entries.is_empty() {
             return Err("no windows".into());
         }
-        let (cards, (w, h)) = grid(entries.len());
+        let (cards, (w, h)) = grid_with(entries.len(), cfg.cols, cfg.card_scale, cfg.horizontal_scroll);
         let (pw, ph) = ((w * scale).round() as i32, (h * scale).round() as i32);
         let x = screen.left + ((screen.width() - pw) / 2);
         let y = screen.top + ((screen.height() - ph) / 2);
@@ -300,6 +325,10 @@ impl Switch {
         };
         let n = entries.len();
         let selected = if n > 1 && !back { 1 } else if n > 1 { n - 1 } else { 0 };
+        CLICKED_CARD.store(-1, std::sync::atomic::Ordering::Relaxed);
+        if let Ok(mut guard) = CLICK_STATE.lock() {
+            *guard = Some((scale, cards.clone()));
+        }
         let mut s = Switch { hwnd, visual, scale, width: w, cards, entries, selected, thumbs: Vec::new() };
         s.add_thumbs();
         Ok(s)
@@ -324,7 +353,9 @@ impl Switch {
     }
 
     pub fn selected_hwnd(&self) -> Option<isize> {
-        self.entries.get(self.selected).map(|e| e.hwnd)
+        let clicked = CLICKED_CARD.swap(-1, std::sync::atomic::Ordering::Relaxed);
+        let idx = if clicked >= 0 { clicked as usize } else { self.selected };
+        self.entries.get(idx).map(|e| e.hwnd)
     }
 
     pub fn draw(&self, dev: &RenderDevice, cache: &TextCache, theme: &Theme) {
@@ -400,6 +431,9 @@ fn icon(e: &Entry) -> Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1> {
 
 impl Drop for Switch {
     fn drop(&mut self) {
+        if let Ok(mut guard) = CLICK_STATE.lock() {
+            *guard = None;
+        }
         self.thumbs.clear();
         unsafe {
             let _ = DestroyWindow(self.hwnd);

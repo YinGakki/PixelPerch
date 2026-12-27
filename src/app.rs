@@ -337,6 +337,14 @@ fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme:
     p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
     let artist = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
     p.text(sub, RectF { y: mid, h: 14.0, ..area }, &artist);
+    if let Some(prog) = l.progress {
+        let bar = RectF { x: area.x, y: area.y + area.h - 4.0, w: area.w, h: 2.0 };
+        p.fill_round(bar, 1.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x24));
+        if prog > 0.0 {
+            let fill = RectF { w: (bar.w * prog).max(2.0), ..bar };
+            p.fill_round(fill, 1.0, l.color);
+        }
+    }
 }
 
 /// The unread count on the closed island (#73): small, in the accent colour.
@@ -802,7 +810,7 @@ impl App {
         }
         crate::ui::app_icons::start(self.tx.clone());
         let theme = self.cfg.current.active_theme().clone();
-        match crate::switcher::Switch::open(&self.dev, &theme, self.monitor.rect, self.monitor.scale, entries, back) {
+        match crate::switcher::Switch::open(&self.dev, &theme, self.monitor.rect, self.monitor.scale, entries, back, &self.cfg.current.switcher) {
             Ok(s) => {
                 s.draw(&self.dev, &self.text, &theme);
                 s.show();

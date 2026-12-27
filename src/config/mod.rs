@@ -1011,6 +1011,26 @@ impl Default for ScreenshotsCfg {
 pub struct SwitcherCfg {
     /// Replace Windows' Alt+Tab with the card view of open windows.
     pub enabled: bool,
+    /// Maximum cards per row (1..=6).
+    pub cols: usize,
+    /// Card size scale (0.7..=1.5).
+    pub card_scale: f32,
+    /// Show cards in a single horizontal scrollable row.
+    pub horizontal_scroll: bool,
+    /// Backdrop opacity/blur strength (0..=255).
+    pub blur: u8,
+}
+
+impl Default for SwitcherCfg {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            cols: 3,
+            card_scale: 1.0,
+            horizontal_scroll: false,
+            blur: 220,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

@@ -807,8 +807,9 @@ impl Panel for MusicPanel {
         if !s.playing {
             return None;
         }
+        let pos = estimate_position(s, now_ms());
+        let progress = (s.duration_ms > 0).then(|| (pos as f32 / s.duration_ms as f32).clamp(0.0, 1.0));
         let (lyric, next_lyric_ms) = if self.lyrics_on && self.closed_lyrics_on {
-            let pos = estimate_position(s, now_ms());
             self.lines_for(&(s.title.clone(), s.artist.clone()))
                 .map(|lines| live_lyric(lines, pos))
                 .unwrap_or((None, None))
@@ -823,6 +824,7 @@ impl Panel for MusicPanel {
             artist: s.artist.clone(),
             lyric,
             next_lyric_ms,
+            progress,
         })
     }
 }
