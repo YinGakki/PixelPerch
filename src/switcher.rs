@@ -340,29 +340,44 @@ impl Switch {
     fn draw_cards(&self, p: &mut Painter, theme: &Theme) {
         for (i, card) in self.cards.iter().enumerate() {
             let selected = i == self.selected;
-            p.round_rect(*card, CARD_RADIUS, Rgba(theme.text.0, theme.text.1, theme.text.2, if selected { 0x28 } else { 0x16 }));
+            let bg = if selected {
+                Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x2C)
+            } else {
+                Rgba(theme.text.0, theme.text.1, theme.text.2, 0x12)
+            };
+            p.round_rect(*card, CARD_RADIUS, bg);
             if selected {
                 p.round_rect_stroke(*card, CARD_RADIUS, 1.5, theme.accent);
+            } else {
+                p.round_rect_stroke(*card, CARD_RADIUS, 1.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x18));
             }
             let e = &self.entries[i];
+            let area = preview(*card);
             if self.thumbs[i].is_none() {
-                let area = preview(*card);
+                p.round_rect(area, (CARD_RADIUS - 4.0).max(4.0), Rgba(theme.text.0, theme.text.1, theme.text.2, 0x0A));
                 if let Some(b) = icon(e) {
-                    p.scaled_image(&b, RectF { x: area.x + (area.w - 48.0) / 2.0, y: area.y + (area.h - 48.0) / 2.0, w: 48.0, h: 48.0 });
+                    p.scaled_image(&b, RectF { x: area.x + (area.w - 44.0) / 2.0, y: area.y + (area.h - 44.0) / 2.0, w: 44.0, h: 44.0 });
                 } else {
                     p.icon(GLYPH_APP, area, 28.0, theme.subtext);
                 }
             }
             let at = label(*card);
-            let ic = RectF { x: at.x, y: at.y + 5.0, w: 20.0, h: 20.0 };
+            let ic = RectF { x: at.x, y: at.y + 5.0, w: 18.0, h: 18.0 };
             if let Some(b) = icon(e) {
                 p.scaled_image(&b, ic);
             } else {
                 p.icon(GLYPH_APP, ic, 12.0, theme.subtext);
             }
             let words = if e.title.is_empty() { crate::i18n::tr("Untitled window") } else { e.title.as_str() };
-            let st = TextStyle { size: 12.0, weight: 600, color: theme.text, align: Align::Left, ellipsis: true, ..TextStyle::default() };
-            p.text(words, RectF { x: ic.x + 26.0, y: at.y + 5.0, w: at.w - 26.0, h: 20.0 }, &st);
+            let st = TextStyle {
+                size: 12.0,
+                weight: if selected { 600 } else { 500 },
+                color: if selected { theme.text } else { theme.subtext },
+                align: Align::Left,
+                ellipsis: true,
+                ..TextStyle::default()
+            };
+            p.text(words, RectF { x: ic.x + 24.0, y: at.y + 4.0, w: at.w - 24.0, h: 20.0 }, &st);
         }
         let last = self.cards.iter().map(|c| c.y + c.h).fold(0.0, f32::max);
         let hint = TextStyle { size: 11.0, color: theme.subtext, align: Align::Center, ellipsis: true, ..TextStyle::default() };
