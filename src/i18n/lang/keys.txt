@@ -48,7 +48,9 @@ Assistants
 Auto
 Auto-hide
 Automatic
+Backdrop opacity
 Background
+Background blur and opacity of the switcher
 Backup
 Baidu
 Battery opens
@@ -73,6 +75,8 @@ Camera
 Can't be read
 Cancel
 Caps Lock
+Card size
+Cards per row
 Cast
 Centred
 Change
@@ -231,6 +235,7 @@ Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
+Horizontal row
 Hover
 Hover switch delay
 How fast the dock moves
@@ -310,6 +315,7 @@ Main screen
 Make it…
 Make them… (one PDF for all)
 Maximised and snapped windows stop below it
+Maximum window cards in each row
 Measuring…
 Memory
 Microphone
@@ -530,6 +536,7 @@ Saved just now
 Saved {} ago
 Saved. Anyone who has the file can read the notes in it.
 Say Yes when Windows asks
+Scale of window preview cards
 Screen
 Screen time
 Screen {}
@@ -558,6 +565,7 @@ Settings, notes, tasks and reminders in one file
 Shape
 Show Windows taskbar
 Show Windows' taskbar
+Show all window cards in a single horizontal row
 Show desktop
 Show hidden icons
 Show it

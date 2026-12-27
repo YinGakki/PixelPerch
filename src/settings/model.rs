@@ -950,7 +950,7 @@ mod tests {
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");
-        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..7));
+        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..11));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
         let tabs = cards_of("Tabs");
         assert_eq!((tabs[0].start, tabs[0].end), (0, PANELS.len()), "tabs on and off share the first card");
