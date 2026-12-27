@@ -841,3 +841,11 @@ Screenshot key and clipboard copy	截图快捷键与剪贴板复制
 Screenshots	截图
 Search key and web search engine	搜索快捷键与网页搜索引擎
 Weather units and data source	天气单位与数据源
+Backdrop opacity	背景不透明度
+Background blur and opacity of the switcher	窗口切换器背景模糊与不透明度
+Card size	卡片大小
+Cards per row	每行卡片数
+Horizontal row	横向单行显示
+Maximum window cards in each row	每行最多显示的窗口卡片数量
+Scale of window preview cards	窗口预览卡片的缩放比例
+Show all window cards in a single horizontal row	将所有窗口卡片排成单行横向滚动显示

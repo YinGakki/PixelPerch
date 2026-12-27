@@ -841,3 +841,11 @@ Screenshot key and clipboard copy	Screenshot key and clipboard copy
 Screenshots	Screenshots
 Search key and web search engine	Search key and web search engine
 Weather units and data source	Weather units and data source
+Backdrop opacity	Backdrop opacity
+Background blur and opacity of the switcher	Background blur and opacity of the switcher
+Card size	Card size
+Cards per row	Cards per row
+Horizontal row	Horizontal row
+Maximum window cards in each row	Maximum window cards in each row
+Scale of window preview cards	Scale of window preview cards
+Show all window cards in a single horizontal row	Show all window cards in a single horizontal row
