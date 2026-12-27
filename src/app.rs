@@ -339,10 +339,10 @@ fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme:
     p.text(sub, RectF { y: mid, h: 14.0, ..area }, &artist);
     if let Some(prog) = l.progress {
         let bar = RectF { x: area.x, y: area.y + area.h - 4.0, w: area.w, h: 2.0 };
-        p.fill_round(bar, 1.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x24));
+        p.round_rect(bar, 1.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x24));
         if prog > 0.0 {
             let fill = RectF { w: (bar.w * prog).max(2.0), ..bar };
-            p.fill_round(fill, 1.0, l.color);
+            p.round_rect(fill, 1.0, l.color);
         }
     }
 }
@@ -3374,6 +3374,7 @@ mod tests {
             artist: "Artist".into(),
             lyric: Some("Current lyric line".into()),
             next_lyric_ms: Some(2_400),
+            progress: None,
         };
         assert_eq!(live_subtitle(&live), "Current lyric line");
         live.lyric = Some(String::new());
@@ -3392,6 +3393,7 @@ mod tests {
             artist: "Artist".into(),
             lyric: Some("Line".into()),
             next_lyric_ms: Some(1_800),
+            progress: None,
         };
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&live)), Some(1_800));
         assert_eq!(closed_lyric_delay(SizeClass::Expanded, false, Presence::Normal, Some(&live)), None);

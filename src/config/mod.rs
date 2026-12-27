@@ -1006,7 +1006,7 @@ impl Default for ScreenshotsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SwitcherCfg {
     /// Replace Windows' Alt+Tab with the card view of open windows.
