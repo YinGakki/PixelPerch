@@ -1021,7 +1021,14 @@ impl App {
         let island = &self.cfg.current.island;
         let wide_music = island.music_title || (self.cfg.current.music.lyrics && self.cfg.current.music.closed_lyrics);
         let base = rest_size(self.presence, self.is_live(), island.idle, island.music_line, wide_music);
-        if self.hover_slim && self.hover_shrink_allowed() && base == SizeClass::Idle { SizeClass::Slim } else { base }
+        if self.hover_slim
+            && self.hover_shrink_allowed()
+            && matches!(base, SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music)
+        {
+            SizeClass::Slim
+        } else {
+            base
+        }
     }
 
     /// Whether the pointer makes the closed clock a thin line: click-through
@@ -1056,7 +1063,7 @@ impl App {
             self.update_tick();
             return;
         }
-        if self.size != SizeClass::Idle {
+        if !matches!(self.size, SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music) {
             return;
         }
         let body = self.target_rect;
