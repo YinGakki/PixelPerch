@@ -577,13 +577,72 @@ fn ipwho_url(lang: &str) -> &'static str {
     if lang == "zh" { "https://ipwho.is/?lang=zh-CN" } else { "https://ipwho.is/" }
 }
 
-/// Asks the network where this computer is, then looks that city up.
+fn windows_location() -> Option<(f64, f64)> {
+    use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
+    let status = Geolocator::RequestAccessAsync().and_then(|op| op.join()).ok()?;
+    if status != GeolocationAccessStatus::Allowed {
+        return None;
+    }
+    let locator = Geolocator::new().ok()?;
+    let pos = locator.GetGeopositionAsync().and_then(|op| op.join()).ok()?;
+    let coord = pos.Coordinate().ok()?.Point().ok()?.Position().ok()?;
+    Some((coord.Latitude, coord.Longitude))
+}
+
+fn reverse_geocode(net: &Net, lat: f64, lon: f64, lang: &str) -> windows::core::Result<Option<(String, String)>> {
+    let url = format!(
+        "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude={lat:.5}&longitude={lon:.5}&localityLanguage={lang}"
+    );
+    let Some(v) = net.json(&url)? else { return Ok(None) };
+    let pick = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().trim().to_string();
+    let city = ["city", "locality", "principalSubdivision"]
+        .into_iter()
+        .map(pick)
+        .find(|s| !s.is_empty())
+        .unwrap_or_default();
+    if city.is_empty() {
+        return Ok(None);
+    }
+    let cc = pick("countryCode");
+    Ok(Some((city, cc)))
+}
+
+fn pick_near_place(
+    net: &Net,
+    city: &str,
+    coords: Option<(f64, f64)>,
+    cc: &str,
+) -> windows::core::Result<Option<String>> {
+    let Some(hits) = search(net, city, MOST_PLACES)? else { return Ok(None) };
+    let near = match coords {
+        Some((lat, lon)) => hits.into_iter().min_by(|a, b| {
+            let da = (a.place.at.0 - lat).powi(2) + (a.place.at.1 - lon).powi(2);
+            let db = (b.place.at.0 - lat).powi(2) + (b.place.at.1 - lon).powi(2);
+            da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+        }),
+        None => hits
+            .iter()
+            .find(|h| !cc.is_empty() && h.place.country.eq_ignore_ascii_case(cc))
+            .cloned()
+            .or_else(|| hits.into_iter().next()),
+    };
+    Ok(near.map(|h| labels(city, std::slice::from_ref(&h)).into_iter().next().unwrap_or_else(|| city.to_string())))
+}
+
+/// Asks Windows location service first, then falls back to IP geolocation.
 /// `AppEvent::Located` brings what to call the place.
 pub fn locate_here(tx: EventSender) {
     crate::net::spawn("my location", move || {
         let found = (|| -> windows::core::Result<Option<String>> {
             let net = Net::new()?;
-            let Some(v) = net.json(ipwho_url(geo_lang()))? else { return Ok(None) };
+            let lang = geo_lang();
+            if let Some((lat, lon)) = windows_location()
+                && let Some((city, cc)) = reverse_geocode(&net, lat, lon, lang)?
+                && let Some(place) = pick_near_place(&net, &city, Some((lat, lon)), &cc)?
+            {
+                return Ok(Some(place));
+            }
+            let Some(v) = net.json(ipwho_url(lang))? else { return Ok(None) };
             if v.get("success").and_then(Value::as_bool) != Some(true) {
                 return Ok(None);
             }
@@ -593,20 +652,7 @@ pub fn locate_here(tx: EventSender) {
             }
             let coords = v.get("latitude").and_then(Value::as_f64).zip(v.get("longitude").and_then(Value::as_f64));
             let cc = v.get("country_code").and_then(Value::as_str).unwrap_or_default();
-            let Some(hits) = search(&net, &city, MOST_PLACES)? else { return Ok(None) };
-            let near = match coords {
-                Some((lat, lon)) => hits.into_iter().min_by(|a, b| {
-                    let da = (a.place.at.0 - lat).powi(2) + (a.place.at.1 - lon).powi(2);
-                    let db = (b.place.at.0 - lat).powi(2) + (b.place.at.1 - lon).powi(2);
-                    da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
-                }),
-                None => hits
-                    .iter()
-                    .find(|h| !cc.is_empty() && h.place.country.eq_ignore_ascii_case(cc))
-                    .cloned()
-                    .or_else(|| hits.into_iter().next()),
-            };
-            Ok(near.map(|h| labels(&city, std::slice::from_ref(&h)).into_iter().next().unwrap_or(city)))
+            pick_near_place(&net, &city, coords, cc)
         })()
         .unwrap_or_else(|e| {
             log::debug(&format!("my location failed: {:#010x}", e.code().0));
