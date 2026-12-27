@@ -167,6 +167,7 @@ pub fn pages() -> Vec<Page> {
             glyph: '\u{E713}',
             subtitle: k!("Startup, updates and where the island shows"),
             colour: Rgba(0x8A, 0x8F, 0x98, 0xFF),
+            tab: None,
             rows: vec![
                 row(k!("Start with Windows"), k!("Open PixelPerch when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
                 row(k!("Look for updates"), k!("On GitHub, every hour; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
