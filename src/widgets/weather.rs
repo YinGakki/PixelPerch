@@ -595,7 +595,7 @@ fn reverse_geocode(net: &Net, lat: f64, lon: f64, lang: &str) -> windows::core::
     );
     let Some(v) = net.json(&url)? else { return Ok(None) };
     let pick = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().trim().to_string();
-    let city = ["city", "locality", "principalSubdivision"]
+    let city = ["locality", "city", "principalSubdivision"]
         .into_iter()
         .map(pick)
         .find(|s| !s.is_empty())

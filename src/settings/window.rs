@@ -489,10 +489,7 @@ impl Win {
                             self.view.target_field.type_char(c);
                             if !keep_red { self.view.name_problem = None; }
                         }
-                        Some(Editing::Key) => {
-                            self.view.key_field.type_char(c);
-                            if !keep_red { self.view.key_problem = None; }
-                        }
+                        Some(Editing::Key) => {}
                         None => {}
                     }
                     self.redraw();
@@ -1381,12 +1378,25 @@ impl View {
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
+        let mut slot = 0usize;
         for (i, page) in self.pages.iter().enumerate() {
-            let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
+            if let Some(tab) = page.tab
+                && !self.cfg.panels.iter().any(|p| p == tab)
+            {
+                continue;
+            }
+            let indent = if page.tab.is_some() { 16.0 } else { 0.0 };
+            let r = RectF {
+                x: NAV_X + indent,
+                y: NAV_TOP + slot as f32 * NAV_STEP,
+                w: SIDEBAR_W - 2.0 * NAV_X - indent,
+                h: NAV_H,
+            };
             self.draw_nav(p, r, page, i == self.page);
             hits.push((r, Hit::Nav(i)));
+            slot += 1;
         }
-        if let Some(r) = support_spot(h, self.pages.len()) {
+        if let Some(r) = support_spot(h, slot) {
             self.draw_support(p, r);
             hits.push((r, Hit::Support));
         }

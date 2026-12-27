@@ -2692,6 +2692,15 @@ impl App {
                 self.turn_tabs(((wparam.0 >> 16) & 0xFFFF) as i16 as i32);
                 Some(LRESULT(0))
             }
+            WM_MOUSEWHEEL if self.size == SizeClass::Music => {
+                let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                if let Some(music) = self.panels.iter_mut().find(|p| p.id() == PanelId::Music)
+                    && music.on_wheel(delta)
+                {
+                    self.redraw();
+                }
+                return Some(LRESULT(0));
+            }
             WM_MOUSEWHEEL if self.size == SizeClass::Expanded => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
                 // The wheel tells where on the screen, everything else where in the window.

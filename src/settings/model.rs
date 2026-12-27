@@ -124,6 +124,8 @@ pub struct Page {
     pub subtitle: &'static str,
     /// Behind the page's icon in the sidebar.
     pub colour: Rgba,
+    /// When `Some(tab)`, this page is a child of `Tabs` and only shown when `tab` is enabled.
+    pub tab: Option<&'static str>,
     pub rows: Vec<Row>,
 }
 

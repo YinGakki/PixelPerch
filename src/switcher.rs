@@ -124,7 +124,6 @@ pub fn entries() -> Vec<Entry> {
     let fg = unsafe { GetForegroundWindow() };
     let mut list = crate::taskbar::winwatch::enum_tasks();
     prioritize_foreground(&mut list, |w| w.hwnd == fg.0 as isize);
-    list.retain(|w| !crate::taskbar::winwatch::is_this_program(w.hwnd));
     list.truncate(MAX_ENTRIES);
     list.into_iter()
         .map(|w| {

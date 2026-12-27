@@ -787,7 +787,7 @@ impl Panel for MusicPanel {
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
-        if !self.over_volume || delta == 0 {
+        if (!self.over_volume && self.volume_bar.is_some()) || delta == 0 {
             return false;
         }
         let Some((cur, _)) = self.volume else { return false };
