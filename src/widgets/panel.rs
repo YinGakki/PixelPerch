@@ -547,8 +547,6 @@ impl Panel for WidgetsPanel {
                 if text.chars().count() >= 2 && !text.contains(',') && self.finding.as_deref() != Some(&text) {
                     self.finding = Some(text.clone());
                     weather::find(text, ctx.tx.clone());
-                } else if text.chars().count() < 2 {
-                    self.places.clear();
                 }
             }
         }

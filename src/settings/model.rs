@@ -271,7 +271,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Appearance"),
             glyph: '\u{E790}',
             subtitle: k!("Theme, shape and size of the island"),
-            colour: Rgba(0xC9, 0x4F, 0xE0, 0xFF),
+            colour: Rgba(0xC9, 0x4F, 0xE0, 0xFF), tab: None,
             rows: vec![
                 row(k!("Theme"), k!("Colours of the island"), Control::Themes),
                 row(
@@ -309,7 +309,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Behaviour"),
             glyph: '\u{E916}',
             subtitle: k!("How quickly the island opens and closes"),
-            colour: Rgba(0xF5, 0x82, 0x2A, 0xFF),
+            colour: Rgba(0xF5, 0x82, 0x2A, 0xFF), tab: None,
             rows: vec![
                 row(
                     k!("Open island"),
@@ -350,7 +350,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Popups"),
             glyph: '\u{E7E7}',
             subtitle: k!("What drops down from the island"),
-            colour: Rgba(0x7C, 0x5C, 0xF5, 0xFF),
+            colour: Rgba(0x7C, 0x5C, 0xF5, 0xFF), tab: None,
             rows: vec![
                 row(k!("Volume"), "", toggle("popups", "volume", |c| c.popups.volume)),
                 row(k!("Microphone mute"), "", toggle("popups", "mic", |c| c.popups.mic)),
@@ -366,7 +366,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Taskbar"),
             glyph: '\u{E75B}',
             subtitle: k!("PixelPerch's own dock"),
-            colour: Rgba(0x2F, 0x7F, 0xEA, 0xFF),
+            colour: Rgba(0x2F, 0x7F, 0xEA, 0xFF), tab: None,
             rows: vec![
                 row(
                     k!("Use PixelPerch's taskbar"),
@@ -572,7 +572,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Tabs"),
             glyph: '\u{E8A9}',
             subtitle: k!("Which tabs the open island has, and their keys"),
-            colour: Rgba(0x13, 0xAF, 0xA8, 0xFF),
+            colour: Rgba(0x13, 0xAF, 0xA8, 0xFF), tab: None,
             rows: PANELS
                 .iter()
                 .filter_map(|name| PanelId::from_config_name(name).map(|id| row(id.title(), panel_words(id), Control::Panel(name))))
@@ -594,7 +594,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Search"),
             glyph: '\u{E721}',
             subtitle: k!("Search key and web search engine"),
-            colour: Rgba(0x0A, 0x84, 0xFF, 0xFF),
+            colour: Rgba(0x0A, 0x84, 0xFF, 0xFF), tab: Some("search"),
             rows: vec![
                 row(
                     k!("Search key"),
@@ -636,7 +636,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Screenshots"),
             glyph: '\u{E722}',
             subtitle: k!("Screenshot key and clipboard copy"),
-            colour: Rgba(0xFF, 0x9F, 0x0A, 0xFF),
+            colour: Rgba(0xFF, 0x9F, 0x0A, 0xFF), tab: Some("tools"),
             rows: vec![
                 row(
                     k!("Screenshot key"),
@@ -655,7 +655,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Preview"),
             glyph: '\u{E8A0}',
             subtitle: k!("Quick file preview with Space"),
-            colour: Rgba(0x5E, 0x5C, 0xE6, 0xFF),
+            colour: Rgba(0x5E, 0x5C, 0xE6, 0xFF), tab: Some("shelf"),
             rows: vec![
                 row(k!("Preview files with Space"), k!("In Explorer and on the desktop; arrow keys go on, Space or Esc closes"), toggle("preview", "enabled", |c| c.preview.enabled)),
             ],
@@ -664,7 +664,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Wallpapers"),
             glyph: '\u{E91B}',
             subtitle: k!("Daily wallpaper updates"),
-            colour: Rgba(0xBF, 0x5A, 0xF2, 0xFF),
+            colour: Rgba(0xBF, 0x5A, 0xF2, 0xFF), tab: Some("wallpapers"),
             rows: vec![
                 row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
             ],
@@ -673,7 +673,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Widgets"),
             glyph: '\u{E753}',
             subtitle: k!("Weather units and data source"),
-            colour: Rgba(0x30, 0xB0, 0xC7, 0xFF),
+            colour: Rgba(0x30, 0xB0, 0xC7, 0xFF), tab: Some("widgets"),
             rows: vec![
                 row(
                     k!("Temperature"),
@@ -701,7 +701,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Task Manager"),
             glyph: '\u{E9D9}',
             subtitle: k!("How many apps the Task Manager tab lists"),
-            colour: Rgba(0xFF, 0x37, 0x5F, 0xFF),
+            colour: Rgba(0xFF, 0x37, 0x5F, 0xFF), tab: Some("taskmgr"),
             rows: vec![
                 row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)),
                 row(
@@ -720,7 +720,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Apps"),
             glyph: '\u{E71D}',
             subtitle: k!("Apps and websites pinned to the Apps tab"),
-            colour: Rgba(0x5B, 0x7C, 0xF0, 0xFF),
+            colour: Rgba(0x5B, 0x7C, 0xF0, 0xFF), tab: Some("apps"),
             rows: vec![
                 row(
                     k!("Pinned apps"),
@@ -738,7 +738,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("AI"),
             glyph: '\u{E99A}',
             subtitle: k!("Which assistants the AI tab shows"),
-            colour: Rgba(0x6E, 0x5B, 0xF0, 0xFF),
+            colour: Rgba(0x6E, 0x5B, 0xF0, 0xFF), tab: None,
             rows: vec![
                 row(k!("Assistants"), k!("Click one to show or hide it in the AI tab"), Control::AiAssistants),
                 row(k!("Add your own"), k!("AI apps on this PC, a website, or any program"), Control::AiAdd),
@@ -748,7 +748,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Music"),
             glyph: '\u{E8D6}',
             subtitle: k!("Lyrics and colours while something plays"),
-            colour: Rgba(0xF0, 0x48, 0x7F, 0xFF),
+            colour: Rgba(0xF0, 0x48, 0x7F, 0xFF), tab: None,
             rows: vec![
                 row(
                     k!("Synced lyrics"),
@@ -770,7 +770,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Calendar"),
             glyph: '\u{E787}',
             subtitle: k!("Events from the calendars you use"),
-            colour: Rgba(0xE8, 0x45, 0x45, 0xFF),
+            colour: Rgba(0xE8, 0x45, 0x45, 0xFF), tab: None,
             rows: vec![
                 row(k!("Your calendars"), k!("Google Calendar, Outlook or Todoist, by their secret link"), Control::Calendars),
                 row(k!("A note before events"), k!("On the island, 10 minutes before each one starts"), toggle("calendar", "notes", |c| c.calendar.notes)),
@@ -780,7 +780,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Clipboard"),
             glyph: '\u{E77F}',
             subtitle: k!("What you copy, kept for later"),
-            colour: Rgba(0xE3, 0x9D, 0x12, 0xFF),
+            colour: Rgba(0xE3, 0x9D, 0x12, 0xFF), tab: None,
             rows: vec![
                 row(k!("Clipboard history"), k!("Keep what you copy"), toggle("clipboard", "enabled", |c| c.clipboard.enabled)),
                 row(k!("Paste on click"), k!("Clicking an item also pastes it where you were typing"), toggle("clipboard", "paste_on_click", |c| c.clipboard.paste_on_click)),
@@ -793,7 +793,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Notifications"),
             glyph: '\u{EA8F}',
             subtitle: k!("Windows notifications in the island"),
-            colour: Rgba(0x2E, 0xAD, 0x5B, 0xFF),
+            colour: Rgba(0x2E, 0xAD, 0x5B, 0xFF), tab: None,
             rows: vec![
                 row(k!("Show notifications"), k!("Mirror Windows notifications in the island"), toggle("notifications", "enabled", |c| c.notifications.enabled)),
                 row(
@@ -804,7 +804,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },
-        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Backup"), k!("Settings, notes, tasks and reminders in one file"), Control::Backup), row(k!("Updates"), "", Control::Updates)] },
+        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), tab: None, rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Backup"), k!("Settings, notes, tasks and reminders in one file"), Control::Backup), row(k!("Updates"), "", Control::Updates)] },
     ]
 }
 
