@@ -189,24 +189,32 @@ impl Panel for AppsPanel {
         false
     }
 
-    fn on_drag(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
-        let Some(over) = self.slots.iter().position(|r| r.contains(x, y)) else {
-            return false;
-        };
-        if let Some((from, cur)) = self.dragging {
-            if over != cur && from < self.pins.len() && over < self.pins.len() {
-                let item = self.pins.remove(cur);
-                self.pins.insert(over, item);
-                self.dragging = Some((from, over));
-                let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
-                let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
-                let _ = ctx;
-                return true;
-            }
-            return false;
+    fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
+        if let Some(idx) = self.slots.iter().position(|r| r.contains(x, y)) {
+            self.dragging = Some((idx, idx));
         }
-        self.dragging = Some((over, over));
-        true
+        false
+    }
+
+    fn on_press_move(&mut self, x: f32, y: f32) {
+        let Some((from, cur)) = self.dragging else { return };
+        let Some(over) = self.slots.iter().position(|r| r.contains(x, y)) else { return };
+        if over != cur && cur < self.pins.len() && over < self.pins.len() {
+            let item = self.pins.remove(cur);
+            self.pins.insert(over, item);
+            self.dragging = Some((from, over));
+        }
+    }
+
+    fn on_press_end(&mut self, _let_go: bool, _ctx: &mut Ctx) -> bool {
+        if let Some((from, cur)) = self.dragging.take()
+            && from != cur
+        {
+            let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
+            let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
+            return true;
+        }
+        false
     }
 
     fn on_event(&mut self, event: &AppEvent, ctx: &mut Ctx) -> bool {
