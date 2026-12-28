@@ -17,7 +17,7 @@ fn panel_words(id: PanelId) -> &'static str {
     }
 }
 
-const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("record", k!("Record")), ("off", k!("Off"))];
+const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
 /// Ready-made web search pages; the value is the URL template.
 const SEARCH_ENGINES: &[(&str, &str)] = &[
     ("https://www.google.com/search?q={}", k!("Google")),
@@ -790,24 +790,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Clipboard history"), k!("Keep what you copy"), toggle("clipboard", "enabled", |c| c.clipboard.enabled)),
                 row(k!("Paste on click"), k!("Clicking an item also pastes it where you were typing"), toggle("clipboard", "paste_on_click", |c| c.clipboard.paste_on_click)),
                 row(k!("Keep password copies"), k!("Hidden on screen and encrypted for your Windows account"), toggle("clipboard", "capture_private", |c| c.clipboard.capture_private)),
-                row(
-                    k!("Items to keep"),
-                    k!("Pinned items are always kept"),
-                    Control::Choice {
-                        table: "clipboard",
-                        key: "max_items",
-                        options: &[("20", "20"), ("50", "50"), ("100", "100"), ("200", "200"), ("500", "500"), ("0", k!("All"))],
-                        get: |c| match c.clipboard.max_items {
-                            20 => "20",
-                            50 => "50",
-                            100 => "100",
-                            200 => "200",
-                            500 => "500",
-                            0 => "0",
-                            _ => "200",
-                        },
-                    },
-                ),
+                row(k!("Items to keep"), k!("Pinned items are always kept; 0 keeps all"), slider("clipboard", "max_items", 0.0, 500.0, 10.0, "", |c| c.clipboard.max_items as f32)),
                 row(k!("Apps not kept"), k!("Their copies stay out of the history"), Control::Skipped),
             ],
         },
@@ -967,7 +950,7 @@ mod tests {
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");
-        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..11));
+        assert_eq!(behaviour, [0..6, 6..11]);
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
         let tabs = cards_of("Tabs");
         assert_eq!((tabs[0].start, tabs[0].end), (0, PANELS.len()), "tabs on and off share the first card");

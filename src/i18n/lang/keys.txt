@@ -514,7 +514,6 @@ RAM
 Rain
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
-Record
 Recovery
 Release Alt to switch · Esc to cancel
 Reminder
