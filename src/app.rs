@@ -2709,7 +2709,7 @@ impl App {
                 self.turn_tabs(((wparam.0 >> 16) & 0xFFFF) as i16 as i32);
                 Some(LRESULT(0))
             }
-            WM_MOUSEWHEEL if self.size == SizeClass::Music => {
+            WM_MOUSEWHEEL if matches!(self.size, SizeClass::Music | SizeClass::Slim) => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
                 if let Some(music) = self.panels.iter_mut().find(|p| p.id() == PanelId::Music)
                     && music.on_wheel(delta)

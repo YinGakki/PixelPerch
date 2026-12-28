@@ -23,6 +23,8 @@ pub struct AppsPanel {
     scroll: f32,
     max_scroll: f32,
     slots: Vec<RectF>,
+    /// Right-click context menu: `(pin_index, menu_rect)`.
+    menu: Option<(usize, RectF)>,
 }
 
 /// Tile width never fills the whole row: a few pinned apps stay a neat,
@@ -114,6 +116,18 @@ impl Panel for AppsPanel {
             hits.push(HitRegion { rect: slot, action: Action::Apps(i), drag: false });
         }
         p.pop_clip();
+        if let Some((_idx, mrect)) = self.menu {
+            p.round_rect(mrect, 8.0, theme.pill);
+            p.round_rect_stroke(mrect, 8.0, 1.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x28));
+            let row_h = mrect.h / 2.0;
+            let st = TextStyle { size: 11.5, weight: 500, color: theme.text, align: Align::Center, ..TextStyle::default() };
+            let pin_rc = RectF { x: mrect.x, y: mrect.y, w: mrect.w, h: row_h };
+            let del_rc = RectF { x: mrect.x, y: mrect.y + row_h, w: mrect.w, h: row_h };
+            p.text(crate::i18n::tr("Pin to top"), pin_rc, &st);
+            p.text(crate::i18n::tr("Remove"), del_rc, &TextStyle { color: crate::config::Rgba(0xFF, 0x45, 0x3A, 0xFF), ..st });
+            hits.push(HitRegion { rect: pin_rc, action: Action::Apps(usize::MAX - 1), drag: false });
+            hits.push(HitRegion { rect: del_rc, action: Action::Apps(usize::MAX), drag: false });
+        }
         if self.max_scroll > 0.0 {
             let thumb_h = (area.h * (area.h / (area.h + self.max_scroll))).max(24.0);
             let thumb_y = area.y + (self.scroll / self.max_scroll) * (area.h - thumb_h);
@@ -130,21 +144,45 @@ impl Panel for AppsPanel {
     }
 
     fn on_right_click(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
-        let Some(idx) = self.slots.iter().position(|r| r.contains(x, y)) else { return false };
-        if idx > 0 {
-            let item = self.pins.remove(idx);
-            self.pins.insert(0, item);
-        } else {
-            self.pins.remove(0);
-        }
-        let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
-        let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
+        let Some(idx) = self.slots.iter().position(|r| r.contains(x, y)) else {
+            self.menu = None;
+            return true;
+        };
+        let mw = 96.0;
+        let mh = 52.0;
+        self.menu = Some((idx, RectF { x, y, w: mw, h: mh }));
         true
     }
 
     fn on_action(&mut self, action: &Action, ctx: &mut Ctx) -> bool {
-        if let Action::Apps(i) = action {
-            self.open(*i, ctx);
+        if let Action::Apps(i) = *action {
+            if i == usize::MAX - 1 {
+                if let Some((idx, _)) = self.menu.take()
+                    && idx < self.pins.len()
+                    && idx > 0
+                {
+                    let item = self.pins.remove(idx);
+                    self.pins.insert(0, item);
+                    let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
+                    let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
+                }
+                return true;
+            }
+            if i == usize::MAX {
+                if let Some((idx, _)) = self.menu.take()
+                    && idx < self.pins.len()
+                {
+                    self.pins.remove(idx);
+                    let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
+                    let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
+                }
+                return true;
+            }
+            if self.menu.is_some() {
+                self.menu = None;
+                return true;
+            }
+            self.open(i, ctx);
         }
         false
     }

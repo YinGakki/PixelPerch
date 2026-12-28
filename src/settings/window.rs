@@ -607,7 +607,14 @@ impl Win {
             WM_MOUSELEAVE => self.on_leave(),
             WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32;
-                if self.view.ptr.at.is_some_and(|(x, _)| x < SIDEBAR_W) {
+                let mut pt = windows::Win32::Foundation::POINT {
+                    x: (lparam.0 & 0xFFFF) as i16 as i32,
+                    y: ((lparam.0 >> 16) & 0xFFFF) as i16 as i32,
+                };
+                let _ = unsafe { windows::Win32::Graphics::Gdi::ScreenToClient(self.hwnd, &mut pt) };
+                let s = self.scale.max(0.5);
+                let x = pt.x as f32 / s;
+                if x < SIDEBAR_W {
                     self.view.sidebar_scroll = (self.view.sidebar_scroll - delta / 120.0 * WHEEL_STEP).max(0.0);
                 } else {
                     self.view.scroll -= delta / 120.0 * WHEEL_STEP;

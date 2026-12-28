@@ -34,7 +34,7 @@ const CARD_R: f32 = 14.0;
 const FOOT_H: f32 = 26.0;
 const SEARCH_W: f32 = 150.0;
 const THUMB_PX: u32 = 256;
-const MAX_THUMBS: usize = 24;
+const MAX_THUMBS: usize = 48;
 const SAVE_EVERY_MS: u64 = 1000;
 /// How long the bin waits for the confirming second click.
 const CLEAR_CONFIRM_MS: u64 = 3000;
@@ -159,6 +159,10 @@ pub struct ClipPanel {
     viewer_keys: Keyboard,
     /// Last click `(id, tick_ms)` on an image card, to detect double-click.
     last_image_click: Option<(u64, u64)>,
+    /// Deferred image copy `(id, tick_ms)` waiting for double-click window.
+    pending_copy: Option<(u64, u64)>,
+    /// True after scrolling so `on_tick` reloads visible thumbnails.
+    need_thumbs: bool,
 }
 
 impl ClipPanel {
@@ -181,6 +185,8 @@ impl ClipPanel {
             viewing: None,
             viewer_keys: Keyboard::default(),
             last_image_click: None,
+            pending_copy: None,
+            need_thumbs: false,
         }
     }
 
@@ -615,10 +621,13 @@ impl Panel for ClipPanel {
                     let now = tick_ms();
                     if self.last_image_click.is_some_and(|(prev, at)| prev == *id && now.saturating_sub(at) < 450) {
                         self.last_image_click = None;
+                        self.pending_copy = None;
                         self.view_image(*id, ctx.dev, ctx.hwnd);
                         return true;
                     }
                     self.last_image_click = Some((*id, now));
+                    self.pending_copy = Some((*id, now));
+                    return true;
                 }
                 self.search.release();
                 if self.copy_back(*id, ctx.hwnd) {
@@ -689,6 +698,26 @@ impl Panel for ClipPanel {
             self.max_items = ctx.cfg.clipboard.max_items;
             self.store.set_max(self.max_items);
         }
+        let mut changed = false;
+        if self.need_thumbs {
+            self.need_thumbs = false;
+            self.load_visible_thumbs(ctx.dev);
+            changed = true;
+        }
+        if let Some((id, at)) = self.pending_copy
+            && tick_ms().saturating_sub(at) >= 450
+        {
+            self.pending_copy = None;
+            self.last_image_click = None;
+            self.search.release();
+            if self.copy_back(id, ctx.hwnd) {
+                let (fg, class) = watch::foreground();
+                if watch::should_paste(ctx.cfg.clipboard.paste_on_click, class.as_deref(), fg == ctx.hwnd) {
+                    watch::send_paste();
+                }
+            }
+            changed = true;
+        }
         match watch::read(ctx.hwnd, self.paused, ctx.cfg.clipboard.capture_private, &ctx.cfg.clipboard.skip_apps) {
             Some((c, private, app)) => {
                 self.capture(c, private, app, ctx.dev);
@@ -696,7 +725,7 @@ impl Panel for ClipPanel {
             }
             None => {
                 self.save(false);
-                false
+                changed
             }
         }
     }
@@ -727,11 +756,15 @@ impl Panel for ClipPanel {
     }
 
     fn set_scroll(&mut self, v: f32) {
+        if (self.scroll - v).abs() > 1.0 {
+            self.need_thumbs = true;
+        }
         self.scroll = v;
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
         self.scroll -= delta as f32 / 120.0 * WHEEL_STEP;
+        self.need_thumbs = true;
         true
     }
 }

@@ -370,19 +370,28 @@ impl Switch {
     fn draw_cards(&self, p: &mut Painter, theme: &Theme) {
         for (i, card) in self.cards.iter().enumerate() {
             let selected = i == self.selected;
-            let bg = if selected {
-                Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x2C)
+            let dist = (i as isize - self.selected as isize).unsigned_abs();
+            let card_rect = if selected {
+                RectF { x: card.x - 2.0, y: card.y - 3.0, w: card.w + 4.0, h: card.h + 6.0 }
             } else {
-                Rgba(theme.text.0, theme.text.1, theme.text.2, 0x12)
+                let inset = (dist.min(2) as f32) * 2.0;
+                RectF { x: card.x + inset, y: card.y + inset * 0.75, w: (card.w - inset * 2.0).max(20.0), h: (card.h - inset * 1.5).max(20.0) }
             };
-            p.round_rect(*card, CARD_RADIUS, bg);
-            if selected {
-                p.round_rect_stroke(*card, CARD_RADIUS, 1.5, theme.accent);
+            let bg = if selected {
+                Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x36)
             } else {
-                p.round_rect_stroke(*card, CARD_RADIUS, 1.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x18));
+                let a = if dist == 1 { 0x12 } else { 0x0A };
+                Rgba(theme.text.0, theme.text.1, theme.text.2, a)
+            };
+            p.round_rect(card_rect, CARD_RADIUS, bg);
+            if selected {
+                p.round_rect_stroke(card_rect, CARD_RADIUS, 2.0, theme.accent);
+            } else {
+                let a = if dist == 1 { 0x18 } else { 0x0E };
+                p.round_rect_stroke(card_rect, CARD_RADIUS, 1.0, Rgba(theme.text.0, theme.text.1, theme.text.2, a));
             }
             let e = &self.entries[i];
-            let area = preview(*card);
+            let area = preview(card_rect);
             if self.thumbs[i].is_none() {
                 p.round_rect(area, (CARD_RADIUS - 4.0).max(4.0), Rgba(theme.text.0, theme.text.1, theme.text.2, 0x0A));
                 if let Some(b) = icon(e) {
@@ -391,7 +400,7 @@ impl Switch {
                     p.icon(GLYPH_APP, area, 28.0, theme.subtext);
                 }
             }
-            let at = label(*card);
+            let at = label(card_rect);
             let ic = RectF { x: at.x, y: at.y + 5.0, w: 18.0, h: 18.0 };
             if let Some(b) = icon(e) {
                 p.scaled_image(&b, ic);
@@ -400,7 +409,7 @@ impl Switch {
             }
             let words = if e.title.is_empty() { crate::i18n::tr("Untitled window") } else { e.title.as_str() };
             let st = TextStyle {
-                size: 12.0,
+                size: if selected { 12.5 } else { 11.5 },
                 weight: if selected { 600 } else { 500 },
                 color: if selected { theme.text } else { theme.subtext },
                 align: Align::Left,
