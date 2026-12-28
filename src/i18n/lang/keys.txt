@@ -719,7 +719,6 @@ Updates
 Updates come from the Microsoft Store
 Upload image…
 Use PixelPerch's taskbar
-Use copied link
 Use my location
 VPN
 Version {}
