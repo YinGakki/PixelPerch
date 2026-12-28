@@ -473,6 +473,7 @@ Photos
 Pick an area or a window, from any app
 Pick one, or write your own page below
 Pin to taskbar
+Pin to top
 Pinned
 Pinned apps
 Pinned items are always kept; 0 keeps all
