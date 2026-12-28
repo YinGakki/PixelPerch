@@ -157,6 +157,8 @@ pub struct ClipPanel {
     /// The picture shown large from a card, if one is open.
     viewing: Option<Viewing>,
     viewer_keys: Keyboard,
+    /// Last click `(id, tick_ms)` on an image card, to detect double-click.
+    last_image_click: Option<(u64, u64)>,
 }
 
 impl ClipPanel {
@@ -178,6 +180,7 @@ impl ClipPanel {
             clear_armed: None,
             viewing: None,
             viewer_keys: Keyboard::default(),
+            last_image_click: None,
         }
     }
 
@@ -273,10 +276,6 @@ impl ClipPanel {
             _ => None,
         };
         if let Some(b) = bmp {
-            if self.thumbs.len() >= MAX_THUMBS {
-                let keep: Vec<u64> = self.store.items.iter().take(MAX_THUMBS / 2).map(|i| i.id).collect();
-                self.thumbs.retain(|k, _| keep.contains(k));
-            }
             self.thumbs.insert(id, b);
         }
     }
@@ -306,6 +305,9 @@ impl ClipPanel {
                     .is_some_and(|i| matches!(i.kind, ClipKind::Image | ClipKind::Files))
             })
             .collect();
+        if self.thumbs.len() >= MAX_THUMBS {
+            self.thumbs.retain(|k, _| ids.contains(k));
+        }
         for id in ids {
             self.load_thumb(id, dev);
         }
@@ -444,7 +446,7 @@ impl ClipPanel {
         let theme = p.theme.clone();
         p.round_rect(r, CARD_R, faint(theme.text, 0x12));
         let body = RectF { x: r.x + 10.0, y: r.y + 10.0, w: r.w - 20.0, h: r.h - FOOT_H - 12.0 };
-        let tap = if matches!(it.kind, ClipKind::Image) { ClipAction::ViewImage(it.id) } else { ClipAction::Copy(it.id) };
+        let tap = ClipAction::Copy(it.id);
         hits.push(HitRegion { rect: RectF { h: r.h - FOOT_H, ..r }, action: Action::Clip(tap), drag: false });
         match it.kind {
             ClipKind::Image => match self.thumbs.get(&it.id) {
@@ -607,6 +609,16 @@ impl Panel for ClipPanel {
             ClipAction::Copy(id) => {
                 if self.viewing.as_ref().is_some_and(|v| v.id == *id && tick_ms().saturating_sub(v.opened_at_ms) < 450) {
                     return true;
+                }
+                let is_image = self.store.items.iter().find(|i| i.id == *id).is_some_and(|i| matches!(i.kind, ClipKind::Image));
+                if is_image {
+                    let now = tick_ms();
+                    if self.last_image_click.is_some_and(|(prev, at)| prev == *id && now.saturating_sub(at) < 450) {
+                        self.last_image_click = None;
+                        self.view_image(*id, ctx.dev, ctx.hwnd);
+                        return true;
+                    }
+                    self.last_image_click = Some((*id, now));
                 }
                 self.search.release();
                 if self.copy_back(*id, ctx.hwnd) {

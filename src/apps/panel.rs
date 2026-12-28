@@ -95,8 +95,12 @@ impl Panel for AppsPanel {
             return;
         }
         let slots = tiles(n, area);
+        p.push_clip(area);
         for i in 0..n {
             let slot = slots[i];
+            if slot.y + slot.h < area.y || slot.y > area.y + area.h {
+                continue;
+            }
             let item = &self.pins[i];
             p.round_rect(slot, RADIUS, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, TILE_ALPHA));
             let logo_size = LOGO;
@@ -107,6 +111,7 @@ impl Panel for AppsPanel {
             p.text(&item.name, RectF { y: y + logo_size + SPACE, h: LABEL_H, ..slot }, &name);
             hits.push(HitRegion { rect: slot, action: Action::Apps(i), drag: false });
         }
+        p.pop_clip();
     }
 
     fn on_action(&mut self, action: &Action, ctx: &mut Ctx) -> bool {

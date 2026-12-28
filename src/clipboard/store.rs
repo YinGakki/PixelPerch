@@ -67,6 +67,9 @@ impl ClipStore {
     }
 
     fn prune(&mut self) -> Vec<String> {
+        if self.max_unpinned == 0 {
+            return Vec::new();
+        }
         let mut unpinned = 0;
         let mut dropped = Vec::new();
         self.items.retain(|i| {

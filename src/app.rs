@@ -332,17 +332,17 @@ fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme:
     let sub = live_subtitle(l);
     if sub.is_empty() {
         p.text(&l.title, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
-        return;
+    } else {
+        p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
+        let artist = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
+        p.text(sub, RectF { y: mid, h: 14.0, ..area }, &artist);
     }
-    p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
-    let artist = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
-    p.text(sub, RectF { y: mid, h: 14.0, ..area }, &artist);
     if let Some(prog) = l.progress {
-        let bar = RectF { x: area.x, y: area.y + area.h - 4.0, w: area.w, h: 2.0 };
-        p.round_rect(bar, 1.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x24));
+        let bar = RectF { x: area.x, y: area.y + area.h - 3.0, w: area.w, h: 2.5 };
+        p.round_rect(bar, 1.25, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x28));
         if prog > 0.0 {
-            let fill = RectF { w: (bar.w * prog).max(2.0), ..bar };
-            p.round_rect(fill, 1.0, l.color);
+            let fill = RectF { w: (bar.w * prog).max(2.5), ..bar };
+            p.round_rect(fill, 1.25, l.color);
         }
     }
 }

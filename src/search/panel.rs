@@ -561,7 +561,7 @@ impl Panel for SearchPanel {
                 let st = TextStyle { size: 11.5, color: theme.text, align: Align::Center, ..TextStyle::default() };
                 let w = (p.text_width(msg, &st) + 24.0).min(area.w - 20.0);
                 let pill = RectF { x: area.x + (area.w - w) / 2.0, y: area.y + area.h - 32.0, w, h: 24.0 };
-                p.round_rect(pill, 12.0, faint(theme.accent, 0xCC));
+                p.round_rect(pill, 12.0, theme.accent);
                 p.text(msg, pill, &st);
             } else {
                 // Keep draw(&self) pure; stale notice simply stops showing.

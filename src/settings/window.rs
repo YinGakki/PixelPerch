@@ -99,6 +99,7 @@ thread_local! {
 #[derive(Clone, Debug)]
 enum Hit {
     Nav(usize),
+    ToggleTabsExpand,
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
     Language(&'static str),
@@ -175,6 +176,8 @@ struct View {
     page: usize,
     cfg: Config,
     scroll: f32,
+    sidebar_scroll: f32,
+    tabs_expanded: bool,
     /// Slider being dragged: (row index, track, value shown).
     drag: Option<(usize, RectF, f32)>,
     /// Whose steps "Your calendars" shows.
@@ -421,7 +424,7 @@ impl Win {
                 let name_field = Field::with_room(crate::ai::MAX_NAME);
                 let mut key_field = Field::with_room(40);
                 key_field.text = cfg.apps.key.to_string().to_ascii_lowercase();
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field, key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, sidebar_scroll: 0.0, tabs_expanded: false, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, web_field, web_problem: None, name_field, name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field, key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None }
             },
             hits: Vec::new(),
             finger: None,
@@ -604,7 +607,11 @@ impl Win {
             WM_MOUSELEAVE => self.on_leave(),
             WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32;
-                self.view.scroll -= delta / 120.0 * WHEEL_STEP;
+                if self.view.ptr.x < SIDEBAR_W {
+                    self.view.sidebar_scroll = (self.view.sidebar_scroll - delta / 120.0 * WHEEL_STEP).max(0.0);
+                } else {
+                    self.view.scroll -= delta / 120.0 * WHEEL_STEP;
+                }
                 self.redraw();
             }
             WM_TIMER if wparam.0 == TIMER_APPS => {
@@ -795,7 +802,13 @@ impl Win {
         let keep: Vec<Editing> = [Editing::Web, Editing::Name, Editing::Target, Editing::Key].into_iter().filter(|w| keeps(*w)).collect();
         self.leave_other_fields(&keep);
         match hit {
+            Hit::ToggleTabsExpand => {
+                self.view.tabs_expanded = !self.view.tabs_expanded;
+            }
             Hit::Nav(i) => {
+                if self.view.pages[i].title == "Tabs" && self.view.page == i {
+                    self.view.tabs_expanded = !self.view.tabs_expanded;
+                }
                 self.view.page = i;
                 self.view.scroll = 0.0;
                 self.view.apps_said = None;
@@ -1378,27 +1391,50 @@ impl View {
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
-        let mut slot = 0usize;
-        for (i, page) in self.pages.iter().enumerate() {
-            if let Some(tab) = page.tab
-                && !self.cfg.panels.iter().any(|p| p == tab)
-            {
-                continue;
-            }
+        let show_tabs = self.tabs_expanded || self.pages.get(self.page).is_some_and(|cur| cur.tab.is_some());
+        let visible: Vec<(usize, &Page)> = self
+            .pages
+            .iter()
+            .enumerate()
+            .filter(|(_, page)| match page.tab {
+                Some(tab) => show_tabs && self.cfg.panels.iter().any(|p| p == tab),
+                None => true,
+            })
+            .collect();
+        let view_h = (h - NAV_TOP - 12.0).max(1.0);
+        let total_h = visible.len() as f32 * NAV_STEP + 44.0;
+        let max_scroll = (total_h - view_h).max(0.0);
+        let scroll = self.sidebar_scroll.clamp(0.0, max_scroll);
+        p.push_clip(RectF { x: 0.0, y: NAV_TOP, w: SIDEBAR_W, h: view_h });
+        for (slot, &(i, page)) in visible.iter().enumerate() {
             let indent = if page.tab.is_some() { 16.0 } else { 0.0 };
             let r = RectF {
                 x: NAV_X + indent,
-                y: NAV_TOP + slot as f32 * NAV_STEP,
+                y: NAV_TOP + slot as f32 * NAV_STEP - scroll,
                 w: SIDEBAR_W - 2.0 * NAV_X - indent,
                 h: NAV_H,
             };
             self.draw_nav(p, r, page, i == self.page);
+            if page.title == "Tabs" {
+                let arrow_r = RectF { x: r.x + r.w - 24.0, y: r.y, w: 24.0, h: r.h };
+                let glyph = if show_tabs { '\u{E70E}' } else { '\u{E70D}' };
+                let st = TextStyle { family: crate::ui::painter::ICONS, size: 10.0, color: p.theme.subtext, align: Align::Center, ..TextStyle::default() };
+                p.text(&glyph.to_string(), arrow_r, &st);
+                hits.push((arrow_r, Hit::ToggleTabsExpand));
+            }
             hits.push((r, Hit::Nav(i)));
-            slot += 1;
         }
-        if let Some(r) = support_spot(h, slot) {
+        if let Some(r) = support_spot(h, visible.len()) {
+            let r = RectF { y: r.y - scroll, ..r };
             self.draw_support(p, r);
             hits.push((r, Hit::Support));
+        }
+        p.pop_clip();
+        if max_scroll > 0.0 {
+            let thumb_h = (view_h * (view_h / total_h)).max(24.0);
+            let thumb_y = NAV_TOP + (scroll / max_scroll) * (view_h - thumb_h);
+            let bar = RectF { x: SIDEBAR_W - 5.0, y: thumb_y, w: 3.0, h: thumb_h };
+            p.round_rect(bar, 1.5, crate::config::Rgba(p.theme.subtext.0, p.theme.subtext.1, p.theme.subtext.2, 0x66));
         }
     }
 
@@ -2159,7 +2195,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, sidebar_scroll: 0.0, tabs_expanded: false, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, web_field: Field::default(), web_problem: None, name_field: Field::with_room(crate::ai::MAX_NAME), name_edit: None, name_problem: None, target_field: Field::with_room(400), icon_said: None, icon_wait: None, key_field: Field::with_room(40), key_problem: None, name_bad: false, target_bad: false, icon_pick_key: None, key_row: None, half_char: None };
         v.clamp_scroll();
         v
     }

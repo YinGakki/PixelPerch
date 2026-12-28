@@ -17,7 +17,7 @@ fn panel_words(id: PanelId) -> &'static str {
     }
 }
 
-const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
+const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("record", k!("Record")), ("off", k!("Off"))];
 /// Ready-made web search pages; the value is the URL template.
 const SEARCH_ENGINES: &[(&str, &str)] = &[
     ("https://www.google.com/search?q={}", k!("Google")),
@@ -728,14 +728,14 @@ pub fn pages() -> Vec<Page> {
             colour: Rgba(0x5B, 0x7C, 0xF0, 0xFF), tab: Some("apps"),
             rows: vec![
                 row(
-                    k!("Pinned apps"),
-                    k!("Click a pinned app to remove it; click one below to pin it"),
-                    Control::AppPins,
-                ),
-                row(
                     k!("Apps key"),
                     k!("Opens the Apps tab from any app; click to press a key, or off"),
                     Control::Hotkey { table: "apps", key: "key", get: |c| c.apps.key },
+                ),
+                row(
+                    k!("Pinned apps"),
+                    k!("Click a pinned app to remove it; click one below to pin it"),
+                    Control::AppPins,
                 ).apart(),
             ],
         },
@@ -743,7 +743,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("AI"),
             glyph: '\u{E99A}',
             subtitle: k!("Which assistants the AI tab shows"),
-            colour: Rgba(0x6E, 0x5B, 0xF0, 0xFF), tab: None,
+            colour: Rgba(0x6E, 0x5B, 0xF0, 0xFF), tab: Some("ai"),
             rows: vec![
                 row(k!("Assistants"), k!("Click one to show or hide it in the AI tab"), Control::AiAssistants),
                 row(k!("Add your own"), k!("AI apps on this PC, a website, or any program"), Control::AiAdd),
@@ -753,7 +753,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Music"),
             glyph: '\u{E8D6}',
             subtitle: k!("Lyrics and colours while something plays"),
-            colour: Rgba(0xF0, 0x48, 0x7F, 0xFF), tab: None,
+            colour: Rgba(0xF0, 0x48, 0x7F, 0xFF), tab: Some("music"),
             rows: vec![
                 row(
                     k!("Synced lyrics"),
@@ -775,7 +775,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Calendar"),
             glyph: '\u{E787}',
             subtitle: k!("Events from the calendars you use"),
-            colour: Rgba(0xE8, 0x45, 0x45, 0xFF), tab: None,
+            colour: Rgba(0xE8, 0x45, 0x45, 0xFF), tab: Some("calendar"),
             rows: vec![
                 row(k!("Your calendars"), k!("Google Calendar, Outlook or Todoist, by their secret link"), Control::Calendars),
                 row(k!("A note before events"), k!("On the island, 10 minutes before each one starts"), toggle("calendar", "notes", |c| c.calendar.notes)),
@@ -785,12 +785,29 @@ pub fn pages() -> Vec<Page> {
             title: k!("Clipboard"),
             glyph: '\u{E77F}',
             subtitle: k!("What you copy, kept for later"),
-            colour: Rgba(0xE3, 0x9D, 0x12, 0xFF), tab: None,
+            colour: Rgba(0xE3, 0x9D, 0x12, 0xFF), tab: Some("clipboard"),
             rows: vec![
                 row(k!("Clipboard history"), k!("Keep what you copy"), toggle("clipboard", "enabled", |c| c.clipboard.enabled)),
                 row(k!("Paste on click"), k!("Clicking an item also pastes it where you were typing"), toggle("clipboard", "paste_on_click", |c| c.clipboard.paste_on_click)),
                 row(k!("Keep password copies"), k!("Hidden on screen and encrypted for your Windows account"), toggle("clipboard", "capture_private", |c| c.clipboard.capture_private)),
-                row(k!("Items to keep"), k!("Pinned items are always kept"), slider("clipboard", "max_items", 20.0, 500.0, 10.0, "", |c| c.clipboard.max_items as f32)),
+                row(
+                    k!("Items to keep"),
+                    k!("Pinned items are always kept"),
+                    Control::Choice {
+                        table: "clipboard",
+                        key: "max_items",
+                        options: &[("20", "20"), ("50", "50"), ("100", "100"), ("200", "200"), ("500", "500"), ("0", k!("All"))],
+                        get: |c| match c.clipboard.max_items {
+                            20 => 0,
+                            50 => 1,
+                            100 => 2,
+                            200 => 3,
+                            500 => 4,
+                            0 => 5,
+                            _ => 3,
+                        },
+                    },
+                ),
                 row(k!("Apps not kept"), k!("Their copies stay out of the history"), Control::Skipped),
             ],
         },
@@ -798,7 +815,7 @@ pub fn pages() -> Vec<Page> {
             title: k!("Notifications"),
             glyph: '\u{EA8F}',
             subtitle: k!("Windows notifications in the island"),
-            colour: Rgba(0x2E, 0xAD, 0x5B, 0xFF), tab: None,
+            colour: Rgba(0x2E, 0xAD, 0x5B, 0xFF), tab: Some("notifications"),
             rows: vec![
                 row(k!("Show notifications"), k!("Mirror Windows notifications in the island"), toggle("notifications", "enabled", |c| c.notifications.enabled)),
                 row(

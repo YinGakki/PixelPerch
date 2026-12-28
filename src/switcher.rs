@@ -133,7 +133,7 @@ pub fn entries() -> Vec<Entry> {
         .collect()
 }
 
-pub const MAX_ENTRIES: usize = 9;
+pub const MAX_ENTRIES: usize = 32;
 const COLS: usize = 3;
 const CARD_W: f32 = 210.0;
 const CARD_H: f32 = 148.0;
@@ -179,7 +179,7 @@ pub fn next_selection(at: usize, n: usize, back: bool) -> usize {
 }
 
 fn preview(card: RectF) -> RectF {
-    RectF { x: card.x + 8.0, y: card.y + 8.0, w: card.w - 16.0, h: PREVIEW_H }
+    RectF { x: card.x + 8.0, y: card.y + 8.0, w: card.w - 16.0, h: (card.h - 54.0).max(48.0) }
 }
 
 fn label(card: RectF) -> RectF {
