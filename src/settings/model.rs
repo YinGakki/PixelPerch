@@ -344,7 +344,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Open after hovering"), k!("How long the pointer rests before it opens"), slider("island", "hover_delay_ms", 0.0, 1000.0, 50.0, " ms", |c| c.island.hover_delay_ms as f32)),
                 row(k!("Close after leaving"), "", slider("island", "collapse_delay_ms", 100.0, 1500.0, 50.0, " ms", |c| c.island.collapse_delay_ms as f32)),
                 row(k!("Popup time"), k!("How long volume, caps lock… popups stay"), slider("popups", "duration_ms", 800.0, 5000.0, 100.0, " ms", |c| c.popups.duration_ms as f32)),
-                row(k!("Alt+Tab switcher"), k!("Replaces Windows' Alt+Tab with a card view of open windows"), toggle("switcher", "enabled", |c| c.switcher.enabled)),
+                row(k!("Alt+Tab switcher"), k!("Replaces Windows' Alt+Tab with a card view of open windows"), toggle("switcher", "enabled", |c| c.switcher.enabled)).apart(),
                 row(k!("Cards per row"), k!("Maximum window cards in each row"), slider("switcher", "cols", 1.0, 6.0, 1.0, "", |c| c.switcher.cols as f32)),
                 row(k!("Card size"), k!("Scale of window preview cards"), slider("switcher", "card_scale", 0.7, 1.5, 0.05, "", |c| c.switcher.card_scale)),
                 row(k!("Horizontal row"), k!("Show all window cards in a single horizontal row"), toggle("switcher", "horizontal_scroll", |c| c.switcher.horizontal_scroll)),
