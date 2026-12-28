@@ -849,4 +849,4 @@ Horizontal row	Horizontal row
 Maximum window cards in each row	Maximum window cards in each row
 Scale of window preview cards	Scale of window preview cards
 Show all window cards in a single horizontal row	Show all window cards in a single horizontal row
-Record	Enregistrer
+Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps all

@@ -849,4 +849,4 @@ Horizontal row	橫向單行顯示
 Maximum window cards in each row	每行最多顯示的視窗卡片數量
 Scale of window preview cards	視窗預覽卡片的縮放比例
 Show all window cards in a single horizontal row	將所有視窗卡片排成單行橫向捲動顯示
-Record	錄入
+Pinned items are always kept; 0 keeps all	固定的項目始終保留；設為 0 表示保留全部
