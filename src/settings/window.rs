@@ -607,7 +607,7 @@ impl Win {
             WM_MOUSELEAVE => self.on_leave(),
             WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32;
-                if self.view.ptr.x < SIDEBAR_W {
+                if self.view.ptr.at.is_some_and(|(x, _)| x < SIDEBAR_W) {
                     self.view.sidebar_scroll = (self.view.sidebar_scroll - delta / 120.0 * WHEEL_STEP).max(0.0);
                 } else {
                     self.view.scroll -= delta / 120.0 * WHEEL_STEP;
@@ -1419,8 +1419,7 @@ impl View {
             if page.title == "Tabs" {
                 let arrow_r = RectF { x: r.x + r.w - 24.0, y: r.y, w: 24.0, h: r.h };
                 let glyph = if show_tabs { '\u{E70E}' } else { '\u{E70D}' };
-                let st = TextStyle { family: crate::ui::painter::ICONS, size: 10.0, color: p.theme.subtext, align: Align::Center, ..TextStyle::default() };
-                p.text(&glyph.to_string(), arrow_r, &st);
+                p.icon(glyph, arrow_r, 10.0, p.theme.subtext);
                 hits.push((arrow_r, Hit::ToggleTabsExpand));
             }
             hits.push((r, Hit::Nav(i)));
