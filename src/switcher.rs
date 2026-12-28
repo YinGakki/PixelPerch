@@ -156,8 +156,8 @@ pub fn grid_with(n: usize, max_cols: usize, card_scale: f32, horizontal: bool) -
     let scale = card_scale.clamp(0.7, 1.5);
     let cw = CARD_W * scale;
     let ch = CARD_H * scale;
-    let cols = if horizontal { n } else { n.min(max_cols.clamp(1, 6)) };
-    let rows = n.div_ceil(cols);
+    let cols = if horizontal { n.min(max_cols.clamp(3, 6)) } else { n.min(max_cols.clamp(1, 6)) };
+    let rows = if horizontal { 1 } else { n.div_ceil(cols) };
     let w = 2.0 * PAD + cols as f32 * cw + (cols - 1) as f32 * GAP;
     let h = 2.0 * PAD + rows as f32 * ch + (rows - 1) as f32 * GAP + HINT_H;
     let cards = (0..n)

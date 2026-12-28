@@ -1273,9 +1273,18 @@ impl App {
                     shapes = p.take_shapes();
                 }
                 SizeClass::Slim => {
-                    // No room for art here: the line may glow in the music's colour.
+                    // No room for art here: the line shows volume in the music's colour when playing.
                     if let Some(c) = glow {
-                        p.round_rect(full, full.h / 2.0, c);
+                        let vol = crate::controls::audio::Audio::new()
+                            .ok()
+                            .and_then(|a| a.volume())
+                            .map(|(v, muted)| if muted { 0.0 } else { v.clamp(0.0, 1.0) })
+                            .unwrap_or(1.0);
+                        p.round_rect(full, full.h / 2.0, crate::config::Rgba(c.0, c.1, c.2, 0x38));
+                        if vol > 0.0 {
+                            let bar = RectF { w: (full.w * vol).max(full.h), ..full };
+                            p.round_rect(bar, full.h / 2.0, c);
+                        }
                     }
                 }
                 SizeClass::Idle => {

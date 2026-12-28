@@ -999,7 +999,8 @@ impl Win {
                     let favicon = if host.is_empty() {
                         raw.clone()
                     } else {
-                        format!("https://icons.duckduckgo.com/ip3/{host}.ico")
+                        let scheme = if raw.starts_with("http://") { "http" } else { "https" };
+                        format!("{scheme}://{host}/favicon.ico")
                     };
                     self.set_ai_icon(Some(favicon.clone()));
                     self.view.icon_said = Some(tr("Checking the link…").to_string());

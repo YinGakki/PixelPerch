@@ -17,14 +17,12 @@ const SPACE: f32 = 10.0;
 const GLYPH_APP: char = '\u{E71D}';
 const GLYPH_SITE: char = '\u{E774}';
 
+#[derive(Default)]
 pub struct AppsPanel {
     pins: Vec<AiApp>,
-}
-
-impl Default for AppsPanel {
-    fn default() -> Self {
-        Self { pins: Vec::new() }
-    }
+    scroll: f32,
+    max_scroll: f32,
+    slots: Vec<RectF>,
 }
 
 /// Tile width never fills the whole row: a few pinned apps stay a neat,
@@ -95,9 +93,13 @@ impl Panel for AppsPanel {
             return;
         }
         let slots = tiles(n, area);
+        self.slots = slots.iter().map(|s| RectF { y: s.y - self.scroll, ..*s }).collect();
+        let total_h = slots.last().map(|s| s.y + s.h - area.y).unwrap_or(0.0);
+        self.max_scroll = (total_h - area.h).max(0.0);
+        self.scroll = self.scroll.clamp(0.0, self.max_scroll);
         p.push_clip(area);
         for i in 0..n {
-            let slot = slots[i];
+            let slot = RectF { y: slots[i].y - self.scroll, ..slots[i] };
             if slot.y + slot.h < area.y || slot.y > area.y + area.h {
                 continue;
             }
@@ -112,6 +114,32 @@ impl Panel for AppsPanel {
             hits.push(HitRegion { rect: slot, action: Action::Apps(i), drag: false });
         }
         p.pop_clip();
+        if self.max_scroll > 0.0 {
+            let thumb_h = (area.h * (area.h / (area.h + self.max_scroll))).max(24.0);
+            let thumb_y = area.y + (self.scroll / self.max_scroll) * (area.h - thumb_h);
+            p.round_rect(RectF { x: area.x + area.w - 4.0, y: thumb_y, w: 3.0, h: thumb_h }, 1.5, crate::config::Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, 0x66));
+        }
+    }
+
+    fn on_wheel(&mut self, delta: i32) -> bool {
+        if self.max_scroll <= 0.0 {
+            return false;
+        }
+        self.scroll = (self.scroll - delta as f32 / 120.0 * 48.0).clamp(0.0, self.max_scroll);
+        true
+    }
+
+    fn on_right_click(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
+        let Some(idx) = self.slots.iter().position(|r| r.contains(x, y)) else { return false };
+        if idx > 0 {
+            let item = self.pins.remove(idx);
+            self.pins.insert(0, item);
+        } else {
+            self.pins.remove(0);
+        }
+        let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
+        let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
+        true
     }
 
     fn on_action(&mut self, action: &Action, ctx: &mut Ctx) -> bool {
