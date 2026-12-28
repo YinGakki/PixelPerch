@@ -850,3 +850,5 @@ Scale of window preview cards	視窗預覽卡片的縮放比例
 Show all window cards in a single horizontal row	將所有視窗卡片排成單行橫向捲動顯示
 Pinned items are always kept; 0 keeps all	固定的項目始終保留；設為 0 表示保留全部
 Pin to top	置頂
+Delete	刪除
+Use link icon	使用連結圖示

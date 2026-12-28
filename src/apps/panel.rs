@@ -25,6 +25,8 @@ pub struct AppsPanel {
     slots: Vec<RectF>,
     /// Right-click context menu: `(pin_index, menu_rect)`.
     menu: Option<(usize, RectF)>,
+    /// Active drag reorder: `(from_index, current_target_index)`.
+    dragging: Option<(usize, usize)>,
 }
 
 /// Tile width never fills the whole row: a few pinned apps stay a neat,
@@ -113,7 +115,7 @@ impl Panel for AppsPanel {
             self.draw_icon(p, logo, &item.target, &theme);
             let name = TextStyle { size: 11.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
             p.text(&item.name, RectF { y: y + logo_size + SPACE, h: LABEL_H, ..slot }, &name);
-            hits.push(HitRegion { rect: slot, action: Action::Apps(i), drag: false });
+            hits.push(HitRegion { rect: slot, action: Action::Apps(i), drag: true });
         }
         p.pop_clip();
         if let Some((_idx, mrect)) = self.menu {
@@ -124,7 +126,7 @@ impl Panel for AppsPanel {
             let pin_rc = RectF { x: mrect.x, y: mrect.y, w: mrect.w, h: row_h };
             let del_rc = RectF { x: mrect.x, y: mrect.y + row_h, w: mrect.w, h: row_h };
             p.text(crate::i18n::tr("Pin to top"), pin_rc, &st);
-            p.text(crate::i18n::tr("Remove"), del_rc, &TextStyle { color: crate::config::Rgba(0xFF, 0x45, 0x3A, 0xFF), ..st });
+            p.text(crate::i18n::tr("Delete"), del_rc, &TextStyle { color: crate::config::Rgba(0xFF, 0x45, 0x3A, 0xFF), ..st });
             hits.push(HitRegion { rect: pin_rc, action: Action::Apps(usize::MAX - 1), drag: false });
             hits.push(HitRegion { rect: del_rc, action: Action::Apps(usize::MAX), drag: false });
         }
@@ -187,8 +189,29 @@ impl Panel for AppsPanel {
         false
     }
 
+    fn on_drag(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
+        let Some(over) = self.slots.iter().position(|r| r.contains(x, y)) else {
+            return false;
+        };
+        if let Some((from, cur)) = self.dragging {
+            if over != cur && from < self.pins.len() && over < self.pins.len() {
+                let item = self.pins.remove(cur);
+                self.pins.insert(over, item);
+                self.dragging = Some((from, over));
+                let toml_pins: Vec<String> = self.pins.iter().map(|p| format!("{{ name = {:?}, target = {:?} }}", p.name, p.target)).collect();
+                let _ = crate::settings::edit::save_key("apps", "pins", &format!("[{}]", toml_pins.join(", ")));
+                let _ = ctx;
+                return true;
+            }
+            return false;
+        }
+        self.dragging = Some((over, over));
+        true
+    }
+
     fn on_event(&mut self, event: &AppEvent, ctx: &mut Ctx) -> bool {
         if matches!(event, AppEvent::ConfigChanged) {
+            self.dragging = None;
             self.reload(ctx);
             return true;
         }

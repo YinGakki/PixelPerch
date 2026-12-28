@@ -221,13 +221,11 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, e
             }
         }
         hits.push((target_r, AppsHit::TargetField));
-        let target_apply = widgets::button(p, ptr, target_r.x + target_r.w + 10.0, target_r.y + 1.0, tr("Apply"));
-        hits.push((target_apply, AppsHit::SaveName));
 
         let icon_y = target_y + RENAME_FIELD_H + RENAME_ICON_GAP;
         let upload = widgets::button(p, ptr, r.x + INSET, icon_y, tr("Upload image…"));
         hits.push((upload, AppsHit::IconUpload));
-        let link = widgets::button(p, ptr, upload.x + upload.w + 8.0, icon_y, tr("Use copied link"));
+        let link = widgets::button(p, ptr, upload.x + upload.w + 8.0, icon_y, tr("Use link icon"));
         hits.push((link, AppsHit::IconLink));
         let clear = widgets::button(p, ptr, link.x + link.w + 8.0, icon_y, tr("Remove icon"));
         hits.push((clear, AppsHit::IconClear));

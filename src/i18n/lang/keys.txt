@@ -843,3 +843,5 @@ wttr.in
 {}d
 {}h
 {}m
+Delete
+Use link icon

@@ -1280,10 +1280,10 @@ impl App {
                             .and_then(|a| a.volume())
                             .map(|(v, muted)| if muted { 0.0 } else { v.clamp(0.0, 1.0) })
                             .unwrap_or(1.0);
-                        p.round_rect(full, full.h / 2.0, crate::config::Rgba(c.0, c.1, c.2, 0x38));
+                        p.round_rect(full, full.h / 2.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x3A));
                         if vol > 0.0 {
                             let bar = RectF { w: (full.w * vol).max(full.h), ..full };
-                            p.round_rect(bar, full.h / 2.0, c);
+                            p.round_rect(bar, full.h / 2.0, crate::config::Rgba(c.0, c.1, c.2, 0xEE));
                         }
                     }
                 }

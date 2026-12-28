@@ -455,10 +455,16 @@ impl ClipPanel {
         let tap = ClipAction::Copy(it.id);
         hits.push(HitRegion { rect: RectF { h: r.h - FOOT_H, ..r }, action: Action::Clip(tap), drag: false });
         match it.kind {
-            ClipKind::Image => match self.thumbs.get(&it.id) {
-                Some(b) => p.image(b, RectF { x: r.x + 4.0, y: r.y + 4.0, w: r.w - 8.0, h: r.h - FOOT_H - 6.0 }, CARD_R - 4.0),
-                None => p.icon(GLYPH_IMAGE, body, 22.0, theme.subtext),
-            },
+            ClipKind::Image => {
+                match self.thumbs.get(&it.id) {
+                    Some(b) => p.image(b, RectF { x: r.x + 4.0, y: r.y + 4.0, w: r.w - 8.0, h: r.h - FOOT_H - 6.0 }, CARD_R - 4.0),
+                    None => p.icon(GLYPH_IMAGE, body, 22.0, theme.subtext),
+                }
+                let view_rc = RectF { x: r.x + r.w - 30.0, y: r.y + 8.0, w: 22.0, h: 22.0 };
+                p.round_rect(view_rc, 11.0, crate::config::Rgba(0x00, 0x00, 0x00, 0x88));
+                p.icon('\u{E71E}', view_rc, 11.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xEE));
+                hits.push(HitRegion { rect: view_rc, action: Action::Clip(ClipAction::ViewImage(it.id)), drag: false });
+            }
             ClipKind::Text | ClipKind::Link if it.private => {
                 p.icon(GLYPH_LOCK, RectF { w: 20.0, h: 20.0, ..body }, 14.0, theme.accent);
                 let dots = TextStyle { size: 16.0, weight: 700, color: theme.text, ..TextStyle::default() };
@@ -613,22 +619,8 @@ impl Panel for ClipPanel {
             }
             ClipAction::FocusSearch => self.search.focus(ctx.hwnd),
             ClipAction::Copy(id) => {
-                if self.viewing.as_ref().is_some_and(|v| v.id == *id && tick_ms().saturating_sub(v.opened_at_ms) < 450) {
-                    return true;
-                }
-                let is_image = self.store.items.iter().find(|i| i.id == *id).is_some_and(|i| matches!(i.kind, ClipKind::Image));
-                if is_image {
-                    let now = tick_ms();
-                    if self.last_image_click.is_some_and(|(prev, at)| prev == *id && now.saturating_sub(at) < 450) {
-                        self.last_image_click = None;
-                        self.pending_copy = None;
-                        self.view_image(*id, ctx.dev, ctx.hwnd);
-                        return true;
-                    }
-                    self.last_image_click = Some((*id, now));
-                    self.pending_copy = Some((*id, now));
-                    return true;
-                }
+                self.pending_copy = None;
+                self.last_image_click = None;
                 self.search.release();
                 if self.copy_back(*id, ctx.hwnd) {
                     let (fg, class) = watch::foreground();

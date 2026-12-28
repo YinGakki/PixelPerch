@@ -2,7 +2,7 @@
 //! rest of the island can stay as it is. Hold Alt and press Tab to step
 //! through the open windows; let Alt go to switch, Esc to close.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, Once};
 
 use windows::Foundation::Numerics::Vector2;
@@ -40,15 +40,22 @@ pub enum Signal {
 
 static TX: Mutex<Option<EventSender>> = Mutex::new(None);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+static ACTIVE_AT: AtomicU64 = AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    unsafe { windows::Win32::System::SystemInformation::GetTickCount64() }
+}
 
 /// Forgets a sequence left mid-way (the setting was just switched off).
 pub fn reset() {
     ACTIVE.store(false, Ordering::SeqCst);
+    ACTIVE_AT.store(0, Ordering::SeqCst);
 }
 
 pub fn start_hook(tx: EventSender) -> Result<KeyHook, String> {
     *TX.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx);
     ACTIVE.store(false, Ordering::SeqCst);
+    ACTIVE_AT.store(0, Ordering::SeqCst);
     KeyHook::start("switcher-keys", hook_proc)
 }
 
@@ -70,7 +77,12 @@ unsafe extern "system" fn hook_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LRESUL
         let k = unsafe { &*(lp.0 as *const KBDLLHOOKSTRUCT) };
         let up = k.flags.0 & LLKHF_UP.0 != 0;
         let alt = unsafe { GetAsyncKeyState(i32::from(VK_MENU.0)) < 0 };
-        let active = ACTIVE.load(Ordering::SeqCst);
+        let mut active = ACTIVE.load(Ordering::SeqCst);
+        let t = now_ms();
+        if active && t.saturating_sub(ACTIVE_AT.load(Ordering::SeqCst)) > 15_000 {
+            ACTIVE.store(false, Ordering::SeqCst);
+            active = false;
+        }
         if active && !alt && !(up && is_alt(k.vkCode)) {
             ACTIVE.store(false, Ordering::SeqCst);
             send(Signal::Cancel);
@@ -79,6 +91,7 @@ unsafe extern "system" fn hook_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LRESUL
         if k.vkCode == u32::from(VK_TAB.0) && (alt || active) {
             if !up {
                 let back = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) < 0 };
+                ACTIVE_AT.store(t, Ordering::SeqCst);
                 if ACTIVE.swap(true, Ordering::SeqCst) {
                     send(Signal::Next { back });
                 } else {
