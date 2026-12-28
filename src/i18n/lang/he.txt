@@ -422,7 +422,6 @@ Photos	תמונות
 Pick an area or a window, from any app	בחר אזור או חלון, מכל יישום
 Pin to taskbar	הצמד לשורת המשימות
 Pinned	מוצמד
-Pinned items are always kept	פריטים מוצמדים נשמרים תמיד
 PixelPerch Settings	הגדרות PixelPerch
 PixelPerch Setup	התקנת PixelPerch
 PixelPerch is removed	PixelPerch הוסר

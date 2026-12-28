@@ -475,7 +475,6 @@ Pick one, or write your own page below
 Pin to taskbar
 Pinned
 Pinned apps
-Pinned items are always kept
 Pinned items are always kept; 0 keeps all
 Pinned {} to Apps
 PixelPerch Settings

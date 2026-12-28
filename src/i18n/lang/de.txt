@@ -381,7 +381,6 @@ Permission wasn't given	Keine Erlaubnis erteilt
 Photos	Fotos
 Pick an area or a window, from any app	Bereich oder Fenster wählen, aus jeder App
 Pin to taskbar	An Taskleiste anheften
-Pinned items are always kept	Angeheftete Elemente bleiben immer erhalten
 PixelPerch Settings	PixelPerch-Einstellungen
 PixelPerch Setup	PixelPerch-Setup
 PixelPerch is removed	PixelPerch wurde entfernt
