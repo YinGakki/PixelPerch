@@ -117,7 +117,7 @@ impl Panel for AppsPanel {
         }
         p.pop_clip();
         if let Some((_idx, mrect)) = self.menu {
-            p.round_rect(mrect, 8.0, theme.pill);
+            p.round_rect(mrect, 8.0, crate::config::Rgba(theme.tint.0, theme.tint.1, theme.tint.2, 0xEE));
             p.round_rect_stroke(mrect, 8.0, 1.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x28));
             let row_h = mrect.h / 2.0;
             let st = TextStyle { size: 11.5, weight: 500, color: theme.text, align: Align::Center, ..TextStyle::default() };
