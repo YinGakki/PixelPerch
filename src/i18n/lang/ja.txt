@@ -795,7 +795,6 @@ Twelve or twenty-four hours	12 時間制か 24 時間制
 Show seconds	秒を表示
 On the island's clock	アイランドの時計に
 Upload image…	画像をアップロード…
-Use copied link	コピーしたリンクを使用
 Remove icon	アイコンを削除
 Switch tabs on hover	ホバーでタブを切り替え
 Open the tab the pointer rests on	ポインターが止まっているタブを開きます

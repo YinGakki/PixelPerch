@@ -795,7 +795,6 @@ Twelve or twenty-four hours	Mười hai hoặc hai mươi bốn giờ
 Show seconds	Hiện giây
 On the island's clock	Trên đồng hồ của đảo
 Upload image…	Tải ảnh lên…
-Use copied link	Dùng liên kết đã sao chép
 Remove icon	Xóa biểu tượng
 Switch tabs on hover	Chuyển tab khi rê chuột
 Open the tab the pointer rests on	Mở tab mà con trỏ dừng lại

@@ -796,7 +796,6 @@ Twelve or twenty-four hours	שתים עשרה או עשרים וארבע שעו�
 Show seconds	הצג שניות
 On the island's clock	בשעון האי
 Upload image…	העלה תמונה…
-Use copied link	השתמש בקישור שהועתק
 Remove icon	הסר סמל
 Switch tabs on hover	החלף כרטיסיות במעבר עכבר
 Open the tab the pointer rests on	פותח את הכרטיסייה שמתחת לסמן

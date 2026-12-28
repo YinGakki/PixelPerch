@@ -795,7 +795,6 @@ Twelve or twenty-four hours	12시간제 또는 24시간제
 Show seconds	초 표시
 On the island's clock	아일랜드 시계에
 Upload image…	이미지 업로드…
-Use copied link	복사한 링크 사용
 Remove icon	아이콘 제거
 Switch tabs on hover	마우스를 올리면 탭 전환
 Open the tab the pointer rests on	포인터가 머문 탭을 엽니다

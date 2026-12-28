@@ -795,7 +795,6 @@ Twelve or twenty-four hours	Zwölf oder vierundzwanzig Stunden
 Show seconds	Sekunden anzeigen
 On the island's clock	Auf der Uhr der Insel
 Upload image…	Bild hochladen…
-Use copied link	Kopierten Link verwenden
 Remove icon	Symbol entfernen
 Switch tabs on hover	Tabs beim Überfahren wechseln
 Open the tab the pointer rests on	Öffnet die Registerkarte unter dem Zeiger

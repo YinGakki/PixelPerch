@@ -153,6 +153,7 @@ Date and time
 Date on the island's clock
 Day and month
 Default apps
+Delete
 Delete it?
 Delete settings and history too
 Desktop PCs only
@@ -719,6 +720,7 @@ Updates
 Updates come from the Microsoft Store
 Upload image…
 Use PixelPerch's taskbar
+Use link icon
 Use my location
 VPN
 Version {}
@@ -842,5 +844,3 @@ wttr.in
 {}d
 {}h
 {}m
-Delete
-Use link icon

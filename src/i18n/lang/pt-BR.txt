@@ -795,7 +795,6 @@ Twelve or twenty-four hours	Doze ou vinte e quatro horas
 Show seconds	Mostrar segundos
 On the island's clock	No relógio da ilha
 Upload image…	Enviar imagem…
-Use copied link	Usar link copiado
 Remove icon	Remover ícone
 Switch tabs on hover	Trocar abas ao passar o mouse
 Open the tab the pointer rests on	Abre a aba sob o ponteiro

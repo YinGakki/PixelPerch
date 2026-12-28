@@ -795,7 +795,6 @@ Twelve or twenty-four hours	On iki veya yirmi dört saat
 Show seconds	Saniyeleri göster
 On the island's clock	Adacık saatinde
 Upload image…	Resim yükle…
-Use copied link	Kopyalanan bağlantıyı kullan
 Remove icon	Simgeyi kaldır
 Switch tabs on hover	Üzerine gelince sekme değiştir
 Open the tab the pointer rests on	İmlecin üzerinde durduğu sekmeyi açar

@@ -795,7 +795,6 @@ Twelve or twenty-four hours	12 小时制还是 24 小时制
 Show seconds	显示秒
 On the island's clock	在灵动岛的时钟上
 Upload image…	上传图片…
-Use copied link	使用复制的链接
 Remove icon	移除图标
 Switch tabs on hover	鼠标悬停时切换标签
 Open the tab the pointer rests on	打开鼠标停留的标签

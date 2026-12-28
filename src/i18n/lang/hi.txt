@@ -795,7 +795,6 @@ Twelve or twenty-four hours	बारह या चौबीस घंटे
 Show seconds	सेकंड दिखाएँ
 On the island's clock	आइलैंड की घड़ी पर
 Upload image…	छवि अपलोड करें…
-Use copied link	कॉपी किया लिंक उपयोग करें
 Remove icon	आइकन हटाएँ
 Switch tabs on hover	होवर करने पर टैब बदलें
 Open the tab the pointer rests on	संकेतक जिस टैब पर रुके उसे खोलें
