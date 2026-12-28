@@ -2710,6 +2710,13 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_MOUSEWHEEL if matches!(self.size, SizeClass::Music | SizeClass::Slim) => {
+                if self.size == SizeClass::Slim {
+                    let (sx, sy) = ((lparam.0 & 0xFFFF) as i16 as i32, ((lparam.0 >> 16) & 0xFFFF) as i16 as i32);
+                    let r = self.target_rect;
+                    if sx < r.left || sx > r.right || sy < r.top || sy > r.bottom {
+                        return Some(LRESULT(0));
+                    }
+                }
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
                 if let Some(music) = self.panels.iter_mut().find(|p| p.id() == PanelId::Music)
                     && music.on_wheel(delta)
