@@ -58,6 +58,10 @@ pub struct TodoPanel {
     /// The list as drawn last, to know what the wheel is over.
     list: RectF,
     over_list: bool,
+    /// Last drawn task rows `(item_index, rect)` for horizontal drag leveling.
+    drag_rows: Vec<(usize, RectF)>,
+    /// Active drag leveling `(item_index, start_x, start_level)`.
+    dragging: Option<(usize, f32, u8)>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -185,6 +189,7 @@ impl TodoPanel {
         let all = rows.len() as f32 * (ROW_H + ROW_GAP) - ROW_GAP;
         self.scroll = self.scroll.min(all - list.h).max(0.0);
         crate::ui::scroll::report(list, self.scroll, all, false, WHEEL_STEP);
+        self.drag_rows.clear();
         p.push_clip(list);
         for (k, what) in rows.iter().enumerate() {
             let row = RectF { y: list.y + k as f32 * (ROW_H + ROW_GAP) - self.scroll, h: ROW_H, ..list };
@@ -194,7 +199,13 @@ impl TodoPanel {
             let top = row.y.max(list.y);
             let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
             match what {
-                Some(i) => self.draw_task(p, row, seen, *i, now, hits),
+                Some(i) => {
+                    let indent = self.items.get(*i).map_or(0.0, |t| t.level as f32 * 16.0).min((row.w - 40.0).max(0.0));
+                    let indented = RectF { x: row.x + indent, w: row.w - indent, ..row };
+                    let indented_seen = RectF { x: seen.x + indent, w: seen.w - indent, ..seen };
+                    self.drag_rows.push((*i, seen));
+                    self.draw_task(p, indented, indented_seen, *i, now, hits);
+                }
                 None => self.draw_done_line(p, row, seen, hits),
             }
         }
@@ -280,6 +291,34 @@ impl Panel for TodoPanel {
         }
         self.scroll -= delta as f32 / 120.0 * WHEEL_STEP;
         true
+    }
+
+    fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
+        if let Some((idx, _)) = self.drag_rows.iter().find(|(_, r)| r.contains(x, y))
+            && let Some(item) = self.items.get(*idx)
+        {
+            self.dragging = Some((*idx, x, item.level));
+        }
+        false
+    }
+
+    fn on_press_move(&mut self, x: f32, _y: f32) {
+        let Some((idx, start_x, start_level)) = self.dragging else { return };
+        let step = ((x - start_x) / 24.0).round() as i32;
+        let next = (start_level as i32 + step).clamp(0, 4) as u8;
+        if let Some(item) = self.items.get_mut(idx) {
+            item.level = next;
+        }
+    }
+
+    fn on_press_end(&mut self, _let_go: bool, _ctx: &mut Ctx) -> bool {
+        if let Some((idx, _, start_level)) = self.dragging.take()
+            && self.items.get(idx).is_some_and(|item| item.level != start_level)
+        {
+            self.changed();
+            return true;
+        }
+        false
     }
 }
 

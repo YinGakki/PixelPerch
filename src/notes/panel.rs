@@ -56,6 +56,10 @@ pub struct NotesPanel {
     /// The list as drawn last, to know what the wheel is over.
     list: RectF,
     over_list: bool,
+    /// Last drawn note rows `(note_index, rect)` for horizontal drag leveling.
+    drag_rows: Vec<(usize, RectF)>,
+    /// Active drag leveling `(note_index, start_x, start_level)`.
+    dragging: Option<(usize, f32, u8)>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -139,20 +143,24 @@ impl NotesPanel {
         let all = self.notes.len() as f32 * (ROW_H + ROW_GAP) - ROW_GAP;
         self.scroll = self.scroll.min(all - list.h).max(0.0);
         crate::ui::scroll::report(list, self.scroll, all, false, WHEEL_STEP);
+        self.drag_rows.clear();
         p.push_clip(list);
         for (i, n) in self.notes.iter().enumerate() {
             let row = RectF { y: list.y + i as f32 * (ROW_H + ROW_GAP) - self.scroll, h: ROW_H, ..list };
             if row.y + row.h <= list.y || row.y >= list.y + list.h {
                 continue;
             }
+            let indent = (n.level as f32 * 14.0).min((row.w - 40.0).max(0.0));
+            let indented = RectF { x: row.x + indent, w: row.w - indent, ..row };
             let on = i == self.open;
             if on {
-                p.round_rect(row, 9.0, faint(theme.text, 0x1C));
+                p.round_rect(indented, 9.0, faint(theme.text, 0x1C));
             }
             let color = if on { theme.text } else { theme.subtext };
-            p.text(n.title(), RectF { x: row.x + 12.0, w: row.w - 20.0, ..row }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
+            p.text(n.title(), RectF { x: indented.x + 12.0, w: indented.w - 20.0, ..indented }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
             let top = row.y.max(list.y);
             let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
+            self.drag_rows.push((i, seen));
             hits.push(HitRegion { rect: seen, action: Action::Note(NoteAction::Open(i)), drag: false });
         }
         p.pop_clip();
@@ -290,6 +298,37 @@ impl Panel for NotesPanel {
             self.text.on_wheel(delta);
         }
         true
+    }
+
+    fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
+        if let Some((idx, _)) = self.drag_rows.iter().find(|(_, r)| r.contains(x, y))
+            && let Some(note) = self.notes.get(*idx)
+        {
+            self.dragging = Some((*idx, x, note.level));
+        }
+        false
+    }
+
+    fn on_press_move(&mut self, x: f32, _y: f32) {
+        let Some((idx, start_x, start_level)) = self.dragging else { return };
+        let step = ((x - start_x) / 24.0).round() as i32;
+        let next = (start_level as i32 + step).clamp(0, 4) as u8;
+        if let Some(note) = self.notes.get_mut(idx) {
+            note.level = next;
+        }
+    }
+
+    fn on_press_end(&mut self, _let_go: bool, _ctx: &mut Ctx) -> bool {
+        if let Some((idx, _, start_level)) = self.dragging.take()
+            && self.notes.get(idx).is_some_and(|note| note.level != start_level)
+        {
+            self.dirty = true;
+            if let Some(file) = &self.file {
+                let _ = kept::save(file, &self.notes);
+            }
+            return true;
+        }
+        false
     }
 }
 
