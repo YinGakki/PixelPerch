@@ -87,7 +87,7 @@ impl TodoPanel {
         let Some((text, due)) = parse(text, now).filter(|_| self.items.len() < MOST) else { return false };
         // The newest wins ties, also when added within the same millisecond.
         let added_ms = (now_unix_ms() as u64).max(self.items.iter().map(|t| t.added_ms + 1).max().unwrap_or(0));
-        self.items.push(Todo { text, due, done: false, added_ms });
+        self.items.push(Todo { text, due, done: false, added_ms, level: 0 });
         self.changed();
         true
     }
@@ -347,7 +347,7 @@ mod tests {
     #[test]
     fn no_more_than_the_most_are_taken() {
         let mut t = TodoPanel::new();
-        t.items = (0..MOST).map(|i| Todo { text: i.to_string(), due: None, done: false, added_ms: 0 }).collect();
+        t.items = (0..MOST).map(|i| Todo { text: i.to_string(), due: None, done: false, added_ms: 0, level: 0 }).collect();
         assert!(!t.add("one too many", NOW));
     }
 
@@ -358,11 +358,11 @@ mod tests {
         let mut t = TodoPanel::new();
         let ms = now_unix_ms() as u64;
         t.items = ordered(&[
-            Todo { text: "Pay rent".into(), due: Some(now + 3 * DAY_MIN), done: false, added_ms: ms },
-            Todo { text: "Call the dentist".into(), due: Some(now - 60), done: false, added_ms: ms },
-            Todo { text: "Buy a birthday present for Mira".into(), due: None, done: false, added_ms: ms },
-            Todo { text: "Water the plants".into(), due: None, done: true, added_ms: ms },
-            Todo { text: "Send the report".into(), due: None, done: true, added_ms: ms },
+            Todo { text: "Pay rent".into(), due: Some(now + 3 * DAY_MIN), done: false, added_ms: ms, level: 0 },
+            Todo { text: "Call the dentist".into(), due: Some(now - 60), done: false, added_ms: ms, level: 0 },
+            Todo { text: "Buy a birthday present for Mira".into(), due: None, done: false, added_ms: ms, level: 0 },
+            Todo { text: "Water the plants".into(), due: None, done: true, added_ms: ms, level: 0 },
+            Todo { text: "Send the report".into(), due: None, done: true, added_ms: ms, level: 0 },
         ]);
         crate::ui::painter::shot::tab(PanelId::Todo, |p, area, hits| t.draw(p, area, hits));
     }

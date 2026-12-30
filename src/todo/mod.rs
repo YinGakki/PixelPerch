@@ -18,6 +18,9 @@ pub struct Todo {
     pub due: Option<i64>,
     pub done: bool,
     pub added_ms: u64,
+    /// Nesting level (`0..=4`), adjusted by dragging horizontally.
+    #[serde(default)]
+    pub level: u8,
 }
 
 /// What to do and when; `None` when nothing is typed. A time that can't be
@@ -61,7 +64,7 @@ mod tests {
     }
 
     fn task(text: &str, due: Option<i64>, done: bool, added_ms: u64) -> Todo {
-        Todo { text: text.into(), due, done, added_ms }
+        Todo { text: text.into(), due, done, added_ms, level: 0 }
     }
 
     #[test]

@@ -76,7 +76,7 @@ impl NotesPanel {
     /// There always is an open one: a blank one when there are none.
     fn open_note(&mut self, i: usize) {
         if self.notes.is_empty() {
-            self.notes.push(Note { text: String::new(), at_ms: now_unix_ms() });
+            self.notes.push(Note { text: String::new(), at_ms: now_unix_ms(), level: 0 });
         }
         self.open = i.min(self.notes.len() - 1);
         self.text.set(&self.notes[self.open].text);
@@ -87,7 +87,7 @@ impl NotesPanel {
     fn written(&mut self) {
         let Some(n) = self.notes.get_mut(self.open) else { return };
         if n.text != self.text.text() {
-            *n = Note { text: self.text.text().to_string(), at_ms: now_unix_ms() };
+            *n = Note { text: self.text.text().to_string(), at_ms: now_unix_ms(), level: n.level };
             self.dirty = true;
         }
     }
@@ -109,7 +109,7 @@ impl NotesPanel {
             return;
         }
         self.notes.retain(|n| !n.is_blank());
-        self.notes.insert(0, Note { text: String::new(), at_ms: now_unix_ms() });
+        self.notes.insert(0, Note { text: String::new(), at_ms: now_unix_ms(), level: 0 });
         self.scroll = 0.0;
         self.open_note(0);
     }
@@ -364,7 +364,7 @@ mod tests {
     #[test]
     #[ignore = "a picture for the README"]
     fn picture_notes() {
-        let ago = |text: &str, m: i64| Note { text: text.into(), at_ms: now_unix_ms() - m * 60_000 };
+        let ago = |text: &str, m: i64| Note { text: text.into(), at_ms: now_unix_ms() - m * 60_000, level: 0 };
         let mut n = NotesPanel::new();
         n.notes = vec![
             ago("Trip to the hills\n\nTickets: coach B, seats 14 and 15\nTake: torch, rain jacket, charger\n\nAsk Mira about the guest house", 2),

@@ -12,6 +12,9 @@ pub struct Note {
     pub text: String,
     /// When it was last written in (ms since 1970).
     pub at_ms: i64,
+    /// Nesting level (`0..=4`), adjusted by dragging horizontally.
+    #[serde(default)]
+    pub level: u8,
 }
 
 impl Note {
@@ -37,7 +40,7 @@ mod tests {
     use super::*;
 
     fn note(text: &str, at_ms: i64) -> Note {
-        Note { text: text.into(), at_ms }
+        Note { text: text.into(), at_ms, level: 0 }
     }
 
     #[test]
