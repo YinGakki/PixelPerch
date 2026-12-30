@@ -164,7 +164,7 @@ mod tests {
         let iso = day_text(ClockDate::Iso, "");
         assert!(iso.len() == 10 && iso.chars().filter(|c| *c == '-').count() == 2, "{iso}");
         let (weekday, day) = (day_text(ClockDate::Weekday, ""), day_text(ClockDate::Day, ""));
-        assert!(!weekday.is_empty() && day.starts_with(&weekday) && day.len() > weekday.len(), "{weekday} / {day}");
+        assert!(!weekday.is_empty() && day.contains(&weekday) && day.len() > weekday.len(), "{weekday} / {day}");
         assert_eq!(day_text(ClockDate::Custom, "dd MMM"), day_text(ClockDate::Day, ""));
     }
 

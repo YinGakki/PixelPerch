@@ -1593,6 +1593,10 @@ impl App {
     }
 
     fn open_from_closed(&mut self) {
+        log::debug(&format!(
+            "island: open_from_closed paused={} presence={:?} open_on={:?} size={:?}",
+            self.paused, self.presence, self.cfg.current.island.open_on, self.size
+        ));
         self.pick_first_tab();
         let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         let active = self.active;
@@ -2214,6 +2218,10 @@ impl App {
             return;
         }
         let was_hidden = self.presence == Presence::Hidden;
+        log::debug(&format!(
+            "island: presence {:?} -> {:?} (open_on={:?}, size={:?})",
+            self.presence, new, self.cfg.current.island.open_on, self.size
+        ));
         self.presence = new;
         if new == Presence::Hidden {
             self.collapse();
