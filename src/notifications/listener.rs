@@ -139,6 +139,7 @@ fn run(tx: &EventSender, rx: &Receiver<Cmd>, refresh: Sender<Cmd>) -> windows::c
     let l = UserNotificationListener::Current()?;
     let status = l.RequestAccessAsync()?.join()?;
     if status != UserNotificationListenerAccessStatus::Allowed {
+        log::debug(&format!("notifications: access status = {status:?}"));
         tx.send(AppEvent::NotificationAccess(false));
         return Ok(());
     }

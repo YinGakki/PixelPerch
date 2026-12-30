@@ -3069,6 +3069,10 @@ impl App {
                         self.redraw();
                         return Some(LRESULT(0));
                     }
+                    // Only the top tab bar opens the island's global menu.
+                    if y > 46.0 {
+                        return Some(LRESULT(0));
+                    }
                 }
                 self.show_app_menu();
                 Some(LRESULT(0))

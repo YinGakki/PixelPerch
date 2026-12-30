@@ -74,6 +74,7 @@ pub enum ClipAction {
     Delete(u64),
     ClearUnpinned,
     TogglePause,
+    TogglePinnedFilter,
     /// Keep no more copies from the app item `0` came from (#22).
     SkipApp(u64),
     DragStart(u64),
@@ -147,6 +148,7 @@ pub struct ClipPanel {
     tab: Option<ClipKind>,
     search: Field,
     paused: bool,
+    filter_pinned: bool,
     scroll: f32,
     thumbs: HashMap<u64, ID2D1Bitmap1>,
     dirty: bool,
@@ -176,6 +178,7 @@ impl ClipPanel {
             tab: None,
             search: Field::default(),
             paused: false,
+            filter_pinned: false,
             scroll: 0.0,
             thumbs: HashMap::new(),
             dirty: false,
@@ -436,7 +439,11 @@ impl ClipPanel {
         let (g, c) = if self.paused { (GLYPH_RECORD, theme.accent) } else { (GLYPH_PAUSE, theme.subtext) };
         p.icon(g, pause, 12.0, c);
         hits.push(HitRegion { rect: pause, action: Action::Clip(ClipAction::TogglePause), drag: false });
-        let search = RectF { x: pause.x - 6.0 - SEARCH_W, y: r.y, w: SEARCH_W, h: r.h };
+        let pin_filter = RectF { x: pause.x - 26.0, w: 24.0, ..pause };
+        let pin_c = if self.filter_pinned { theme.accent } else { theme.subtext };
+        p.icon(GLYPH_PIN, pin_filter, 12.0, pin_c);
+        hits.push(HitRegion { rect: pin_filter, action: Action::Clip(ClipAction::TogglePinnedFilter), drag: false });
+        let search = RectF { x: pin_filter.x - 6.0 - SEARCH_W, y: r.y, w: SEARCH_W, h: r.h };
         p.round_rect(search, r.h / 2.0, faint(theme.text, if self.search.active() { 0x24 } else { 0x14 }));
         p.icon(GLYPH_SEARCH, RectF { x: search.x + 6.0, w: 18.0, ..search }, 11.0, theme.subtext);
         let field = RectF { x: search.x + 26.0, w: search.w - 32.0, ..search };
@@ -587,7 +594,7 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
-        let shown: Vec<ClipItem> = self.store.search(&self.search.text, self.tab).into_iter().cloned().collect();
+        let shown: Vec<ClipItem> = self.store.search(&self.search.text, self.tab).into_iter().filter(|i| !self.filter_pinned || i.pinned).cloned().collect();
         if shown.is_empty() {
             self.draw_empty(p, strip);
             return;
@@ -675,6 +682,11 @@ impl Panel for ClipPanel {
                 self.save(true);
             }
             ClipAction::TogglePause => self.paused = !self.paused,
+            ClipAction::TogglePinnedFilter => {
+                self.filter_pinned = !self.filter_pinned;
+                self.scroll = 0.0;
+                self.need_thumbs = true;
+            }
             ClipAction::DragStart(id) => self.drag_out(*id),
             ClipAction::ViewImage(id) => self.view_image(*id, ctx.dev, ctx.hwnd),
             ClipAction::CloseView => self.close_view(),

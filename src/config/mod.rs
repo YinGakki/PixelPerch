@@ -483,13 +483,15 @@ pub struct ClipboardCfg {
     pub capture_private: bool,
     /// Clicking a card also pastes it into the app you were typing in.
     pub paste_on_click: bool,
+    /// Always keep pinned items before unpinned ones.
+    pub pinned_first: bool,
     /// Programs (file names) whose copies aren't kept (#22).
     pub skip_apps: Vec<String>,
 }
 
 impl Default for ClipboardCfg {
     fn default() -> Self {
-        Self { enabled: true, max_items: 200, capture_private: !crate::store::STORE, paste_on_click: true, skip_apps: Vec::new() }
+        Self { enabled: true, max_items: 200, capture_private: !crate::store::STORE, paste_on_click: true, pinned_first: false, skip_apps: Vec::new() }
     }
 }
 
