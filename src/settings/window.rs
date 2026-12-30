@@ -1020,9 +1020,9 @@ impl Win {
                 }
             }
             AppsHit::IconClear => {
-                self.set_ai_icon(None);
                 self.view.icon_said = None;
                 self.view.icon_wait = None;
+                self.set_ai_icon(None);
             }
             AppsHit::PinRemove(i) => {
                 let list: Vec<config::AiApp> = self.view.cfg.apps.pins.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, a)| a.clone()).collect();

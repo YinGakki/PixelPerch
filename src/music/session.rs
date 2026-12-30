@@ -332,6 +332,24 @@ fn refresh(weak: &Weak<Shared>) {
     let retry = snap.is_some() && wants_art_retry(&mut st);
     let changed = st.last_sent.as_ref() != Some(&snap);
     if changed {
+        let summary: Vec<String> = st
+            .sessions
+            .iter()
+            .enumerate()
+            .map(|(i, t)| format!("#{i}:{}({})", t.id, if t.playing { "playing" } else { "paused" }))
+            .collect();
+        log::debug(&format!(
+            "music: sessions={} [{}] current={:?} pref={:?} pick={:?} snap={}",
+            st.sessions.len(),
+            summary.join(", "),
+            current_id,
+            player,
+            pick,
+            snap.as_ref().map_or_else(
+                || "none".to_string(),
+                |s| format!("{} - {} ({})", s.artist, s.title, if s.playing { "playing" } else { "paused" })
+            )
+        ));
         st.last_sent = Some(snap.clone());
     }
     drop(st);
