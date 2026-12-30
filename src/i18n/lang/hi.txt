@@ -853,3 +853,5 @@ Pin to top	शीर्ष पर पिन करें
 Delete	हटाएं
 Use link icon	लिंक आइकन उपयोग करें
 Do not disturb	परेशान न करें
+Pinned items always on top	पिन किए गए आइटम हमेशा ऊपर
+Show pinned items before unpinned ones	पिन किए गए आइटम अन्य आइटम से पहले दिखाएँ

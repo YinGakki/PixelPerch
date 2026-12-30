@@ -853,3 +853,5 @@ Pin to top	Fijar arriba
 Delete	Eliminar
 Use link icon	Usar icono del enlace
 Do not disturb	No molestar
+Pinned items always on top	Elementos fijados siempre primero
+Show pinned items before unpinned ones	Mostrar los elementos fijados antes que los demás

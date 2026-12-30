@@ -853,3 +853,5 @@ Pin to top	Закрепить сверху
 Delete	Удалить
 Use link icon	Использовать иконку ссылки
 Do not disturb	Не беспокоить
+Pinned items always on top	Закреплённые элементы всегда сверху
+Show pinned items before unpinned ones	Показывать закреплённые элементы перед обычными

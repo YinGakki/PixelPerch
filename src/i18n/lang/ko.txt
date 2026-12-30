@@ -853,3 +853,5 @@ Pin to top	맨 위에 고정
 Delete	삭제
 Use link icon	링크 아이콘 사용
 Do not disturb	방해 금지
+Pinned items always on top	고정된 항목을 항상 맨 위에 표시
+Show pinned items before unpinned ones	고정된 항목을 일반 항목보다 앞에 표시합니다

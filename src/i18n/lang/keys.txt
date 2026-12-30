@@ -478,6 +478,7 @@ Pin to taskbar
 Pin to top
 Pinned
 Pinned apps
+Pinned items always on top
 Pinned items are always kept; 0 keeps all
 Pinned {} to Apps
 PixelPerch Settings
@@ -574,6 +575,7 @@ Show hidden icons
 Show it
 Show notch
 Show notifications
+Show pinned items before unpinned ones
 Show seconds
 Show the current line on the closed island while playing
 Show tray icon

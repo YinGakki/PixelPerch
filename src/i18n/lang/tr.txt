@@ -853,3 +853,5 @@ Pin to top	Üste sabitle
 Delete	Sil
 Use link icon	Bağlantı simgesini kullan
 Do not disturb	Rahatsız etmeyin
+Pinned items always on top	Sabitlenen öğeler her zaman üstte
+Show pinned items before unpinned ones	Sabitlenen öğeleri diğerlerinden önce göster

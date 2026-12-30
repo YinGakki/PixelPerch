@@ -853,3 +853,5 @@ Pin to top	Fixar no topo
 Delete	Excluir
 Use link icon	Usar ícone do link
 Do not disturb	Não perturbe
+Pinned items always on top	Itens fixados sempre no topo
+Show pinned items before unpinned ones	Mostrar itens fixados antes dos não fixados

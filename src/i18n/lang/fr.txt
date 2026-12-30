@@ -853,3 +853,5 @@ Pin to top	Épingler en haut
 Delete	Supprimer
 Use link icon	Utiliser l’icône du lien
 Do not disturb	Ne pas déranger
+Pinned items always on top	Éléments épinglés toujours en premier
+Show pinned items before unpinned ones	Afficher les éléments épinglés avant les autres

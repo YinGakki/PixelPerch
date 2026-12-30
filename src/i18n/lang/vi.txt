@@ -853,3 +853,5 @@ Pin to top	Ghim lên đầu
 Delete	Xóa
 Use link icon	Dùng biểu tượng liên kết
 Do not disturb	Không làm phiền
+Pinned items always on top	Mục đã ghim luôn ở trên cùng
+Show pinned items before unpinned ones	Hiển thị các mục đã ghim trước các mục chưa ghim

@@ -853,3 +853,5 @@ Pin to top	Oben anheften
 Delete	Löschen
 Use link icon	Link-Symbol verwenden
 Do not disturb	Nicht stören
+Pinned items always on top	Angeheftete Elemente immer zuerst
+Show pinned items before unpinned ones	Angeheftete Elemente vor nicht angehefteten anzeigen

@@ -853,3 +853,5 @@ Pin to top	置顶
 Delete	删除
 Use link icon	使用链接图标
 Do not disturb	请勿打扰
+Pinned items always on top	固定项永远最前
+Show pinned items before unpinned ones	将固定项显示在未固定项之前

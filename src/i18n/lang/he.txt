@@ -854,3 +854,5 @@ Pin to top	הצמד למעלה
 Delete	מחק
 Use link icon	השתמש בסמל הקישור
 Do not disturb	נא לא להפריע
+Pinned items always on top	פריטים מוצמדים תמיד למעלה
+Show pinned items before unpinned ones	הצג פריטים מוצמדים לפני לא מוצמדים

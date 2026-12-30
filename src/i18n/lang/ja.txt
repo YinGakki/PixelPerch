@@ -853,3 +853,5 @@ Pin to top	先頭に固定
 Delete	削除
 Use link icon	リンクアイコンを使用
 Do not disturb	応答不可
+Pinned items always on top	ピン留め項目を常に先頭に表示
+Show pinned items before unpinned ones	ピン留め項目を未ピン留め項目より前に表示します

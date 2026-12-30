@@ -149,6 +149,7 @@ pub struct ClipPanel {
     search: Field,
     paused: bool,
     filter_pinned: bool,
+    pinned_first: bool,
     scroll: f32,
     thumbs: HashMap<u64, ID2D1Bitmap1>,
     dirty: bool,
@@ -179,6 +180,7 @@ impl ClipPanel {
             search: Field::default(),
             paused: false,
             filter_pinned: false,
+            pinned_first: false,
             scroll: 0.0,
             thumbs: HashMap::new(),
             dirty: false,
@@ -572,6 +574,7 @@ impl Panel for ClipPanel {
     }
 
     fn on_open(&mut self, ctx: &mut Ctx) {
+        self.pinned_first = ctx.cfg.clipboard.pinned_first;
         self.load_visible_thumbs(ctx.dev);
     }
 
@@ -594,7 +597,10 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
-        let shown: Vec<ClipItem> = self.store.search(&self.search.text, self.tab).into_iter().filter(|i| !self.filter_pinned || i.pinned).cloned().collect();
+        let mut shown: Vec<ClipItem> = self.store.search(&self.search.text, self.tab).into_iter().filter(|i| !self.filter_pinned || i.pinned).cloned().collect();
+        if self.pinned_first {
+            shown.sort_by_key(|i| !i.pinned);
+        }
         if shown.is_empty() {
             self.draw_empty(p, strip);
             return;
