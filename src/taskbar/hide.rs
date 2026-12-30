@@ -1,10 +1,11 @@
 //! Tucking the dock away: into its edge while a maximised window (or one
 //! snapped under it) has the screen, and altogether for a fullscreen app.
 //! Pushing the pointer against the edge brings a tucked dock back; it goes
-//! again once the pointer has left it.
+//! again once the pointer has left it. Over a fullscreen app it only comes
+//! with Start or Search, and stays after them while it is in use.
 //!
 //! Window events drive it. The only timer runs while a dock is out over a
-//! window, to notice the pointer leaving.
+//! window or a fullscreen app, to notice the pointer leaving.
 
 use crate::config::BarHide;
 use crate::layout::RectI;
@@ -79,7 +80,8 @@ const FLASH_LOOKS: u32 = 20;
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Hiding {
     cover: Cover,
-    /// Brought out over the window by the pointer.
+    /// Out over the window because the pointer called it, or over whatever
+    /// covers the screen because it was in use as Start or Search closed.
     called: bool,
     away: u32,
     /// Looks left to stay out for an app that flashes.
@@ -96,16 +98,16 @@ impl Hiding {
         }
         match self.cover {
             Cover::Clear => Place::Out,
-            Cover::Window if self.called => Place::Out,
+            Cover::Window | Cover::Fullscreen if self.called => Place::Out,
             Cover::Window => Place::Tucked,
             Cover::Fullscreen => Place::Gone,
         }
     }
 
-    /// Whether the dock is out over a window, and so must notice the
-    /// pointer leaving.
+    /// Whether the dock is out over a window or a fullscreen app, and so must
+    /// notice the pointer leaving.
     pub fn watching(&self) -> bool {
-        self.cover == Cover::Window && self.called && !self.panel
+        self.cover != Cover::Clear && self.called && !self.panel
     }
 
     /// The windows changed. A dock in use (`busy`: the pointer is on it, or
@@ -117,19 +119,21 @@ impl Hiding {
         Hiding { cover, called: cover == Cover::Window && busy, away: 0, hold: 0, ..self }
     }
 
-    /// Start or Search opened or closed. Closing it with the pointer on the
-    /// dock (`busy`) leaves the dock out over a window until the pointer goes.
+    /// Start or Search opened or closed. Closing it with the dock in use
+    /// (`busy`) leaves the dock out until it is left, even over a game: its
+    /// menus close Start to come in front, and must not go with it (#357).
     pub fn set_panel(self, open: bool, busy: bool) -> Hiding {
         if open == self.panel {
             return self;
         }
-        let called = if open { self.called } else { self.cover == Cover::Window && busy };
+        let called = if open { self.called } else { self.cover != Cover::Clear && busy };
         Hiding { panel: open, called, away: 0, hold: 0, ..self }
     }
 
-    /// The pointer pushed against the edge.
+    /// The pointer pushed against the edge. Never brings the dock over a
+    /// fullscreen app, nor sends away one that is in use there.
     pub fn call(self) -> Hiding {
-        Hiding { called: self.cover == Cover::Window, away: 0, ..self }
+        Hiding { called: self.cover == Cover::Window || self.called, away: 0, ..self }
     }
 
     /// An app on it flashes for attention: out for a moment over a window, as
@@ -139,7 +143,7 @@ impl Hiding {
         Hiding { hold: if over { FLASH_LOOKS } else { 0 }, ..self.call() }
     }
 
-    /// A look at the pointer while the dock is out over a window.
+    /// A look at the pointer while the dock is `watching`.
     pub fn look(self, busy: bool) -> Hiding {
         let away = if busy || self.hold > 0 { 0 } else { self.away + 1 };
         Hiding { away, hold: self.hold.saturating_sub(1), called: self.called && away < AWAY_LOOKS, ..self }
@@ -371,6 +375,21 @@ mod tests {
         let h = Hiding::default().set_cover(Cover::Window, false).set_panel(true, false);
         let closed = h.set_panel(false, true);
         assert_eq!((closed.place(), closed.watching()), (Place::Out, true));
+    }
+
+    #[test]
+    fn closing_start_with_the_dock_in_use_keeps_it_out_over_a_game_until_it_is_left() {
+        // A right-click on an app: its menu closes Start to come in front.
+        let start = Hiding::default().set_cover(Cover::Fullscreen, false).set_panel(true, false);
+        let menu = start.set_panel(false, true);
+        assert_eq!((menu.place(), menu.watching()), (Place::Out, true));
+        // Window events and an app that flashes don't pull it away.
+        assert_eq!(menu.set_cover(Cover::Fullscreen, true).look(true).place(), Place::Out);
+        assert_eq!(menu.flash().place(), Place::Out);
+        // Left alone it goes altogether, and pushing the edge can't call it.
+        let left = (0..AWAY_LOOKS).fold(menu, |h, _| h.look(false));
+        assert_eq!((left.place(), left.watching()), (Place::Gone, false));
+        assert_eq!(left.call().place(), Place::Gone);
     }
 
     #[test]

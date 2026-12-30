@@ -720,6 +720,7 @@ Click to add	Zum Hinzufügen klicken
 It is in the AI tab already.	Dieser Assistent ist schon im KI-Tab.
 Looking for apps on this PC…	Suche Apps auf diesem PC…
 No AI apps found on this PC.	Keine KI-Apps auf diesem PC gefunden.
+The AI apps on this PC are all in the AI tab.	Alle KI-Apps auf diesem PC sind schon im KI-Tab.
 Nothing to do	Nichts zu tun
 Or copy a website's link or a program's path, then press Paste link.	Oder kopieren Sie den Link einer Website oder den Pfad eines Programms und klicken Sie dann auf „Link einfügen“.
 Other screen	Anderer Bildschirm
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps 
 Pin to top	Oben anheften
 Delete	Löschen
 Use link icon	Link-Symbol verwenden
+Do not disturb	Nicht stören

@@ -12,7 +12,7 @@ pub mod shell;
 
 use std::collections::HashMap;
 
-use crate::i18n::{Lang, tr, trf};
+use crate::i18n::{Lang, fold, tr, trf};
 use pages::{PAGES, TOOLS};
 
 /// An app from Windows' Applications folder.
@@ -91,7 +91,7 @@ const SAME_NAME: usize = 2;
 
 /// How well `name` answers `query`, lower being better; `None`: not at all.
 pub fn score(name: &str, query: &str) -> Option<u32> {
-    let (name, query) = (name.to_lowercase(), query.trim().to_lowercase());
+    let (name, query) = (fold(name), fold(query.trim()));
     if query.is_empty() {
         return None;
     }
@@ -357,7 +357,7 @@ fn rank_in_with(apps: &[AppItem], files: &[String], query: &str, lang: Lang, web
     // Equals keep their order (files: the newest first).
     all.sort_by_key(|(s, _)| *s);
     let web_row = web.then(|| Found { name: trf("Search the web for “{}”", &[&query]), detail: String::new(), target: Target::Web(query.into()) });
-    let answer = calc::eval(query).map(|v| Found { name: format!("= {}", calc::shown(v)), detail: k!("Copy").into(), target: Target::Answer(calc::shown(v)) });
+    let answer = calc::answer(query).map(|a| Found { name: format!("= {a}"), detail: k!("Copy").into(), target: Target::Answer(a) });
     answer.into_iter().chain(all.into_iter().map(|(_, f)| f).take(MOST)).chain(web_row).collect()
 }
 
@@ -394,6 +394,15 @@ mod tests {
 
     fn app(name: &str) -> AppItem {
         AppItem { name: name.into(), id: format!("id-{name}") }
+    }
+
+    #[test]
+    fn turkish_names_are_found_typed_in_either_case() {
+        for (name, typed) in [("İpuçları", "ipuçları"), ("IŞIK", "ışık"), ("Işık", "IŞIK"), ("ısı", "ISI")] {
+            assert_eq!(score(name, typed), Some(0), "{name} {typed}");
+        }
+        assert_eq!(score("İş Bankası", "iş"), Some(10));
+        assert_eq!(rank(&[app("İpuçları")], &[], "ipuç")[0].name, "İpuçları");
     }
 
     #[test]

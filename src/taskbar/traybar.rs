@@ -32,8 +32,9 @@ pub(super) struct TrayView {
     pub more: Vec<Icon>,
     /// An app is using the microphone: what Windows says about it.
     pub mic_use: Option<String>,
-    /// Windows' choices, read again when the set of icons changes.
-    settings: Vec<IconSetting>,
+    /// Windows' choices, read again when the set of icons changes (`None` when
+    /// Windows has no `NotifyIconSettings` key, as on Windows 10).
+    settings: Option<Vec<IconSetting>>,
     ids: Vec<TrayId>,
     /// Pictures by icon, picture and size (a failed one is remembered).
     bitmaps: HashMap<(TrayId, isize, i32), Option<ID2D1Bitmap1>>,
@@ -111,7 +112,7 @@ impl Host {
             view.settings = settings::read_settings();
             view.ids = ids;
         }
-        let s = &view.settings;
+        let s = view.settings.as_deref();
         let (shown, more) = split_icons(&all, |i| settings::is_promoted(s, guid_of(i.id), i.uid, &i.exe));
         let shown = in_order(shown, &self.cfg.tray_order);
         let more = in_order(more, &self.cfg.tray_order);

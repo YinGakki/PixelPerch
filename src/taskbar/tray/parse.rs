@@ -100,6 +100,16 @@ pub fn icon_query(what: u32, hwnd: u32, uid: u32) -> Vec<u8> {
     head.iter().flat_map(|v| v.to_le_bytes()).collect()
 }
 
+/// The payload `parse_icon_query` reads, asking `what` of a GUID-identified icon.
+pub fn icon_query_guid(what: u32, guid: u128) -> Vec<u8> {
+    let mut out = Vec::with_capacity(40);
+    for v in [TRAY_SIGNATURE, what, 32, 0, 0, 0] {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out.extend_from_slice(&guid.to_le_bytes());
+    out
+}
+
 /// `[signature][op]` before the icon data.
 const HEADER: usize = 8;
 const OFF_HWND: usize = 4;
@@ -183,6 +193,8 @@ pub(crate) mod tests {
     fn an_icon_query_reads_back() {
         let q = icon_query(2, 0xFFFF_0001, 7);
         assert_eq!((q.len(), parse_icon_query(&q)), (40, Some((2, TrayId::Window(0xFFFF_0001, 7)))));
+        let qg = icon_query_guid(2, 0x0123_4567_89AB_CDEF_FEDC_BA98_7654_3210);
+        assert_eq!((qg.len(), parse_icon_query(&qg)), (40, Some((2, TrayId::Guid(0x0123_4567_89AB_CDEF_FEDC_BA98_7654_3210)))));
     }
 
     #[test]

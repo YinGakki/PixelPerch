@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use super::listener::{Listener, has_package_identity};
-use super::store::{NotifItem, NotifStore, is_muted, muted_with};
+use super::store::{DismissTracker, NotifItem, NotifStore, is_muted, muted_with};
 use super::swipe::{Lift, Swipe};
 use crate::clipboard::panel::relative_time;
 use crate::config::Rgba;
@@ -28,17 +28,23 @@ const ITEM_H: f32 = 54.0;
 const GAP: f32 = 6.0;
 const WHEEL_STEP: f32 = 48.0;
 const CLEAR_CONFIRM_MS: u64 = 3000;
+/// How long an optimistic DND toggle holds before snapping back to live OS state.
+const DND_PENDING_MS: u64 = 2500;
 const DANGER: Rgba = Rgba(0xFF, 0x45, 0x3A, 0xFF);
 const GLYPH_BELL: char = '\u{EA8F}';
 const GLYPH_CLOSE: char = '\u{E711}';
 const GLYPH_DOT: char = '\u{E91F}';
 const GLYPH_MUTE: char = '\u{E7ED}';
+/// Quiet Hours crescent moon glyph (present in both Segoe Fluent Icons and Win10 MDL2).
+const GLYPH_DND: char = '\u{E708}';
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum NotifAction {
     Open(u32),
     Dismiss(u32),
     DismissAll,
+    /// Toggle Windows Do Not Disturb (Quiet Hours) on/off.
+    ToggleDnd,
     /// Never pop up this item's app again.
     Mute(u32),
     /// Get the identity Windows asks for.
@@ -65,6 +71,45 @@ pub fn new_popups<'a>(known: &HashSet<u32>, items: &'a [NotifItem], muted: &[Str
         return Vec::new();
     }
     items.iter().filter(|i| !known.contains(&i.id) && !is_muted(&i.app, muted) && banner(i)).collect()
+}
+
+/// Whether the panel should queue popup banners for new notifications.
+fn allow_popups(cfg_enabled: bool, suppressed: bool) -> bool {
+    cfg_enabled && !suppressed
+}
+
+/// Resolves displayed DND state from live OS state and an optional in-flight
+/// optimistic toggle `(target, started_ms)`.
+fn resolve_dnd_state(pending: &mut Option<(bool, u64)>, os_dnd: bool, now_ms: u64) -> bool {
+    if let Some((target, at)) = *pending {
+        if os_dnd == target || now_ms.saturating_sub(at) >= DND_PENDING_MS {
+            *pending = None;
+            return os_dnd;
+        }
+        return target;
+    }
+    os_dnd
+}
+
+/// Layout choice for the Do Not Disturb header button next to the Clear All button.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum DndButton {
+    Full(RectF),
+    Compact(RectF),
+    Hidden,
+}
+
+fn layout_dnd_button(left_end: f32, right_edge: f32, y: f32, h: f32, label_w: f32) -> DndButton {
+    let avail = (right_edge - left_end).max(0.0);
+    let full_w = label_w + 35.0;
+    let compact_w = 28.0;
+    if full_w <= avail {
+        DndButton::Full(RectF { x: right_edge - full_w, y, w: full_w, h })
+    } else if compact_w <= avail {
+        DndButton::Compact(RectF { x: right_edge - compact_w, y, w: compact_w, h })
+    } else {
+        DndButton::Hidden
+    }
 }
 
 /// The badge on the closed island counts at most this many (#73).
@@ -130,6 +175,12 @@ pub struct NotifPanel {
     swipe: Option<Swipe>,
     /// The cards in view as last drawn, to find the one pressed.
     cards: Vec<Card>,
+    /// Recently dismissed IDs suppressed against stale async WinRT snapshots.
+    dismissed: DismissTracker,
+    /// Windows Do Not Disturb (Quiet Hours) state shown on the header pill.
+    dnd: bool,
+    /// Optimistic DND toggle state while COM finishes applying the change.
+    dnd_pending: Option<(bool, u64)>,
 }
 
 impl NotifPanel {
@@ -150,27 +201,81 @@ impl NotifPanel {
             popups: Vec::new(),
             swipe: None,
             cards: Vec::new(),
+            dismissed: DismissTracker::default(),
+            dnd: windows_settings::do_not_disturb(),
+            dnd_pending: None,
         }
     }
 
+    fn refresh_dnd(&mut self) {
+        let os_dnd = windows_settings::do_not_disturb();
+        self.dnd = resolve_dnd_state(&mut self.dnd_pending, os_dnd, tick_ms());
+    }
+
     fn take_list(&mut self, items: &[NotifItem], ctx: &Ctx) {
+        let now_ms = tick_ms();
+        let os_dnd = windows_settings::do_not_disturb();
+        let user_quiet = windows_settings::user_notification_state_quiet();
+        let suppressed = windows_settings::popups_suppressed(os_dnd, user_quiet);
+        self.dnd = resolve_dnd_state(&mut self.dnd_pending, os_dnd, now_ms);
+
         // What was turned off in Windows stays off here too.
         let mut looked: HashMap<String, Allowed> = HashMap::new();
         let mut allowed = |i: &NotifItem| *looked.entry(i.aumid.clone()).or_insert_with(|| windows_settings::for_app(&i.aumid));
-        let kept: Vec<NotifItem> = items.iter().filter(|i| allowed(i) != Allowed::Nothing).cloned().collect();
-        let without = ctx.cfg.notifications.without_banners;
-        let banners: HashSet<u32> = kept.iter().filter(|i| windows_settings::pops(allowed(i), without)).map(|i| i.id).collect();
-        let items = &kept[..];
-        let known: HashSet<u32> = self.store.items.iter().map(|i| i.id).collect();
-        let fresh = new_popups(&known, items, &ctx.cfg.notifications.muted_apps, self.primed, &|i| banners.contains(&i.id));
-        if ctx.cfg.popups.notifications {
-            self.popups.extend(fresh.iter().map(|i| PopupKind::Notification { app: i.app.clone(), title: i.title.clone(), body: i.body.clone(), aumid: i.aumid.clone() }));
+        self.apply_snapshot(
+            items,
+            now_ms,
+            &ctx.cfg.notifications.muted_apps,
+            ctx.cfg.notifications.without_banners,
+            ctx.cfg.popups.notifications,
+            suppressed,
+            &mut allowed,
+        );
+    }
+
+    fn apply_snapshot(
+        &mut self,
+        items: &[NotifItem],
+        now_ms: u64,
+        muted: &[String],
+        without_banners: bool,
+        popups_enabled: bool,
+        suppressed: bool,
+        policy: &mut dyn FnMut(&NotifItem) -> Allowed,
+    ) {
+        let live = self.dismissed.filter(items, now_ms);
+        let mut kept = Vec::with_capacity(live.len());
+        let mut banners = HashSet::new();
+        for item in live {
+            let allow = policy(&item);
+            if allow == Allowed::Nothing {
+                continue;
+            }
+            if windows_settings::pops(allow, without_banners) {
+                banners.insert(item.id);
+            }
+            kept.push(item);
+        }
+        let mut known: HashSet<u32> = self.store.items.iter().map(|i| i.id).collect();
+        for i in &kept {
+            if self.dismissed.was_dismissed(i.id) {
+                known.insert(i.id);
+            }
+        }
+        let fresh = new_popups(&known, &kept, muted, self.primed, &|i| banners.contains(&i.id));
+        if allow_popups(popups_enabled, suppressed) {
+            self.popups.extend(fresh.iter().map(|i| PopupKind::Notification {
+                app: i.app.clone(),
+                title: i.title.clone(),
+                body: i.body.clone(),
+                aumid: i.aumid.clone(),
+            }));
         }
         self.unread = unread_after(self.unread, fresh.len(), self.is_open);
-        let ids: HashSet<u32> = items.iter().map(|i| i.id).collect();
+        let ids: HashSet<u32> = kept.iter().map(|i| i.id).collect();
         self.store.sync(&ids);
-        for i in items {
-            self.store.upsert(i.clone());
+        for i in kept {
+            self.store.upsert(i);
         }
         self.primed = true;
     }
@@ -190,6 +295,7 @@ impl NotifPanel {
 
     fn dismiss(&mut self, id: u32) {
         self.store.remove(id);
+        self.dismissed.mark(id, tick_ms());
         if let Some(l) = &self.listener {
             l.dismiss(id);
         }
@@ -209,25 +315,54 @@ impl NotifPanel {
         let theme = p.theme.clone();
         let t = TextStyle { size: 13.0, weight: 700, color: theme.text, ..TextStyle::default() };
         let title = tr("Notifications");
-        let tw = p.text_width(title, &t).ceil().min(r.w * 0.5);
+        let tw = p.text_width(title, &t).ceil().min(r.w * 0.45);
         p.text(title, RectF { w: tw + 2.0, ..r }, &t);
         let c = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
-        p.text(&count.to_string(), RectF { x: r.x + (tw + 8.0).max(104.0), w: 40.0, ..r }, &c);
-        if count == 0 {
-            return;
+        let count_text = count.to_string();
+        let count_x = r.x + tw + 8.0;
+        let count_w = p.text_width(&count_text, &c).ceil().max(14.0);
+        p.text(&count_text, RectF { x: count_x, w: count_w + 4.0, ..r }, &c);
+        let left_end = count_x + count_w + 10.0;
+
+        let mut right_edge = r.x + r.w;
+        if count > 0 {
+            let armed = self.clear_armed.is_some_and(|t| tick_ms().saturating_sub(t) <= CLEAR_CONFIRM_MS);
+            let (label, least, fg, bg) = if armed {
+                (tr("Clear all?"), 84.0, DANGER, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x33))
+            } else {
+                (tr("Clear all"), 72.0, theme.subtext, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x14))
+            };
+            let st = TextStyle { size: 11.5, weight: 600, color: fg, align: Align::Center, ..TextStyle::default() };
+            let w = (p.text_width(label, &st).ceil() + 22.0).max(least);
+            let b = RectF { x: right_edge - w, w, ..r };
+            p.round_rect(b, r.h / 2.0, bg);
+            p.text(label, b, &st);
+            hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::DismissAll), drag: false });
+            right_edge = b.x - 6.0;
         }
-        let armed = self.clear_armed.is_some_and(|t| tick_ms().saturating_sub(t) <= CLEAR_CONFIRM_MS);
-        let (label, least, fg, bg) = if armed {
-            (tr("Clear all?"), 84.0, DANGER, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x33))
+
+        let (dnd_fg, dnd_bg) = if self.dnd {
+            (theme.accent, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x33))
         } else {
-            (tr("Clear all"), 72.0, theme.subtext, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x14))
+            (theme.subtext, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x14))
         };
-        let st = TextStyle { size: 11.5, weight: 600, color: fg, align: Align::Center, ..TextStyle::default() };
-        let w = (p.text_width(label, &st).ceil() + 22.0).max(least);
-        let b = RectF { x: r.x + r.w - w, w, ..r };
-        p.round_rect(b, r.h / 2.0, bg);
-        p.text(label, b, &st);
-        hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::DismissAll), drag: false });
+        let dnd_label = tr("Do not disturb");
+        let dnd_st = TextStyle { size: 11.5, weight: 600, color: dnd_fg, align: Align::Left, ..TextStyle::default() };
+        let label_w = p.text_width(dnd_label, &dnd_st).ceil();
+        match layout_dnd_button(left_end, right_edge, r.y, r.h, label_w) {
+            DndButton::Full(b) => {
+                p.round_rect(b, r.h / 2.0, dnd_bg);
+                p.icon(GLYPH_DND, RectF { x: b.x + 8.0, w: 13.0, ..b }, 11.5, dnd_fg);
+                p.text(dnd_label, RectF { x: b.x + 25.0, w: label_w + 2.0, ..b }, &dnd_st);
+                hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::ToggleDnd), drag: false });
+            }
+            DndButton::Compact(b) => {
+                p.round_rect(b, r.h / 2.0, dnd_bg);
+                p.icon(GLYPH_DND, b, 12.0, dnd_fg);
+                hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::ToggleDnd), drag: false });
+            }
+            DndButton::Hidden => {}
+        }
     }
 
     fn draw_item(&self, p: &mut Painter, r: RectF, it: &NotifItem, now: i64, hits: &mut Vec<HitRegion>) {
@@ -270,6 +405,7 @@ impl Panel for NotifPanel {
     fn on_open(&mut self, _ctx: &mut Ctx) {
         self.is_open = true;
         self.unread = 0;
+        self.refresh_dnd();
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
@@ -303,6 +439,7 @@ impl Panel for NotifPanel {
             }
             Access::Waiting | Access::Allowed => {}
         }
+        self.refresh_dnd();
         let groups = self.store.grouped();
         self.draw_head(p, RectF { h: HEAD_H, ..area }, self.store.items.len(), hits);
         let list = RectF { y: area.y + HEAD_H + 8.0, h: area.h - HEAD_H - 8.0, ..area };
@@ -330,9 +467,7 @@ impl Panel for NotifPanel {
             }
         }
         p.pop_clip();
-        // Rows scrolled out of view must not take clicks.
-        hits.retain(|h| !matches!(h.action, Action::Notif(NotifAction::Open(_) | NotifAction::Dismiss(_) | NotifAction::Mute(_)))
-            || (h.rect.y + h.rect.h > list.y && h.rect.y < list.y + list.h));
+        clip_list_hits(hits, list);
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -355,6 +490,20 @@ impl Panel for NotifPanel {
                     tx.send(AppEvent::Identity(identity::set_up(&exe)));
                 });
             }
+            NotifAction::ToggleDnd => {
+                let target = !self.dnd;
+                self.dnd = target;
+                self.dnd_pending = Some((target, tick_ms()));
+                if let Some(l) = &self.listener {
+                    l.set_dnd(target);
+                } else {
+                    crate::net::spawn("dnd-toggle", move || {
+                        if let Err(e) = windows_settings::set_do_not_disturb(target) {
+                            crate::log::debug(&format!("dnd toggle failed: {e}"));
+                        }
+                    });
+                }
+            }
             NotifAction::DismissAll => {
                 let armed = self.clear_armed.is_some_and(|t| tick_ms().saturating_sub(t) <= CLEAR_CONFIRM_MS);
                 if !armed {
@@ -362,9 +511,11 @@ impl Panel for NotifPanel {
                     return true;
                 }
                 self.clear_armed = None;
-                self.store.clear();
+                let ids = self.store.clear();
+                self.dismissed.mark_all(ids.iter().copied(), tick_ms());
+                self.unread = 0;
                 if let Some(l) = &self.listener {
-                    l.dismiss_all();
+                    l.dismiss_all(ids);
                 }
             }
         }
@@ -375,6 +526,7 @@ impl Panel for NotifPanel {
         match e {
             AppEvent::NotificationAccess(ok) => {
                 self.access = if *ok { Access::Allowed } else { Access::Denied };
+                self.refresh_dnd();
                 true
             }
             AppEvent::Identity(how) if *how != Outcome::Done => {
@@ -453,12 +605,53 @@ fn tick_ms() -> u64 {
     unsafe { GetTickCount64() }
 }
 
+/// Clips scrolled notification-row hit regions to the visible list bounds,
+/// dropping any that lie completely outside. Without clipping, a card scrolled
+/// partly behind the header extends over `Clear all` and steals its clicks.
+fn clip_list_hits(hits: &mut Vec<HitRegion>, list: RectF) {
+    let top = list.y;
+    let bot = list.y + list.h;
+    hits.retain_mut(|h| {
+        if !matches!(h.action, Action::Notif(NotifAction::Open(_) | NotifAction::Dismiss(_) | NotifAction::Mute(_))) {
+            return true;
+        }
+        let y0 = h.rect.y.max(top);
+        let y1 = (h.rect.y + h.rect.h).min(bot);
+        if y1 <= y0 {
+            return false;
+        }
+        h.rect.y = y0;
+        h.rect.h = y1 - y0;
+        true
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::notifications::store::DISMISS_TOMBSTONE_MS;
 
     fn n(id: u32, app: &str) -> NotifItem {
         NotifItem { id, aumid: String::new(), app: app.into(), title: "t".into(), body: String::new(), at_ms: id as i64 }
+    }
+
+    fn panel_for_test() -> NotifPanel {
+        NotifPanel {
+            store: NotifStore::default(),
+            access: Access::Allowed,
+            listener: None,
+            primed: true,
+            unread: 0,
+            is_open: false,
+            scroll: 0.0,
+            clear_armed: None,
+            popups: Vec::new(),
+            swipe: None,
+            cards: Vec::new(),
+            dismissed: DismissTracker::default(),
+            dnd: false,
+            dnd_pending: None,
+        }
     }
 
     #[test]
@@ -474,6 +667,33 @@ mod tests {
         assert_eq!(card_at(&cards, mute.x + 5.0, seen.y + 2.0), None);
         assert_eq!(card_at(&cards, 50.0, 120.0).map(|c| c.id), Some(7));
         assert_eq!(card_at(&cards, 50.0, 85.0), None, "hidden under the header");
+    }
+
+    #[test]
+    fn scrolled_cards_are_clipped_to_the_list_so_clear_all_keeps_clicks() {
+        use crate::ui::hit::hit_test;
+        let clear = RectF { x: 300.0, y: 10.0, w: 80.0, h: 24.0 };
+        let list = RectF { x: 0.0, y: 40.0, w: 400.0, h: 120.0 };
+        let mut hits = vec![
+            HitRegion { rect: clear, action: Action::Notif(NotifAction::DismissAll), drag: false },
+            // Partially scrolled under the header (overlaps `clear`).
+            HitRegion { rect: RectF { x: 0.0, y: 10.0, w: 400.0, h: 60.0 }, action: Action::Notif(NotifAction::Open(1)), drag: false },
+            HitRegion { rect: RectF { x: 320.0, y: 14.0, w: 24.0, h: 24.0 }, action: Action::Notif(NotifAction::Mute(1)), drag: false },
+            HitRegion { rect: RectF { x: 350.0, y: 14.0, w: 24.0, h: 24.0 }, action: Action::Notif(NotifAction::Dismiss(1)), drag: false },
+            // Completely above / below the list.
+            HitRegion { rect: RectF { x: 0.0, y: 0.0, w: 400.0, h: 30.0 }, action: Action::Notif(NotifAction::Open(2)), drag: false },
+            HitRegion { rect: RectF { x: 0.0, y: 170.0, w: 400.0, h: 40.0 }, action: Action::Notif(NotifAction::Open(3)), drag: false },
+            // Partially extending past the bottom of the list.
+            HitRegion { rect: RectF { x: 0.0, y: 140.0, w: 400.0, h: 50.0 }, action: Action::Notif(NotifAction::Open(4)), drag: false },
+        ];
+        clip_list_hits(&mut hits, list);
+        assert_eq!(hit_test(&hits, 340.0, 20.0).map(|h| &h.action), Some(&Action::Notif(NotifAction::DismissAll)));
+        assert_eq!(hit_test(&hits, 50.0, 50.0).map(|h| &h.action), Some(&Action::Notif(NotifAction::Open(1))));
+        assert!(!hits.iter().any(|h| matches!(h.action, Action::Notif(NotifAction::Mute(1) | NotifAction::Dismiss(1)))));
+        assert!(!hits.iter().any(|h| matches!(h.action, Action::Notif(NotifAction::Open(2 | 3)))));
+        let bottom = hits.iter().find(|h| h.action == Action::Notif(NotifAction::Open(4))).unwrap();
+        assert_eq!(bottom.rect.y, 140.0);
+        assert_eq!(bottom.rect.h, 20.0);
     }
 
     #[test]
@@ -517,6 +737,78 @@ mod tests {
         let (a, b) = (n(1, "A"), n(2, "A"));
         let g = vec![("A".to_string(), vec![&a, &b])];
         assert_eq!(list_height(&g), GROUP_H + 2.0 * (ITEM_H + GAP));
+    }
+
+    #[test]
+    fn clear_all_tombstone_blocks_stale_resurrection_but_allows_new_notification() {
+        let mut panel = panel_for_test();
+        panel.apply_snapshot(&[n(1, "Mail"), n(2, "Chat")], 1_000, &[], false, true, false, &mut |_| Allowed::Banner);
+        panel.popups.clear();
+
+        // Simulate Clear All at t=2000.
+        let ids = panel.store.clear();
+        panel.dismissed.mark_all(ids, 2_000);
+        panel.unread = 0;
+
+        // Stale snapshot arrives 50ms later with the cleared IDs: must NOT reappear or pop up.
+        panel.apply_snapshot(&[n(1, "Mail"), n(2, "Chat")], 2_050, &[], false, true, false, &mut |_| Allowed::Banner);
+        assert!(panel.store.items.is_empty());
+        assert!(panel.popups.is_empty());
+
+        // Brand-new notification #3 arrives alongside dying #2: #3 appears and pops up, #2 stays hidden.
+        panel.apply_snapshot(&[n(2, "Chat"), n(3, "Slack")], 2_200, &[], false, true, false, &mut |_| Allowed::Banner);
+        assert_eq!(panel.store.items.iter().map(|i| i.id).collect::<Vec<_>>(), [3]);
+        assert_eq!(panel.popups.len(), 1);
+        panel.popups.clear();
+
+        // Even if Windows stubbornly keeps #2 after the tombstone window expires, it must not re-popup.
+        panel.apply_snapshot(
+            &[n(2, "Chat"), n(3, "Slack")],
+            2_000 + DISMISS_TOMBSTONE_MS + 10,
+            &[],
+            false,
+            true,
+            false,
+            &mut |_| Allowed::Banner,
+        );
+        assert!(panel.popups.is_empty(), "previously dismissed item must never fire a duplicate popup");
+    }
+
+    #[test]
+    fn dnd_suppresses_popups_while_keeping_notifications_in_list() {
+        let mut panel = panel_for_test();
+        let items = [n(1, "Mail"), n(2, "Chat")];
+        panel.apply_snapshot(&items, 1_000, &[], false, true, true, &mut |_| Allowed::Banner);
+        assert!(panel.popups.is_empty(), "DND must suppress popup banners");
+        assert_eq!(panel.store.items.len(), 2, "items still appear quietly in the list");
+        assert_eq!(panel.unread, 2);
+
+        // When DND turns off, a brand-new notification pops up normally.
+        let more = [n(1, "Mail"), n(2, "Chat"), n(3, "Slack")];
+        panel.apply_snapshot(&more, 1_100, &[], false, true, false, &mut |_| Allowed::Banner);
+        assert_eq!(panel.popups.len(), 1);
+    }
+
+    #[test]
+    fn dnd_optimistic_toggle_holds_until_os_catches_up_or_times_out() {
+        let mut pending = Some((true, 1_000));
+        assert!(resolve_dnd_state(&mut pending, false, 1_200));
+        assert!(pending.is_some());
+        // OS catches up.
+        assert!(resolve_dnd_state(&mut pending, true, 1_300));
+        assert!(pending.is_none());
+
+        // Timeout reverts to real OS state if COM failed.
+        let mut pending = Some((true, 1_000));
+        assert!(!resolve_dnd_state(&mut pending, false, 1_000 + DND_PENDING_MS));
+        assert!(pending.is_none());
+    }
+
+    #[test]
+    fn dnd_header_button_collapses_gracefully_when_space_is_tight() {
+        assert!(matches!(layout_dnd_button(110.0, 380.0, 0.0, HEAD_H, 80.0), DndButton::Full(_)));
+        assert!(matches!(layout_dnd_button(110.0, 170.0, 0.0, HEAD_H, 80.0), DndButton::Compact(_)));
+        assert_eq!(layout_dnd_button(110.0, 125.0, 0.0, HEAD_H, 80.0), DndButton::Hidden);
     }
 
     #[test]

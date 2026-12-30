@@ -720,6 +720,7 @@ Click to add	클릭하여 추가
 It is in the AI tab already.	이미 AI 탭에 있는 어시스턴트입니다.
 Looking for apps on this PC…	이 PC에서 앱을 찾는 중…
 No AI apps found on this PC.	이 PC에서 AI 앱을 찾지 못했습니다.
+The AI apps on this PC are all in the AI tab.	이 PC의 AI 앱이 모두 이미 AI 탭에 있습니다.
 Nothing to do	할 일이 없습니다
 Or copy a website's link or a program's path, then press Paste link.	또는 웹사이트 링크나 프로그램 경로를 복사한 다음 링크 붙여넣기를 누르세요.
 Other screen	다른 화면
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps 
 Pin to top	맨 위에 고정
 Delete	삭제
 Use link icon	링크 아이콘 사용
+Do not disturb	방해 금지

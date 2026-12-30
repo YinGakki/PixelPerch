@@ -137,9 +137,11 @@ fn blank<I>(m: &TrayMsg, exe: &str) -> TrayIcon<I> {
 /// `t` with the fields `m` carries (each only under its flag).
 fn updated<I>(t: TrayIcon<I>, m: &TrayMsg, icon: Option<I>) -> TrayIcon<I> {
     let has = |f: u32| m.flags & f != 0;
+    let moved = m.guid.is_some() && m.hwnd != 0;
     TrayIcon {
-        // A GUID icon may move to another window.
-        hwnd: if m.guid.is_some() && m.hwnd != 0 { m.hwnd } else { t.hwnd },
+        // A GUID icon may move to another window (or be adopted before its app registers it).
+        hwnd: if moved { m.hwnd } else { t.hwnd },
+        uid: if moved { m.uid } else { t.uid },
         callback: if has(NIF_MESSAGE) { m.callback } else { t.callback },
         icon: if has(NIF_ICON) { icon } else { t.icon },
         tip: if has(NIF_TIP) { m.tip.clone() } else { t.tip },
@@ -288,5 +290,17 @@ mod tests {
         assert!(s.remove_dead(|h| h != 2));
         assert_eq!(s.icons().iter().map(|t| t.hwnd).collect::<Vec<_>>(), [1]);
         assert!(!s.remove_dead(|h| h != 2), "nothing more to drop");
+    }
+
+    #[test]
+    fn adopting_a_guid_icon_then_adding_it_takes_its_window_and_uid() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        s.adopt(TrayIcon { id: TrayId::Guid(0xAB), hwnd: 0, uid: 0, callback: 0, icon: Some(1), tip: String::new(), hidden: false, version: 0, exe: "x.exe".into() });
+        let add = parse_tray(&nid(0, 956, 1 | 0x20, 42, 7, 0x401, 0, "", 0, 0, 0, Some(0xAB))).unwrap();
+        assert_eq!(s.apply(&add, None, "x.exe"), (true, true));
+        let t = &s.icons()[0];
+        assert_eq!((t.id, t.hwnd, t.uid, t.callback), (TrayId::Guid(0xAB), 42, 7, 0x401));
+        assert!(s.adopted().is_empty());
+        assert!(s.silent().is_empty());
     }
 }

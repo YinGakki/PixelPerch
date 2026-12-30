@@ -249,8 +249,23 @@ pub fn icon_pixels(source: &str, px: i32) -> Result<(u32, u32, Vec<u8>)> {
     let own = std::env::current_exe().map(|p| p.to_string_lossy().eq_ignore_ascii_case(source)).unwrap_or(false);
     let side = px.max(1) as u32;
     let wic: IWICImagingFactory = unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)? };
+    if !own && let Some(logo) = bare_logo(&wic, source, side) {
+        return Ok(logo);
+    }
     let (w, h, buf) = if own { own_icon(&wic, px)? } else { shell_pixels(&wic, source, px, SIIGBF_ICONONLY)? };
     resized(&wic, (w, h, buf), side)
+}
+
+/// A packaged app's own logo, where the shell's would be on a plate. `None`
+/// leaves it to the shell.
+fn bare_logo(wic: &IWICImagingFactory, source: &str, side: u32) -> Option<(u32, u32, Vec<u8>)> {
+    super::logos::files(source, side as i32).iter().find_map(|file| {
+        let bytes = std::fs::read(file).ok()?;
+        // Whole, and made smaller with its colours already multiplied: the
+        // clear part's black would show at the edges.
+        let (w, h, px) = crate::render::image::decode_pixels(&bytes, u32::MAX).ok()?;
+        (w == h && super::logos::stands_alone(&px)).then(|| resized(wic, (w, h, px), side).ok())?
+    })
 }
 
 /// Pixels made `side` square, smoothly (as they are when they already are).

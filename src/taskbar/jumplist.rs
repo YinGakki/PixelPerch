@@ -1073,7 +1073,7 @@ pub fn scaled_asset_candidates(path: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn package_install_dir(family: &str) -> Option<PathBuf> {
+pub(super) fn package_install_dir(family: &str) -> Option<PathBuf> {
     unsafe {
         let fam = HSTRING::from(family);
         let mut count = 0u32;

@@ -6,6 +6,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::fold;
 use crate::kept;
 
 pub const MAX_TEXT_BYTES: usize = 1 << 20;
@@ -129,14 +130,14 @@ impl ClipStore {
 
     /// Items whose text or file names contain `q` (any case), in `tab`.
     pub fn search(&self, q: &str, tab: Option<ClipKind>) -> Vec<&ClipItem> {
-        let q = q.trim().to_lowercase();
+        let q = fold(q.trim());
         self.items
             .iter()
             .filter(|i| tab.is_none_or(|t| i.kind == t))
             .filter(|i| {
                 q.is_empty()
-                    || !i.private && i.text.as_ref().is_some_and(|t| t.to_lowercase().contains(&q))
-                    || i.files.iter().any(|f| f.to_lowercase().contains(&q))
+                    || !i.private && i.text.as_ref().is_some_and(|t| fold(t).contains(&q))
+                    || i.files.iter().any(|f| fold(f).contains(&q))
             })
             .collect()
     }
@@ -347,6 +348,8 @@ mod tests {
         assert_eq!(links.len(), 1);
         assert_eq!(links[0].id, 2);
         assert_eq!(s.search("", Some(ClipKind::Text)).len(), 1);
+        s.add(text(4, "Işık faturası"));
+        assert_eq!(s.search("IŞIK", None).len(), 1, "the Turkish i's too");
     }
 
     #[test]

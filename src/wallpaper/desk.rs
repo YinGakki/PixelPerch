@@ -3,7 +3,7 @@
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree};
 use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyW, RegGetValueW, RegOpenKeyExW};
 use windows::Win32::UI::Shell::{DesktopWallpaper, IDesktopWallpaper};
-use windows::Win32::UI::WindowsAndMessaging::{SPI_SETDESKWALLPAPER, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SystemParametersInfoW};
+use windows::Win32::UI::WindowsAndMessaging::{SPI_GETDESKWALLPAPER, SPI_SETDESKWALLPAPER, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW};
 use windows::core::{HSTRING, PCWSTR, PWSTR, Result, w};
 
 /// A screen (as Windows names it) and its picture; empty for none.
@@ -30,6 +30,13 @@ fn taken(s: PWSTR) -> String {
 
 /// What every connected screen shows now.
 pub fn now() -> Result<Vec<Slot>> {
+    match now_desktop() {
+        Ok(slots) if !slots.is_empty() => Ok(slots),
+        _ => now_spi(),
+    }
+}
+
+fn now_desktop() -> Result<Vec<Slot>> {
     let d = desktop()?;
     unsafe {
         let mut out = Vec::new();
@@ -44,6 +51,21 @@ pub fn now() -> Result<Vec<Slot>> {
         }
         Ok(out)
     }
+}
+
+fn now_spi() -> Result<Vec<Slot>> {
+    let mut buf = [0u16; 1024];
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETDESKWALLPAPER,
+            buf.len() as u32,
+            Some(buf.as_mut_ptr().cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )?;
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let path = String::from_utf16_lossy(&buf[..len]);
+    Ok(vec![Slot { screen: String::new(), path }])
 }
 
 /// The pictures of Windows' virtual desktops (Win+Tab). Each has its own,
@@ -74,9 +96,15 @@ pub fn on_virtual_desktops() -> Vec<String> {
     out
 }
 
+fn set_spi(path: &str) -> Result<()> {
+    let wide = HSTRING::from(path);
+    unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(wide.as_ptr() as *mut _), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) }
+}
+
 /// `path` on every screen.
 pub fn set_all(path: &str) -> Result<()> {
-    unsafe { desktop()?.SetWallpaper(PCWSTR::null(), &HSTRING::from(path)) }
+    let res = desktop().and_then(|d| unsafe { d.SetWallpaper(PCWSTR::null(), &HSTRING::from(path)) });
+    res.or_else(|_| set_spi(path))
 }
 
 /// Puts each screen's own picture back.
@@ -84,13 +112,14 @@ pub fn set_each(slots: &[Slot]) -> Result<()> {
     let Some(first) = slots.first() else { return Ok(()) };
     if slots.iter().all(|s| s.path.is_empty()) {
         // No picture, just the desktop's colour.
-        let none = HSTRING::new();
-        return unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(none.as_ptr() as *mut _), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) };
+        return set_spi("");
     }
     if slots.iter().all(|s| s.path == first.path) {
         return set_all(&first.path);
     }
-    let d = desktop()?;
+    let Ok(d) = desktop() else {
+        return slots.iter().find(|s| !s.path.is_empty()).map_or(Ok(()), |s| set_spi(&s.path));
+    };
     let mut done = Ok(());
     for s in slots.iter().filter(|s| !s.path.is_empty()) {
         // One screen gone since must not keep the others from theirs.
@@ -104,6 +133,15 @@ pub fn set_each(slots: &[Slot]) -> Result<()> {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn now_returns_at_least_one_slot() {
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+        }
+        let slots = now().expect("now() should fall back to SystemParametersInfoW if IDesktopWallpaper is unavailable");
+        assert!(!slots.is_empty());
+    }
 
     /// By hand: `cargo test what_windows_says_after_a_change -- --ignored --nocapture`.
     /// Changes the desktop for a few seconds, then puts it back.

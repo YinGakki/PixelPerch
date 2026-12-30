@@ -137,4 +137,12 @@ mod tests {
         assert_eq!(shown.iter().map(|t| t.uid).collect::<Vec<_>>(), vec![1, 4]);
         assert_eq!(more.iter().map(|t| t.uid).collect::<Vec<_>>(), vec![3]);
     }
+
+    #[test]
+    fn without_windows_settings_visible_icons_sit_on_the_bar() {
+        let all = [icon(1, false), icon(2, true), icon(3, false)];
+        let (shown, more) = split_icons(&all, |t| settings::is_promoted(None, None, t.uid, &t.exe));
+        assert_eq!(shown.iter().map(|t| t.uid).collect::<Vec<_>>(), vec![1, 3]);
+        assert!(more.is_empty());
+    }
 }

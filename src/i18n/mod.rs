@@ -27,6 +27,13 @@
 //! `keys.txt` lists every key, sorted; `NP_WRITE_KEYS=1 cargo test keys`
 //! writes it again after strings change in the code.
 
+/// `text` for comparing with what was typed: without case, and with the
+/// Turkish i's as one. "İ" lowercases to "i" and a dot of its own, and "I" to
+/// "i" where Turkish has "ı", so the same word would not match itself.
+pub fn fold(text: &str) -> String {
+    text.to_lowercase().replace("i\u{307}", "i").replace('ı', "i")
+}
+
 #[cfg(test)]
 mod keys;
 mod pack;
@@ -340,6 +347,14 @@ pub fn placeholders(text: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_word_matches_itself_in_the_other_case_in_turkish_too() {
+        for (upper, lower) in [("İPUÇLARI", "ipuçları"), ("IŞIK", "ışık"), ("İndirilenler", "indirilenler"), ("SETTINGS", "settings")] {
+            assert_eq!(fold(upper), fold(lower), "{upper}");
+        }
+        assert_ne!(fold("Güç"), fold("Guc"), "other letters stay apart");
+    }
 
     #[test]
     fn windows_languages_map_to_the_closest_we_have() {

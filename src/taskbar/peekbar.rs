@@ -243,9 +243,11 @@ impl Host {
                         }
                         self.look_again();
                     } else {
+                        let (hwnd, bar) = (p.hwnd, p.bar);
+                        self.note_min_bar(h, bar);
                         // The previews go last: a minimised window may not come
                         // back once they are gone (#285).
-                        winwatch::activate_from(p.hwnd, h);
+                        winwatch::activate_from(hwnd, h);
                         self.close_peek();
                     }
                 }

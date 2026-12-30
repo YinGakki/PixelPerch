@@ -720,6 +720,7 @@ Click to add	Clique para adicionar
 It is in the AI tab already.	Este assistente já está na guia IA.
 Looking for apps on this PC…	Procurando apps neste PC…
 No AI apps found on this PC.	Nenhum app de IA encontrado neste PC.
+The AI apps on this PC are all in the AI tab.	Todos os apps de IA deste PC já estão na guia IA.
 Nothing to do	Nada a fazer
 Or copy a website's link or a program's path, then press Paste link.	Ou copie o link de um site ou o caminho de um programa e pressione Colar link.
 Other screen	Outra tela
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps 
 Pin to top	Fixar no topo
 Delete	Excluir
 Use link icon	Usar ícone do link
+Do not disturb	Não perturbe

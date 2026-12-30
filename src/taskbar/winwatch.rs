@@ -291,22 +291,33 @@ fn bring_forward(h: isize) {
             }
             return;
         }
-        // With Start or Search open Windows refuses to hand the foreground
-        // over (nothing else gets past that), and SwitchToThisWindow then only
-        // flashes the button. Closing the panel first lets the switch through.
-        let Some(panel) = shell_panel_in_front() else {
-            SwitchToThisWindow(hwnd, true);
-            return;
-        };
-        let front = GetForegroundWindow();
-        crate::controls::system::send_keys(&[VK_ESCAPE.0]);
-        let closed = wait_until(|| GetForegroundWindow() != front);
-        let done = SetForegroundWindow(hwnd).as_bool();
-        crate::log::debug(&format!("taskbar: activate past {panel:?}; closed {closed}; done {done}"));
-        if !done {
+        // SwitchToThisWindow only flashes the button while Start or Search
+        // is open.
+        if !front_past_panel(hwnd) {
             SwitchToThisWindow(hwnd, true);
         }
     }
+}
+
+/// Puts `hwnd` in front where Start or Search kept it from getting there:
+/// with one open Windows refuses to hand the foreground over (nothing else
+/// gets past that). Closing the panel first lets the switch through.
+fn front_past_panel(hwnd: HWND) -> bool {
+    let Some(panel) = shell_panel_in_front() else { return false };
+    let front = unsafe { GetForegroundWindow() };
+    crate::controls::system::send_keys(&[VK_ESCAPE.0]);
+    let closed = wait_until(|| unsafe { GetForegroundWindow() } != front);
+    let done = unsafe { SetForegroundWindow(hwnd) }.as_bool();
+    crate::log::debug(&format!("taskbar: activate past {panel:?}; closed {closed}; done {done}"));
+    done
+}
+
+/// Gives a menu or list of the dock the focus. Start and Search are drawn
+/// above every other window, so one that is open closes (#357).
+pub fn focus_flyout(hwnd: HWND) {
+    let _ = unsafe { SetForegroundWindow(hwnd) };
+    // Does nothing once the menu is in front.
+    front_past_panel(hwnd);
 }
 
 /// The same from a click on our window `from`, which stays until this is done.

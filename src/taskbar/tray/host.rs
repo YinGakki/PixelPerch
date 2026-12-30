@@ -160,6 +160,7 @@ impl TrayHost {
                 if shared.stopping.load(Ordering::SeqCst) {
                     return;
                 }
+                sweep_dead(&shared);
                 follow_explorer(&shared, HWND(hwnd as *mut _), &mut finder, whose_turn(look));
             }
         });
@@ -212,7 +213,18 @@ impl TrayHost {
     /// Drops the icons of apps that ended without saying so (Windows'
     /// own taskbar waits for the pointer to find them); whether any went.
     pub fn remove_dead(&self) -> bool {
-        lock(&self.shared.store).remove_dead(|h| unsafe { IsWindow(Some(HWND(wide_handle(h) as *mut _))) }.as_bool())
+        remove_dead_in(&self.shared.store)
+    }
+}
+
+fn remove_dead_in(store: &Mutex<TrayStore<Arc<OwnedIcon>>>) -> bool {
+    lock(store).remove_dead(|h| h == 0 || unsafe { IsWindow(Some(HWND(wide_handle(h) as *mut _))) }.as_bool())
+}
+
+/// Drops tray icons whose owning window is gone and notifies the bar.
+fn sweep_dead(shared: &Shared) {
+    if remove_dead_in(&shared.store) {
+        shared.tx.send(AppEvent::TrayChanged);
     }
 }
 
@@ -286,7 +298,14 @@ fn follow_explorer(shared: &Shared, hwnd: HWND, finder: &mut Finder, whose: Whos
     let Some(explorer) = explorer::explorer_main_tray() else { return };
     // Asked outside the lock: Explorer may be slow.
     let adopted = lock(&shared.store).adopted();
-    let gone: Vec<TrayId> = adopted.into_iter().filter(|&(_, hwnd, uid)| held::still_holds(explorer, hwnd, uid) == Some(false)).map(|(id, ..)| id).collect();
+    let gone: Vec<TrayId> = adopted
+        .into_iter()
+        .filter(|&(id, hwnd, uid)| match id {
+            TrayId::Guid(g) => held::still_holds_guid(explorer, g) == Some(false),
+            TrayId::Window(..) => held::still_holds(explorer, hwnd, uid) == Some(false),
+        })
+        .map(|(id, ..)| id)
+        .collect();
     if !gone.is_empty() && lock(&shared.store).drop_adopted(&gone) {
         log::debug(&format!("tray: {} icon(s) Windows' taskbar let go of", gone.len()));
         shared.tx.send(AppEvent::TrayChanged);
@@ -573,7 +592,7 @@ mod tests {
             count(&|i| i.callback != 0),
             count(&|i| i.hidden),
             count(&|i| matches!(i.id, TrayId::Guid(_))),
-            count(&|i| super::super::settings::is_promoted(&settings, match i.id { TrayId::Guid(g) => Some(g), _ => None }, i.uid, &i.exe)),
+            count(&|i| super::super::settings::is_promoted(settings.as_deref(), match i.id { TrayId::Guid(g) => Some(g), _ => None }, i.uid, &i.exe)),
         );
         assert!(!icons.is_empty());
     }

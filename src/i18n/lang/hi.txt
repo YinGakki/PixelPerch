@@ -720,6 +720,7 @@ Click to add	जोड़ने के लिए क्लिक करें
 It is in the AI tab already.	यह असिस्टेंट पहले से AI टैब में है।
 Looking for apps on this PC…	इस पीसी पर ऐप खोजे जा रहे हैं…
 No AI apps found on this PC.	इस पीसी पर कोई AI ऐप नहीं मिला।
+The AI apps on this PC are all in the AI tab.	इस पीसी के सभी AI ऐप पहले से AI टैब में हैं।
 Nothing to do	कोई कार्य नहीं
 Or copy a website's link or a program's path, then press Paste link.	या किसी वेबसाइट का लिंक या किसी प्रोग्राम का पाथ कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Other screen	दूसरी स्क्रीन
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps 
 Pin to top	शीर्ष पर पिन करें
 Delete	हटाएं
 Use link icon	लिंक आइकन उपयोग करें
+Do not disturb	परेशान न करें

@@ -720,6 +720,7 @@ Click to add	点击添加
 It is in the AI tab already.	该助手已在 AI 标签页中。
 Looking for apps on this PC…	正在查找此电脑上的应用…
 No AI apps found on this PC.	此电脑上未找到 AI 应用。
+The AI apps on this PC are all in the AI tab.	此电脑上的 AI 应用都已在 AI 标签页中。
 Nothing to do	没有待办
 Or copy a website's link or a program's path, then press Paste link.	或复制网站链接或程序路径，然后按“粘贴链接”。
 Other screen	其他屏幕
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	固定的项目始终保留；设为 0
 Pin to top	置顶
 Delete	删除
 Use link icon	使用链接图标
+Do not disturb	请勿打扰

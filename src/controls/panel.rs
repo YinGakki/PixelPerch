@@ -10,6 +10,7 @@ use super::bluetooth;
 use super::project::{self, ProjectMode};
 use super::service::{ControlAction, ControlsState, DetailKind, Service};
 use super::system::KEYS_CAST;
+use super::wifi::LOCATION_OFF;
 use crate::i18n::{tr, trf};
 use crate::config::{Rgba, Theme};
 use crate::events::AppEvent;
@@ -227,6 +228,7 @@ fn detail_empty(kind: DetailKind, st: &ControlsState) -> &'static str {
         DetailKind::Wifi if !st.list_ready => tr("Looking… Windows may ask for your location first"),
         _ if !st.list_ready => tr("Looking…"),
         DetailKind::Wifi if st.wifi == Some(false) => tr("Wi-Fi is off"),
+        DetailKind::Wifi if location_off(kind, st) => tr(LOCATION_OFF),
         DetailKind::Wifi => tr("No networks found"),
         DetailKind::Bluetooth if st.bluetooth == Some(false) => tr("Bluetooth is off"),
         DetailKind::Bluetooth => tr("No paired devices"),
@@ -235,11 +237,24 @@ fn detail_empty(kind: DetailKind, st: &ControlsState) -> &'static str {
     }
 }
 
+/// The Wi-Fi page is empty because Windows keeps the networks from it, not
+/// because there are none.
+fn location_off(kind: DetailKind, st: &ControlsState) -> bool {
+    let empty = st.list_ready && st.wifi != Some(false) && st.networks.is_empty();
+    kind == DetailKind::Wifi && empty && st.error.as_deref() == Some(LOCATION_OFF)
+}
+
+/// Where apps are allowed to know the location.
+const LOCATION_PAGE: &str = "ms-settings:privacy-location";
+
 /// Windows' troubleshooters, offered when Windows itself is stuck.
 const TROUBLESHOOT: &str = "ms-settings:troubleshoot";
 
 /// A button under the empty page's text: (label, Windows page).
 fn detail_help(kind: DetailKind, st: &ControlsState) -> Option<(&'static str, &'static str)> {
+    if location_off(kind, st) {
+        return Some((tr("Location"), LOCATION_PAGE));
+    }
     (kind == DetailKind::Bluetooth && !st.list_ready && st.list_slow).then_some((tr("Troubleshoot"), TROUBLESHOOT))
 }
 
@@ -278,6 +293,8 @@ pub struct TileSpec {
     pub id: TileId,
     pub glyph: char,
     pub label: String,
+    /// Trailing text pinned on the right when `label` is trimmed (e.g. battery %).
+    pub suffix: Option<String>,
     pub state: TileState,
     pub kind: TileKind,
 }
@@ -381,15 +398,16 @@ fn switch(v: Option<bool>) -> TileState {
 
 /// The tiles in Windows' order (Microphone last), as the state shows them.
 pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
-    let t = |id, glyph, label: &str, state, kind| TileSpec { id, glyph, label: label.to_string(), state, kind };
+    let t = |id, glyph, label: &str, state, kind| TileSpec { id, glyph, label: label.to_string(), suffix: None, state, kind };
     let wifi_label = st.wifi_name.as_deref().filter(|_| st.wifi == Some(true)).unwrap_or(tr("Wi-Fi"));
+    let (bt_label, bt_suffix) = bluetooth::tile_label(st.bluetooth, st.bt_connected.as_ref(), tr("Bluetooth"));
     let mic = match st.mic_muted {
         Some(m) => switch(Some(!m)),
         None => TileState::Missing,
     };
     vec![
         t(TileId::Wifi, '\u{E701}', wifi_label, switch(st.wifi), TileKind::Split),
-        t(TileId::Bluetooth, '\u{E702}', &bluetooth::tile_label(st.bluetooth, st.bt_connected.as_ref(), tr("Bluetooth")), switch(st.bluetooth), TileKind::Split),
+        TileSpec { id: TileId::Bluetooth, glyph: '\u{E702}', label: bt_label, suffix: bt_suffix, state: switch(st.bluetooth), kind: TileKind::Split },
         t(TileId::Airplane, '\u{E709}', tr("Airplane mode"), switch(st.airplane), TileKind::Switch),
         t(TileId::Accessibility, '\u{E776}', tr("Accessibility"), TileState::Off, TileKind::Open(true)),
         t(TileId::EnergySaver, '\u{EC0A}', tr("Energy saver"), switch(st.energy_saver), TileKind::Switch),
@@ -825,7 +843,8 @@ impl ControlsPanel {
         let lr = RectF { x: foot.x + 4.0, w: (p.text_width(link, &lt).ceil() + 4.0).min(foot.w * 0.6), ..foot };
         p.text(link, lr, &lt);
         hits.push(HitRegion { rect: lr, action: Action::Ctl(CtlAction::MoreSettings), drag: false });
-        if let Some(e) = &st.error {
+        // The empty page says it itself.
+        if let Some(e) = st.error.as_ref().filter(|_| !location_off(kind, st)) {
             let et = TextStyle { size: 11.0, color: DANGER, align: Align::Right, ..TextStyle::default() };
             let x = lr.x + lr.w + 12.0;
             p.text(tr(e), RectF { x, w: foot.x + foot.w - 36.0 - x, ..foot }, &et);
@@ -1067,6 +1086,16 @@ fn draw_slider(p: &mut Painter, bar: RectF, value: f32, live: bool, which: Slide
     }
 }
 
+/// Splits a tile's label rect when `label` + `suffix` don't fit together,
+/// keeping the suffix (battery %) visible on the right.
+fn tile_label_rects(r: RectF, name_w: f32, suffix_w: f32) -> Option<(RectF, RectF)> {
+    if name_w + suffix_w <= r.w {
+        return None;
+    }
+    let sw = suffix_w.min(r.w);
+    Some((RectF { w: (r.w - sw).max(0.0), ..r }, RectF { x: r.x + r.w - sw, w: sw, ..r }))
+}
+
 /// A Windows-style tile: a rounded button (split for Wi-Fi and Bluetooth)
 /// with its label underneath.
 fn draw_tile(p: &mut Painter, cell: RectF, t: &TileSpec, hits: &mut Vec<HitRegion>) {
@@ -1114,7 +1143,23 @@ fn draw_tile(p: &mut Painter, cell: RectF, t: &TileSpec, hits: &mut Vec<HitRegio
         align: Align::Center,
         ..TextStyle::default()
     };
-    p.text(&t.label, RectF { y: btn.y + btn.h + 2.0, h: LABEL_H - 2.0, ..cell }, &label);
+    let label_rect = RectF { y: btn.y + btn.h + 2.0, h: LABEL_H - 2.0, ..cell };
+    match t.suffix.as_deref() {
+        Some(suffix) => {
+            let sw = p.text_width(suffix, &label).ceil();
+            let nw = p.text_width(&t.label, &label).ceil();
+            match tile_label_rects(label_rect, nw, sw) {
+                Some((left, right)) => {
+                    if left.w > 0.0 {
+                        p.text(&t.label, left, &TextStyle { align: Align::Left, ..label });
+                    }
+                    p.text(suffix, right, &TextStyle { align: Align::Right, ellipsis: sw > label_rect.w, ..label });
+                }
+                None => p.text(&format!("{}{}", t.label, suffix), label_rect, &label),
+            }
+        }
+        None => p.text(&t.label, label_rect, &label),
+    }
 }
 
 impl Panel for ControlsPanel {
@@ -1369,6 +1414,30 @@ mod tests {
         // A late list replaces it.
         let late = ControlsState { list_ready: true, ..slow };
         assert_eq!(detail_help(DetailKind::Bluetooth, &late), None);
+    }
+
+    #[test]
+    fn with_location_off_the_wifi_page_says_so_and_opens_its_settings() {
+        let off = ControlsState { list_ready: true, error: Some(LOCATION_OFF.into()), ..state() };
+        assert_eq!(detail_empty(DetailKind::Wifi, &off), LOCATION_OFF);
+        assert_eq!(detail_help(DetailKind::Wifi, &off), Some(("Location", "ms-settings:privacy-location")));
+        assert_eq!(detail_help(DetailKind::Bluetooth, &off), None);
+        // Another error, or none: there is nothing to turn on.
+        for error in [None, Some("Windows couldn't list Wi-Fi networks".to_string())] {
+            let st = ControlsState { error, ..off.clone() };
+            assert_eq!(detail_empty(DetailKind::Wifi, &st), "No networks found");
+            assert_eq!(detail_help(DetailKind::Wifi, &st), None);
+        }
+        // Where the page shows something else, the line below still says it.
+        let net = super::super::wifi::WifiNet { ssid: "Home".into(), bars: 4, secure: true, connected: false };
+        assert!(!location_off(DetailKind::Wifi, &ControlsState { networks: vec![net], ..off.clone() }));
+        assert!(!location_off(DetailKind::Wifi, &ControlsState { wifi: Some(false), ..off.clone() }));
+        assert!(!location_off(DetailKind::Wifi, &ControlsState { list_ready: false, ..off.clone() }));
+        let mut c = ControlsPanel::new();
+        (c.state, c.detail) = (Some(off), Some(DetailKind::Wifi));
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("controls-wifi-location-off", 528, 202, |p| c.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 }, &mut hits));
+        assert!(hits.iter().any(|h| matches!(&h.action, Action::Ctl(CtlAction::Help))), "the button can be clicked");
     }
 
     fn state() -> ControlsState {
@@ -1667,5 +1736,17 @@ mod tests {
         assert!(c.toggle_app_mute(1));
         assert!(!c.state.as_ref().unwrap().apps[1].muted);
         assert!(!c.toggle_app_mute(99));
+    }
+
+    #[test]
+    fn long_tile_labels_keep_their_battery_suffix_visible() {
+        let r = RectF { x: 10.0, y: 20.0, w: 88.0, h: 18.0 };
+        assert_eq!(tile_label_rects(r, 30.0, 32.0), None);
+        let (left, right) = tile_label_rects(r, 140.0, 32.0).unwrap();
+        assert_eq!((left.x, left.w), (10.0, 56.0));
+        assert_eq!((right.x, right.w), (66.0, 32.0));
+        let (left, right) = tile_label_rects(r, 50.0, 120.0).unwrap();
+        assert_eq!(left.w, 0.0);
+        assert_eq!((right.x, right.w), (10.0, 88.0));
     }
 }

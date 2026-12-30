@@ -720,6 +720,7 @@ Click to add	Нажмите, чтобы добавить
 It is in the AI tab already.	Этот ассистент уже на вкладке ИИ.
 Looking for apps on this PC…	Поиск приложений на этом ПК…
 No AI apps found on this PC.	ИИ-приложения на этом ПК не найдены.
+The AI apps on this PC are all in the AI tab.	Все ИИ-приложения на этом ПК уже на вкладке ИИ.
 Nothing to do	Задач нет
 Or copy a website's link or a program's path, then press Paste link.	Или скопируйте ссылку на сайт или путь к программе и нажмите «Вставить ссылку».
 Other screen	Другой экран
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps 
 Pin to top	Закрепить сверху
 Delete	Удалить
 Use link icon	Использовать иконку ссылки
+Do not disturb	Не беспокоить

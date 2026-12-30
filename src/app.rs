@@ -32,6 +32,7 @@ use crate::log;
 use crate::monitors::{self, MonitorInfo};
 
 use crate::music::panel::MusicPanel;
+use crate::notifications::windows_settings;
 use crate::panels::{Ctx, Panel, PanelId, panel_order};
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch, WifiWatch};
 use crate::popups::volume_keys::{self, VolumeKeys};
@@ -46,7 +47,7 @@ use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
+use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab, tab_dot_rect};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
@@ -104,6 +105,8 @@ const ACCENT_WAIT_MS: u32 = 300;
 const TIMER_LYRIC: usize = 18;
 /// A pointed-at tab switches after its hover delay.
 const TIMER_TAB_HOVER: usize = 19;
+/// The old content has faded out: the closed island's comes in.
+const TIMER_REVEAL: usize = 20;
 /// The pointer moving over a scrolling tab wakes its bar this often at most (ms).
 const BAR_WAKE_MS: u64 = 500;
 const AREA_AGAIN_MS: u32 = 400;
@@ -145,6 +148,10 @@ const WHEEL_NOTCH: i32 = 120;
 const FADE_OUT_MS: i64 = 90;
 const FADE_IN_MS: i64 = 160;
 const FADE_IN_DELAY_MS: i64 = 90;
+/// When the closed island's content comes in: once the old has faded out, and
+/// a frame more. Windows reports the end of a spring long after it seems to
+/// stand still, so waiting for that leaves the island empty for a while.
+const REVEAL_MS: u32 = FADE_OUT_MS as u32 + 16;
 
 pub struct App {
     pub cfg: ConfigHolder,
@@ -223,6 +230,7 @@ pub struct App {
     switcher: Option<crate::switcher::Switch>,
     /// The low-level hook that watches for Alt+Tab when the switcher is on.
     switch_hook: Option<crate::window::keyhook::KeyHook>,
+    animate_tab_dot: bool,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -468,6 +476,12 @@ fn tab_on_open(popup: Option<&PopupKind>, ids: &[PanelId], active: usize) -> usi
     }
 }
 
+/// Whether `popup` may show: a notification not while Windows wants quiet.
+/// `quiet` asks Windows, so only when it matters.
+fn popup_allowed(popup: &PopupKind, quiet: impl FnOnce() -> bool) -> bool {
+    !matches!(popup, PopupKind::Notification { .. }) || !quiet()
+}
+
 /// The app (its id and name) a click on `popup` opens: a notification's,
 /// when known.
 fn app_of_popup(popup: Option<&PopupKind>) -> Option<(&str, &str)> {
@@ -577,6 +591,7 @@ impl App {
             hover_tab: None,
             switcher: None,
             switch_hook: None,
+            animate_tab_dot: false,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -943,6 +958,9 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
+        if !popup_allowed(&k, windows_settings::popups_suppressed_now) {
+            return;
+        }
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             if k.can_wait() {
                 self.waiting.push(k);
@@ -964,11 +982,27 @@ impl App {
         }
     }
 
+    /// The popup to show at `now`, checking Do Not Disturb before a waiting
+    /// notification starts showing (the Notifications tab keeps it).
+    fn current_popup(&mut self, now: u64) -> Option<&PopupKind> {
+        let before = self.popups.deadline();
+        let mut quiet = None;
+        self.popups.current_allowed(now, |k| {
+            popup_allowed(k, || *quiet.get_or_insert_with(windows_settings::popups_suppressed_now))
+        });
+        if before.is_some() && self.popups.deadline() != before {
+            unsafe {
+                SetTimer(Some(self.hwnd()), TIMER_POPUP, 1, None);
+            }
+        }
+        self.popups.showing()
+    }
+
     /// Shows the current popup (growing into popup size if needed) or, when
     /// none is left, returns to the closed island (or opens it if hovered).
     fn show_current_popup(&mut self) {
         let now = Self::now_ms();
-        let showing = self.popups.current(now).map(PopupKind::size);
+        let showing = self.current_popup(now).map(PopupKind::size);
         let Some(size) = showing else {
             unsafe {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
@@ -1009,7 +1043,7 @@ impl App {
 
     /// Back to the closed island from a popup.
     fn close_popup(&mut self) {
-        let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
+        self.fade_out_content();
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("popup close failed: {e}"));
         }
@@ -1099,7 +1133,7 @@ impl App {
         if !self.rest_changed() {
             return;
         }
-        let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
+        self.fade_out_content();
         let _ = self.visual.set_bars(None);
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("rest size failed: {e}"));
@@ -1198,31 +1232,36 @@ impl App {
         !allows_island_action(self.paused, self.presence) || unseen(self.size, self.is_live(), self.cfg.current.island.idle)
     }
 
+    /// Whether a click on the closed island or the popup does something.
+    fn takes_clicks(&mut self) -> bool {
+        if self.size.is_popup() {
+            app_of_popup(self.current_popup(Self::now_ms())).is_some()
+        } else {
+            !closed_click_through(self.cfg.current.island.open_on, false, self.idle_hidden())
+        }
+    }
+
     /// The window has room for the open island. Only the pill should catch clicks when closed.
     fn sync_closed_input(&mut self, allow_region: bool) {
         let hwnd = self.hwnd();
-        let through = if self.size == SizeClass::Expanded {
-            false
-        } else if !allow_region {
-            true
-        } else if self.size.is_popup() {
-            app_of_popup(self.popups.current(Self::now_ms())).is_none()
-        } else {
-            closed_click_through(self.cfg.current.island.open_on, false, self.idle_hidden())
-        };
+        let through = self.size != SizeClass::Expanded && !(allow_region && self.takes_clicks());
         let region = (!through && self.size != SizeClass::Expanded).then(|| island_region(self.target_rect, self.window_rect));
         overlay::set_click_through(hwnd, through);
         overlay::set_region(hwnd, region);
     }
 
-    /// A shape animation finished: fade the closed island's content back in.
-    fn finish_shrink(&mut self) {
-        self.shape_animations = self.shape_animations.saturating_sub(1);
-        if self.shape_animations != 0 {
-            return;
+    /// The content fades out; what the closed island shows follows
+    /// (`reveal_closed`).
+    fn fade_out_content(&self) {
+        let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
+        unsafe {
+            SetTimer(Some(self.hwnd()), TIMER_REVEAL, REVEAL_MS, None);
         }
-        self.shrinking = false;
-        self.sync_closed_input(true);
+    }
+
+    /// The closed island's content comes in at its own place, while the shape
+    /// is still on its way there.
+    fn reveal_closed(&mut self) {
         if let Err(e) = self.visual.settle_content() {
             log::debug(&format!("content settle failed: {e}"));
         }
@@ -1231,6 +1270,17 @@ impl App {
             let _ = self.visual.fade_content(1.0, FADE_IN_MS, 0);
         }
         self.update_bars();
+    }
+
+    /// The shape animations have finished: the window's region can follow.
+    fn finish_shrink(&mut self) {
+        self.shape_animations = self.shape_animations.saturating_sub(1);
+        if self.shape_animations != 0 {
+            return;
+        }
+        self.shrinking = false;
+        self.sync_closed_input(true);
+        self.reveal_closed();
     }
 
     /// Redraws the content surface for the current state.
@@ -1244,7 +1294,7 @@ impl App {
         let active = self.active;
         let marker = self.tab_slide.frame(Self::now_ms());
         let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
-        let popup_kind = self.popups.current(Self::now_ms()).cloned();
+        let popup_kind = self.current_popup(Self::now_ms()).cloned();
         let live = self.panels.iter().find_map(|p| p.live());
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         // Without a picture there is no colour of its own to take.
@@ -1331,6 +1381,8 @@ impl App {
         }
         let seen = crate::ui::scroll::take();
         self.hits = hits;
+        let animate = std::mem::take(&mut self.animate_tab_dot);
+        self.sync_tab_dot(full, order.len(), active, theme.text, animate);
         self.hover.set_shapes(shapes);
         // What is under a pointer that stands still may have changed.
         self.apply_hover();
@@ -1468,8 +1520,7 @@ impl App {
     /// Use the panel rate again as soon as the tab marker settles.
     fn update_tick(&self) {
         let want = if self.size == SizeClass::Expanded {
-            let panel = self.panels[self.active].tick_ms();
-            if self.tab_slide.running() { Some(panel.unwrap_or(16).min(16)) } else { panel }
+            self.panels[self.active].tick_ms()
         } else {
             None
         };
@@ -1544,7 +1595,8 @@ impl App {
     fn open_from_closed(&mut self) {
         self.pick_first_tab();
         let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
-        self.active = tab_on_open(self.popups.current(Self::now_ms()), &ids, self.active);
+        let active = self.active;
+        self.active = tab_on_open(self.current_popup(Self::now_ms()), &ids, active);
         self.expand();
     }
 
@@ -1595,7 +1647,7 @@ impl App {
             }
             let _ = KillTimer(Some(self.hwnd()), TIMER_TICK);
         }
-        let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
+        self.fade_out_content();
         self.with_active(|p, ctx| p.on_close(ctx));
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
@@ -1711,7 +1763,20 @@ impl App {
         }
         self.active = idx;
         self.with_active(|p, ctx| p.on_open(ctx));
+        self.animate_tab_dot = !matches!(self.tab_drag, Some((_, _, true))) && crate::ui::hover::animations_on();
         self.redraw();
+    }
+
+    fn sync_tab_dot(&self, full: crate::layout::RectF, tabs: usize, active: usize, col: crate::config::Rgba, animate: bool) {
+        if self.size != SizeClass::Expanded {
+            let _ = self.visual.set_tab_dot(None, 0.0, 0.0, col, false);
+            return;
+        }
+        let s = self.monitor.scale;
+        let d = tab_dot_rect(full, tabs, active);
+        let d = if crate::i18n::rtl() { mirror_x(d, full.w) } else { d };
+        let r = crate::layout::RectF { x: d.x * s, y: d.y * s, w: d.w * s, h: d.h * s };
+        let _ = self.visual.set_tab_dot(Some(r), 1.0 * s, 14.0 * s, col, animate);
     }
 
     /// Moves the pressed tab to the place under the pointer.
@@ -2165,7 +2230,7 @@ impl App {
             self.redraw();
             let _ = self.visual.set_content_opacity(1.0);
         } else if self.size != SizeClass::Expanded {
-            let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
+            self.fade_out_content();
             // Coming back from hidden: jump, don't animate from a stale shape.
             if let Err(e) = self.place(self.rest_size(), !was_hidden) {
                 log::debug(&format!("presence place failed: {e}"));
@@ -2222,6 +2287,12 @@ impl App {
                 self.schedule_collapse();
             }
             return;
+        }
+        // The window's region would cut the shrinking shape short. Until that is
+        // done, it catches clicks only with the pointer on the closed island.
+        if self.shrinking {
+            let on = self.target_rect.contains(pt.x, pt.y);
+            overlay::set_click_through(self.hwnd(), !(on && self.takes_clicks()));
         }
         if opens_by_pointer(self.cfg.current.island.open_on) && self.dwell.update(inside, now, delay) {
             self.open_from_closed();
@@ -2573,6 +2644,13 @@ impl App {
                 }
                 Some(LRESULT(0))
             }
+            WM_TIMER if wparam.0 == TIMER_REVEAL => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_REVEAL);
+                }
+                self.reveal_closed();
+                Some(LRESULT(0))
+            }
             WM_TIMER if wparam.0 == TIMER_LYRIC => {
                 // One-shot: kill immediately; redraw arms the next boundary if still needed.
                 unsafe {
@@ -2891,7 +2969,7 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
-                if let Some((id, name)) = app_of_popup(self.popups.current(Self::now_ms())) {
+                if let Some((id, name)) = app_of_popup(self.current_popup(Self::now_ms())) {
                     // Checked and opened as a shell item, never as a command line.
                     crate::search::running::go_to(id, name);
                     self.waiting.extend(self.popups.clear());
@@ -3476,6 +3554,23 @@ mod tests {
         assert_eq!(app_of_popup(Some(&notice(""))), None, "nothing known to open");
         assert_eq!(app_of_popup(Some(&PopupKind::Error("x".into()))), None);
         assert_eq!(app_of_popup(None), None);
+    }
+
+    #[test]
+    fn only_a_notification_is_held_back_and_only_then_is_windows_asked() {
+        let asked = std::cell::Cell::new(0);
+        let check = |p: &PopupKind, quiet: bool| {
+            popup_allowed(p, || {
+                asked.set(asked.get() + 1);
+                quiet
+            })
+        };
+        assert!(check(&PopupKind::Reminder { what: "Dentist".into(), when: "10:00".into() }, true));
+        assert!(check(&PopupKind::Volume { level: 0.5, muted: false }, true));
+        assert_eq!(asked.get(), 0, "non-notification popups stay unaffected and never query DND");
+        assert!(!check(&notice("a.b"), true));
+        assert!(check(&notice("a.b"), false));
+        assert_eq!(asked.get(), 2);
     }
 
     #[test]

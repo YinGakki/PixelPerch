@@ -161,13 +161,13 @@ pub fn battery_of(address: &str) -> Option<u8> {
     })
 }
 
-/// What the Bluetooth tile says: the connected device and its battery, or
-/// just "Bluetooth".
-pub fn tile_label(on: Option<bool>, device: Option<&(String, Option<u8>)>, plain: &str) -> String {
+/// What the Bluetooth tile says: the connected device and its battery suffix
+/// (kept visible when the name is trimmed), or just "Bluetooth".
+pub fn tile_label(on: Option<bool>, device: Option<&(String, Option<u8>)>, plain: &str) -> (String, Option<String>) {
     match device.filter(|_| on == Some(true)) {
-        Some((name, Some(pct))) if !name.is_empty() => format!("{name} \u{00B7} {pct}%"),
-        Some((name, None)) if !name.is_empty() => name.clone(),
-        _ => plain.to_string(),
+        Some((name, Some(pct))) if !name.is_empty() => (name.clone(), Some(format!(" \u{00B7} {pct}%"))),
+        Some((name, None)) if !name.is_empty() => (name.clone(), None),
+        _ => (plain.to_string(), None),
     }
 }
 
@@ -248,11 +248,12 @@ mod tests {
     #[test]
     fn the_tile_names_the_connected_device_and_its_battery() {
         let buds = ("Buds".to_string(), Some(80));
-        assert_eq!(tile_label(Some(true), Some(&buds), "Bluetooth"), "Buds \u{00B7} 80%");
-        assert_eq!(tile_label(Some(true), Some(&("Buds".to_string(), None)), "Bluetooth"), "Buds");
-        assert_eq!(tile_label(Some(true), None, "Bluetooth"), "Bluetooth");
-        assert_eq!(tile_label(Some(false), Some(&buds), "Bluetooth"), "Bluetooth", "off: nothing is connected");
-        assert_eq!(tile_label(Some(true), Some(&(String::new(), None)), "Bluetooth"), "Bluetooth");
+        let expect = |n: &str, s: Option<&str>| (n.to_string(), s.map(String::from));
+        assert_eq!(tile_label(Some(true), Some(&buds), "Bluetooth"), expect("Buds", Some(" \u{00B7} 80%")));
+        assert_eq!(tile_label(Some(true), Some(&("Buds".to_string(), None)), "Bluetooth"), expect("Buds", None));
+        assert_eq!(tile_label(Some(true), None, "Bluetooth"), expect("Bluetooth", None));
+        assert_eq!(tile_label(Some(false), Some(&buds), "Bluetooth"), expect("Bluetooth", None), "off: nothing is connected");
+        assert_eq!(tile_label(Some(true), Some(&(String::new(), None)), "Bluetooth"), expect("Bluetooth", None));
     }
 
     #[test]

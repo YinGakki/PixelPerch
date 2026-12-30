@@ -102,12 +102,19 @@ impl TabSlide {
 
 /// Draws tab icons centred in the top row (the active one bright with a dot
 /// under it) and returns the remaining area.
-pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, marker: Option<Marker>, hits: &mut Vec<HitRegion>) -> RectF {
+/// The resting 4×4 DIP indicator dot centered under tab `index`.
+pub fn tab_dot_rect(full: RectF, tabs: usize, index: usize) -> RectF {
+    let (left, step) = row(full, tabs);
+    let y = full.y + (TAB_ROW_HEIGHT - TAB_SIZE) / 2.0 + 4.0 + TAB_SIZE - 6.0;
+    let center = left + (index as f32 + 0.5) * step;
+    RectF { x: center - 2.0, y, w: 4.0, h: 4.0 }
+}
+
+pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, _marker: Option<Marker>, hits: &mut Vec<HitRegion>) -> RectF {
     let (mut x, step) = row(full, order.len());
     let y = full.y + (TAB_ROW_HEIGHT - TAB_SIZE) / 2.0 + 4.0;
     let theme = p.theme.clone();
-    let left = x;
-    for (index, &id) in order.iter().enumerate() {
+    for &id in order {
         let r = RectF { x, y, w: step, h: TAB_SIZE };
         let selected = id == active;
         let color = if selected { theme.text } else { theme.subtext };
@@ -115,13 +122,6 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
         let icon = RectF { h: TAB_SIZE - 6.0, ..r };
         p.icon(id.glyph(), icon, 15.0, color);
         p.light_as(RectF { x: icon.x + 1.0, w: icon.w - 2.0, ..icon }, TAB_LIGHT_R);
-        if selected {
-            let dot = marker.unwrap_or_else(|| Marker::resting(index));
-            let center = left + (dot.slot + 0.5) * step;
-            let w = 4.0 + 10.0 * dot.stretch;
-            let rect = RectF { x: center - w / 2.0, y: r.y + TAB_SIZE - 6.0, w, h: 4.0 };
-            p.round_rect(rect, 1.0 + dot.stretch, theme.text);
-        }
         hits.push(HitRegion { rect: r, action: Action::SelectTab(id), drag: false });
         x += step;
     }
@@ -242,5 +242,16 @@ mod tests {
     fn a_small_nudge_moves_no_tab() {
         let mut w = TabWheel::default();
         assert_eq!(w.turn(40) + w.turn(40), 0);
+    }
+
+    #[test]
+    fn tab_dot_rect_centers_and_mirrors_for_rtl() {
+        let full = RectF { x: 0.0, y: 0.0, w: 400.0, h: 200.0 };
+        let first = tab_dot_rect(full, 5, 0);
+        let last = tab_dot_rect(full, 5, 4);
+        assert_eq!((first.w, first.h), (4.0, 4.0));
+        assert_eq!(first.y, last.y);
+        let mirrored = crate::ui::painter::mirror_x(first, full.w);
+        assert!((mirrored.x - last.x).abs() < 0.01);
     }
 }

@@ -720,6 +720,7 @@ Click to add	クリックして追加
 It is in the AI tab already.	このアシスタントはすでに AI タブにあります。
 Looking for apps on this PC…	この PC のアプリを探しています…
 No AI apps found on this PC.	この PC に AI アプリは見つかりませんでした。
+The AI apps on this PC are all in the AI tab.	この PC の AI アプリはすべて AI タブに追加済みです。
 Nothing to do	やることはありません
 Or copy a website's link or a program's path, then press Paste link.	または Web サイトのリンクかプログラムのパスをコピーして「リンクを貼り付け」を押してください。
 Other screen	別の画面
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	Pinned items are always kept; 0 keeps 
 Pin to top	先頭に固定
 Delete	削除
 Use link icon	リンクアイコンを使用
+Do not disturb	応答不可

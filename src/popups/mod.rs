@@ -110,12 +110,28 @@ impl PopupQueue {
 
     /// The popup to show at `now_ms`, advancing past expired ones.
     pub fn current(&mut self, now_ms: u64) -> Option<&PopupKind> {
+        self.current_allowed(now_ms, |_| true)
+    }
+
+    /// As `current`, but checks `allow` before a waiting popup starts showing:
+    /// Do Not Disturb may have come on while a notification waited. One dropped
+    /// takes none of the time of the next. Already-showing popups are not
+    /// re-checked on every redraw frame.
+    pub fn current_allowed(&mut self, now_ms: u64, mut allow: impl FnMut(&PopupKind) -> bool) -> Option<&PopupKind> {
         while let Some((_, deadline)) = self.showing {
             if now_ms < deadline {
                 break;
             }
+            while self.waiting.front().is_some_and(|(k, _)| !allow(k)) {
+                self.waiting.pop_front();
+            }
             self.showing = self.waiting.pop_front().map(|(k, d)| (k, deadline + d));
         }
+        self.showing()
+    }
+
+    /// The popup that shows, as `current` last left it.
+    pub fn showing(&self) -> Option<&PopupKind> {
         self.showing.as_ref().map(|(k, _)| k)
     }
 
@@ -379,5 +395,51 @@ mod tests {
         q.push(PopupKind::Volume { level: 0.1, muted: false }, 0, 1000);
         q.push(PopupKind::Volume { level: 0.9, muted: false }, 10, 1000);
         assert_eq!(q.current(1001), Some(&PopupKind::Volume { level: 0.9, muted: false }));
+    }
+
+    #[test]
+    fn waiting_notification_is_dropped_when_dnd_turns_on_while_reminders_stay() {
+        let notice = PopupKind::Notification { app: "Mail".into(), title: "Private".into(), body: "Body".into(), aumid: "a.b".into() };
+        let reminder = PopupKind::Reminder { what: "Stand up".into(), when: "10:00".into() };
+        let mut q = PopupQueue::default();
+        q.push(PopupKind::Volume { level: 0.5, muted: false }, 0, 1000);
+        q.push(notice, 100, 1000);
+        q.push(reminder.clone(), 200, 1000);
+
+        let no_notices = |k: &PopupKind| !matches!(k, PopupKind::Notification { .. });
+        // Still showing volume: no check yet.
+        assert_eq!(q.current_allowed(999, no_notices), Some(&PopupKind::Volume { level: 0.5, muted: false }));
+        // Volume expires after DND turned on: waiting notification is dropped,
+        // and the waiting reminder shows right away with its full duration.
+        assert_eq!(q.current_allowed(1000, no_notices), Some(&reminder));
+        assert_eq!(q.deadline(), Some(1000 + REMINDER_MS));
+    }
+
+    #[test]
+    fn waiting_notification_shows_when_dnd_stays_off_and_does_not_recheck_every_frame() {
+        let notice = PopupKind::Notification { app: "Mail".into(), title: "Hello".into(), body: String::new(), aumid: "a.b".into() };
+        let mut q = PopupQueue::default();
+        q.push(PopupKind::Caps(true), 0, 1000);
+        q.push(notice.clone(), 100, 1000);
+
+        let mut checks = 0;
+        assert_eq!(q.current_allowed(1000, |_| { checks += 1; true }), Some(&notice));
+        assert_eq!(checks, 1);
+        assert_eq!(q.deadline(), Some(1000 + LONG_MS));
+        // Redraw frames while showing must not re-query Windows.
+        for t in [1016, 1500, 1000 + LONG_MS - 1] {
+            assert_eq!(q.current_allowed(t, |_| { checks += 1; false }), Some(&notice));
+        }
+        assert_eq!(checks, 1);
+    }
+
+    #[test]
+    fn waiting_notification_alone_leaves_queue_empty_when_suppressed() {
+        let notice = PopupKind::Notification { app: "Mail".into(), title: "Private".into(), body: String::new(), aumid: "a.b".into() };
+        let mut q = PopupQueue::default();
+        q.push(PopupKind::Caps(true), 0, 1000);
+        q.push(notice, 100, 1000);
+        assert_eq!(q.current_allowed(1000, |k| !matches!(k, PopupKind::Notification { .. })), None);
+        assert_eq!(q.deadline(), None);
     }
 }

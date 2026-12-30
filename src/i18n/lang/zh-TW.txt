@@ -720,6 +720,7 @@ Click to add	點選新增
 It is in the AI tab already.	該助手已在 AI 索引標籤中。
 Looking for apps on this PC…	正在尋找此電腦上的應用程式…
 No AI apps found on this PC.	此電腦上未找到 AI 應用程式。
+The AI apps on this PC are all in the AI tab.	此電腦上的 AI 應用程式都已在 AI 索引標籤中。
 Nothing to do	沒有待辦
 Or copy a website's link or a program's path, then press Paste link.	或複製網站連結或程式路徑，然後按“貼上連結”。
 Other screen	其他螢幕
@@ -851,3 +852,4 @@ Pinned items are always kept; 0 keeps all	固定的項目始終保留；設為 0
 Pin to top	置頂
 Delete	刪除
 Use link icon	使用連結圖示
+Do not disturb	請勿打擾
