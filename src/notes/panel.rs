@@ -264,14 +264,27 @@ impl Panel for NotesPanel {
     }
 
     fn on_press(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
-        if !self.text.press(x, y) {
-            return false;
+        if self.text.press(x, y) {
+            self.text.keys.focus(ctx.hwnd);
+            return true;
         }
-        self.text.keys.focus(ctx.hwnd);
-        true
+        if let Some((idx, _)) = self.drag_rows.iter().find(|(_, r)| r.contains(x, y))
+            && let Some(note) = self.notes.get(*idx)
+        {
+            self.dragging = Some((*idx, x, note.level));
+        }
+        false
     }
 
     fn on_press_move(&mut self, x: f32, y: f32) {
+        if let Some((idx, start_x, start_level)) = self.dragging {
+            let step = ((x - start_x) / 24.0).round() as i32;
+            let next = (start_level as i32 + step).clamp(0, 4) as u8;
+            if let Some(note) = self.notes.get_mut(idx) {
+                note.level = next;
+            }
+            return;
+        }
         self.text.drag(x, y);
     }
 
@@ -298,24 +311,6 @@ impl Panel for NotesPanel {
             self.text.on_wheel(delta);
         }
         true
-    }
-
-    fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
-        if let Some((idx, _)) = self.drag_rows.iter().find(|(_, r)| r.contains(x, y))
-            && let Some(note) = self.notes.get(*idx)
-        {
-            self.dragging = Some((*idx, x, note.level));
-        }
-        false
-    }
-
-    fn on_press_move(&mut self, x: f32, _y: f32) {
-        let Some((idx, start_x, start_level)) = self.dragging else { return };
-        let step = ((x - start_x) / 24.0).round() as i32;
-        let next = (start_level as i32 + step).clamp(0, 4) as u8;
-        if let Some(note) = self.notes.get_mut(idx) {
-            note.level = next;
-        }
     }
 
     fn on_press_end(&mut self, _let_go: bool, _ctx: &mut Ctx) -> bool {
