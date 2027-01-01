@@ -278,6 +278,9 @@ impl Panel for NotesPanel {
 
     fn on_press_move(&mut self, x: f32, y: f32) {
         if let Some((idx, start_x, start_level)) = self.dragging {
+            if (x - start_x).abs() < 8.0 {
+                return;
+            }
             let step = ((x - start_x) / 24.0).round() as i32;
             let next = (start_level as i32 + step).clamp(0, 4) as u8;
             if let Some(note) = self.notes.get_mut(idx) {
@@ -318,9 +321,7 @@ impl Panel for NotesPanel {
             && self.notes.get(idx).is_some_and(|note| note.level != start_level)
         {
             self.dirty = true;
-            if let Some(file) = &self.file {
-                let _ = kept::save(file, &self.notes);
-            }
+            self.save(true);
             return true;
         }
         false

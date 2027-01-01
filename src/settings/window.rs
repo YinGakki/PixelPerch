@@ -1006,7 +1006,7 @@ impl Win {
                     let favicon = if host.is_empty() {
                         raw.clone()
                     } else {
-                        let scheme = if raw.starts_with("http://") { "http" } else { "https" };
+                        let scheme = if lower.starts_with("http://") { "http" } else { "https" };
                         format!("{scheme}://{host}/favicon.ico")
                     };
                     self.set_ai_icon(Some(favicon.clone()));

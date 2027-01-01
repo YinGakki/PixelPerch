@@ -304,6 +304,9 @@ impl Panel for TodoPanel {
 
     fn on_press_move(&mut self, x: f32, _y: f32) {
         let Some((idx, start_x, start_level)) = self.dragging else { return };
+        if (x - start_x).abs() < 8.0 {
+            return;
+        }
         let step = ((x - start_x) / 24.0).round() as i32;
         let next = (start_level as i32 + step).clamp(0, 4) as u8;
         if let Some(item) = self.items.get_mut(idx) {
